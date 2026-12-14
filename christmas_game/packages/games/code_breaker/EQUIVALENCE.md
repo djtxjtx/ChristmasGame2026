@@ -45,24 +45,31 @@
 - `apps/student_web` 에는 다시 쓸 만한 IME 안전 입력 위젯이 없다(로그인 화면 `TextField` + composing 확인뿐) → 게임 안에서 처리.
 - 자리표시 글자는 늘 같은 자리(빈 글자)로 둔다 — 없앴다 넣으면 Stack 자식 순서가 바뀌어 `EditableText` State 가 새로 만들어지고
   글자판 연결이 끊긴다(위젯 테스트로 찾아 고침).
-- 조합 여부는 `TextEditingValue.composing` (범위가 있으면 조합 중) — legacy 의 compositionstart/compositionend 대신.
+- 조합 여부 = `TextEditingValue.composing`(범위가 있으면 조합 중) **또는** 브라우저 `compositionstart`~`compositionend`.
+  봇이 찾아낸 것: Flutter 웹 엔진은 접근성(semantics)이 켜져 있으면(하네스·E2E·화면 낭독기 사용자) 글자 칸을
+  `SemanticsTextEditingStrategy` 로 처리하는데, 이것은 composition 이벤트를 듣지 않아 **조합 범위를 프레임워크에 전혀 알려 주지 않는다**
+  (접근성이 꺼진 보통 휴대폰의 `DefaultTextEditingStrategy` 는 알려 줌). 그대로 두면 조합 중인 글자로 자동 판정하고 입력칸을 지워
+  IME 가 글자를 되살릴 수 있다. 그래서 `lib/src/web_bridge_web.dart` 가 문서에서 composition 이벤트를 직접 듣고(캡처 단계,
+  composition 이벤트는 shadow DOM 밖까지 전달됨) 두 정보를 합쳐 쓴다. compositionend 가 오면 legacy 처럼 기다리던 판정을 한다.
 - HtmlElementView 진짜 `<input>` 으로 바꿀 필요는 없었다: 아래 CDP 시험에서 글자 빠짐·중복이 나오지 않았다.
 
 ### 확인한 것 (Chromium, CDP)
 `Input.imeSetComposition` 으로 자모 조합 과정(예: 눈 → ㄴ · 누 · 눈)을 그대로 보내고 `Input.insertText` 로 확정.
-하네스 release 빌드 + 터치 에뮬레이션 320·430px 에서 봇이 낱말마다 확인: 입력칸 글자 = 친 글자(빠짐·중복 없음), 판정은 정확히 한 번,
+하네스 release 빌드(접근성 켜짐 = 엔진이 조합 범위를 알려 주지 않는 쪽) + 터치 에뮬레이션 320·430px 에서 봇이 낱말마다 확인: 입력칸 글자 = 친 글자(빠짐·중복 없음), 판정은 정확히 한 번,
 판정 뒤 입력칸이 비고 0.5초 뒤에도 IME 가 글자를 되살리지 않음. 위젯 테스트(`flutter test`)는 `testTextInput` 으로 같은 흐름
 (조합 중 값 → [확인]/완료 키 → 확정)을 확인.
 
 ### 확인하지 못한 것 — **미검증**
-실제 Android Chrome(Gboard·삼성 키보드) / Samsung Internet / iPhone Safari 의 한글 글자판. CDP 의 조합 이벤트는 실제 IME 와
+실제 Android Chrome(Gboard·삼성 키보드) / Samsung Internet / iPhone Safari 의 한글 글자판. 접근성이 꺼진 상태(보통 휴대폰)의 엔진 경로는 위젯 테스트(`testTextInput`)로만
+확인했고 브라우저에서는 하네스가 접근성을 늘 켜기 때문에 봇으로 확인하지 못했다. CDP 의 조합 이벤트는 실제 IME 와
 순서·타이밍이 다를 수 있다(특히 [확인]을 누를 때 조합이 끝나는 순서, 판정 뒤 지운 글자가 되살아나는지).
 
 ### 이 게임의 조합 처리
 legacy: 조합 중 [확인]·Enter → `pendingJudge`, 입력칸 blur → compositionend 때 판정, 400ms 안에 안 오면 그때 값으로 판정.
-Flutter: 조합 중 [확인] → `pendingJudge` + 포커스 빼기(unfocus). Flutter 는 포커스를 뺄 때 조합 범위를 확정(clear composing)하므로
-조합 중이던 마지막 글자까지 들어간 값으로 **곧바로 한 번** 판정된다(legacy 의 'compositionend 뒤 판정'과 같은 값). 400ms 대비
-타이머도 그대로 두었다(두 번 판정되지 않음을 봇이 확인).
+Flutter: 조합 중 [확인] → `pendingJudge` + 포커스 빼기(unfocus) + 400ms 대비 타이머(legacy 와 같음). 그다음
+- 접근성 꺼짐(보통 휴대폰): Flutter 가 포커스를 뺄 때 조합 범위를 확정하므로 그 순간 조합 중이던 마지막 글자까지 들어간 값으로 한 번 판정.
+- 접근성 켜짐: 브라우저 blur → `compositionend` → (문서에서 들은) 알림으로 판정 — legacy 와 같은 순서.
+어느 쪽이든 판정은 한 번(400ms 타이머가 다시 판정하지 않음을 봇이 확인).
 
 ## legacy 와 다른 점
 - `norm()` 의 NFC 는 한글 첫가끝(U+1100 조합형 자모) → 완성형 조합만 직접 구현(Dart 에 NFC 가 없음). 답은 모두 한글·숫자라 결과는 같다.
