@@ -20,7 +20,7 @@ import 'pdf_assets.dart';
 import 'pdf_layouts.dart';
 
 export 'pdf_layouts.dart' show TagCardStyle, TagKindFilter;
-export 'print_preview.dart' show printPdf, showPrintPreview, savePdfFile;
+export 'print_preview.dart' show printPdf, printPdfWith, showPrintPreview, savePdfFile;
 
 /// 만든 PDF 하나.
 class PrintJob {

@@ -170,15 +170,15 @@ void main() {
     final b = _backend();
     await openMenu(t, b, 'students');
     expect(find.byKey(const Key('students-screen')), findsOneWidget);
-    expect(find.byKey(const Key('st-row-1')), findsOneWidget);
-    expect(find.byKey(const Key('st-row-3')), findsOneWidget);
+    expect(find.byKey(const Key('st-disable-1')), findsOneWidget);
+    expect(find.byKey(const Key('st-disable-3')), findsOneWidget);
     expect(find.text('총 3명 · "완료"는 현재 활성 미션 기준'), findsOneWidget);
 
     // 검색
     await t.enterText(find.byKey(const Key('st-search')), '루돌');
     await t.pump();
-    expect(find.byKey(const Key('st-row-1')), findsNothing);
-    expect(find.byKey(const Key('st-row-2')), findsOneWidget);
+    expect(find.byKey(const Key('st-disable-1')), findsNothing);
+    expect(find.byKey(const Key('st-disable-2')), findsOneWidget);
     await t.enterText(find.byKey(const Key('st-search')), '');
     await t.pump();
 
@@ -187,8 +187,8 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('저학년 (초1·초2·초3)').last);
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('st-row-1')), findsOneWidget);
-    expect(find.byKey(const Key('st-row-2')), findsNothing);
+    expect(find.byKey(const Key('st-disable-1')), findsOneWidget);
+    expect(find.byKey(const Key('st-disable-2')), findsNothing);
     await t.tap(find.byKey(const Key('band-filter')));
     await t.pumpAndSettle();
     await t.tap(find.text('모든 학년대').last);
@@ -196,12 +196,16 @@ void main() {
 
     // PIN 확인 (이 컴퓨터)
     expect(find.text('4821'), findsNothing);
+    await t.ensureVisible(find.byKey(const Key('st-pin-view-1')));
+    await t.pump();
     await t.tap(find.byKey(const Key('st-pin-view-1')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 50));
     expect(find.text('4821'), findsOneWidget);
 
     // 삭제: 이름을 그대로 입력해야 함
+    await t.ensureVisible(find.byKey(const Key('st-delete-2')));
+    await t.pump();
     await t.tap(find.byKey(const Key('st-delete-2')));
     await t.pumpAndSettle();
     FilledButton ok() => t.widget<FilledButton>(find.byKey(const Key('confirm-ok')));
@@ -213,6 +217,8 @@ void main() {
     expect(b.bodiesFor('POST', '/api/admin/students/2/delete').single['confirm_name'], '이루돌');
 
     // 내역·지급 → [이 학생에게 코인·별 지급] → 코인·별 지급 화면에 그 학생이 골라져 있음
+    await t.ensureVisible(find.byKey(const Key('st-ledger-1')));
+    await t.pump();
     await t.tap(find.byKey(const Key('st-ledger-1')));
     await t.pumpAndSettle();
     expect(find.text('김산타 학생의 코인·별 내역'), findsOneWidget);
@@ -246,7 +252,11 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 50));
     expect(find.byKey(const Key('roster-panel')), findsOneWidget);
+    await t.ensureVisible(find.byKey(const Key('roster-open')));
+    await t.pump();
     await t.tap(find.byKey(const Key('roster-open')));
+    await t.pump();
+    await t.ensureVisible(find.byKey(const Key('roster-file')));
     await t.pump();
     await t.tap(find.byKey(const Key('roster-file')));
     await t.pump();
@@ -259,6 +269,8 @@ void main() {
     // 2번 줄 고치기
     await t.enterText(find.byKey(const Key('rr-1-name')), '정하늘');
     await t.enterText(find.byKey(const Key('rr-1-grade')), '초4');
+    await t.ensureVisible(find.byKey(const Key('roster-revalidate')));
+    await t.pump();
     await t.tap(find.byKey(const Key('roster-revalidate')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 50));
@@ -267,6 +279,8 @@ void main() {
     expect(find.text('오류 0명'), findsOneWidget);
     expect(find.text('등록 (2명)'), findsOneWidget);
 
+    await t.ensureVisible(find.byKey(const Key('roster-register')));
+    await t.pump();
     await t.tap(find.byKey(const Key('roster-register')));
     await t.pumpAndSettle();
     expect(find.textContaining('2명을 등록합니다.'), findsOneWidget);
@@ -291,13 +305,19 @@ void main() {
     expect(find.byKey(const Key('award-st-3')), findsNothing);
     expect(find.text('김산타 vs 이루돌'), findsOneWidget);
 
+    await t.ensureVisible(find.byKey(const Key('award-act')));
+    await t.pump();
     await t.tap(find.byKey(const Key('award-act')));
     await t.pumpAndSettle();
     await t.tap(find.text('눈싸움 (코인 15, 별 1)').last);
     await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('award-select-visible')));
+    await t.pump();
     await t.tap(find.byKey(const Key('award-select-visible')));
     await t.pump();
     expect(find.text('선택한 2명에게 지급 (코인 15, 별 1)'), findsOneWidget);
+    await t.ensureVisible(find.byKey(const Key('award-give')));
+    await t.pump();
     await t.tap(find.byKey(const Key('award-give')));
     await t.pumpAndSettle();
     expect(find.textContaining('위 2명에게 코인 15, 별 1을(를) 지급할까요?'), findsOneWidget);
@@ -311,6 +331,8 @@ void main() {
     expect('${body['request_key']}', isNotEmpty);
 
     // 기록 취소
+    await t.ensureVisible(find.byKey(const Key('award-cancel-7')));
+    await t.pump();
     await t.tap(find.byKey(const Key('award-cancel-7')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('confirm-ok')));

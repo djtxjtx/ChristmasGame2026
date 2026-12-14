@@ -99,6 +99,8 @@ class _PlayRouteState extends ConsumerState<PlayRoute> {
     return box;
   }
 
+  final _hostKey = GlobalKey(debugLabel: 'GameHost');
+
   @override
   Widget build(BuildContext context) {
     ref.listen(helpLangProvider, (_, v) => _lang.value = v);
@@ -108,6 +110,9 @@ class _PlayRouteState extends ConsumerState<PlayRoute> {
     });
     final lowFx = ref.watch(lowFxProvider) || Env.lowFx;
     final host = GameHost(
+      // 공지 띠가 생기고 없어질 때(위젯 트리 모양이 바뀜) GameHost 가 새로 만들어지지 않게 — 새로 만들면 정보를 다시 받고
+      // 단계가 바뀌어 공지 띠가 또 바뀌는 무한 반복이 된다.
+      key: _hostKey,
       gameId: widget.gameId,
       preview: widget.preview,
       difficulty: widget.difficulty,
@@ -217,6 +222,34 @@ bool get _debugEnabled => Uri.base.queryParameters['debug'] == '1';
 GameSessionController? _debugController;
 bool _bridgeInstalled = false;
 
+/// 화면에 그려진 글자(CGText)·Semantics 라벨과 화면 좌표 — 접근성(semantics) 트리를 켜지 않은 보통 상태에서도
+/// 자동 검사가 버튼·공지 띠·홍보 슬롯을 찾고 누를 수 있게 한다 (휴대폰 실제 경로 = semantics 꺼짐).
+List<Map<String, Object?>> _debugUiNodes() {
+  final out = <Map<String, Object?>>[];
+  void add(Element e, String label, {bool button = false}) {
+    final ro = e.renderObject;
+    if (ro is! RenderBox || !ro.attached || !ro.hasSize || ro.size.isEmpty) return;
+    final o = ro.localToGlobal(Offset.zero);
+    out.add({'l': label, if (button) 'b': true, 'r': [o.dx, o.dy, ro.size.width, ro.size.height]});
+  }
+
+  void visit(Element e) {
+    final w = e.widget;
+    if (w is Offstage && w.offstage) return;
+    if (w is Visibility && !w.visible) return;
+    if (w is Opacity && w.opacity == 0) return;
+    if (w is CGText) add(e, w.text);
+    if (w is Semantics && w.properties.label != null && w.properties.label!.isNotEmpty) {
+      add(e, w.properties.label!, button: w.properties.button == true);
+    }
+    e.visitChildren(visit);
+  }
+
+  final root = WidgetsBinding.instance.rootElement;
+  if (root != null) visit(root);
+  return out;
+}
+
 /// window.cgHarness — tool/game_harness 와 같은 이름·모양(phase, elapsed, targets, hud, settings, submitItem, result …).
 /// 읽기 전용이며 `?debug=1` 주소로 열었을 때만 만든다. 게임 봇(packages/games/*/e2e/bot.mjs)이 그대로 쓴다.
 void _installDebugBridge(GameSessionController c) {
@@ -249,6 +282,7 @@ void _installDebugBridge(GameSessionController c) {
   fn('cards', () => '${x().howtoCards.length}');
   fn('demo', () => '${x().demoVisible.value}');
   fn('module', () => '${x().gameInfo['module'] ?? ''}');
+  fn('ui', () => jsonEncode(_debugUiNodes()));
   globalContext.setProperty('cgHarness'.toJS, o);
   if (kDebugMode) debugPrint('cgHarness 설치');
 }

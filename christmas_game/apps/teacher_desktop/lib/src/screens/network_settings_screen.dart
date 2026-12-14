@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../print/print_service.dart';
 import '../state/providers.dart';
 import '../util/files.dart';
 import '../widgets/confirm_dialog.dart';
@@ -235,8 +236,13 @@ class _NetworkSettingsScreenState extends ConsumerState<NetworkSettingsScreen> {
                 FilledButton(onPressed: _saveWifi, child: const Text('저장')),
                 if ('${s['wifi_ssid'] ?? ''}'.isNotEmpty) AdminImage(api: api, path: '/api/admin/wifi_qr.png?t=$_qrNonce', width: 110, height: 110),
                 OutlinedButton(
-                  onPressed: () => openPrintPage(api, '/admin/print/wifi', dataDir: dataDir, name: 'wifi'),
+                  key: const Key('print-poster'),
+                  onPressed: () => printPdf(context, ref, (ps) => ps.entrancePoster()),
                   child: const Text('Wi-Fi 안내 포스터 인쇄'),
+                ),
+                TextButton(
+                  onPressed: () => openPrintPage(api, '/admin/print/wifi', dataDir: dataDir, name: 'wifi'),
+                  child: const Text('브라우저로 열기'),
                 ),
               ],
             ),

@@ -116,13 +116,16 @@ class _Kit {
     for (final it in items) {
       final row = <pw.Widget>[];
       if (image(it['logo']) != null) row.add(logo(it['logo'], logoW, logoH));
-      if (_s(it['name']).isNotEmpty) row.add(pw.Flexible(child: text(it['name'], nameSize, bold: true, maxLines: 1)));
-      if (_s(it['text']).isNotEmpty) row.add(pw.Flexible(child: text(it['text'], textSize, color: _grey, maxLines: 1)));
+      // 글은 한 줄, 칸을 넘치면 잘림 (HTML: white-space:nowrap; overflow:hidden)
+      final textW = image(it['logo']) != null ? itemMaxW - logoW * 0.5 : itemMaxW;
+      if (_s(it['name']).isNotEmpty) {
+        row.add(pw.ConstrainedBox(constraints: pw.BoxConstraints(maxWidth: textW), child: text(it['name'], nameSize, bold: true, maxLines: 1)));
+      }
+      if (_s(it['text']).isNotEmpty) {
+        row.add(pw.ConstrainedBox(constraints: pw.BoxConstraints(maxWidth: textW), child: text(it['text'], textSize, color: _grey, maxLines: 1)));
+      }
       if (row.isEmpty) continue;
-      kids.add(pw.ConstrainedBox(
-        constraints: pw.BoxConstraints(maxWidth: itemMaxW),
-        child: pw.Row(mainAxisSize: pw.MainAxisSize.min, children: _gap(row, 1.5 * mm)),
-      ));
+      kids.add(pw.Row(mainAxisSize: pw.MainAxisSize.min, children: _gap(row, 1.5 * mm)));
     }
     return pw.Container(
       height: height,
@@ -240,11 +243,11 @@ Future<PrintJob> buildTagCards(PdfInput input, {TagCardStyle style = TagCardStyl
       k.text('태그 ${_s(c['code'])}${_s(c['location']).isNotEmpty ? ' · ${_s(c['location'])}' : ''}', 9, color: _grey),
       if (c['url'] is String) ...[pw.SizedBox(height: 1 * mm), k.text(c['url'], 7.5, color: _light)],
       pw.SizedBox(height: 1 * mm),
-      k.hosts(),
-      k.promo(height: 16 * mm, logoW: 40 * mm, logoH: 12 * mm, nameSize: 9, textSize: 8, topLine: true, itemMaxW: 45 * mm),
+      k.hosts(logoH: 8 * mm),
+      k.promo(height: 14 * mm, logoW: 36 * mm, logoH: 10 * mm, nameSize: 9, textSize: 8, topLine: true, itemMaxW: 45 * mm),
     ];
     return pw.Container(
-      padding: const pw.EdgeInsets.all(6 * mm),
+      padding: const pw.EdgeInsets.symmetric(horizontal: 5 * mm, vertical: 4.5 * mm),
       decoration: _dashed(treasure ? PdfColor.fromHex('#cc9900') : _red, 1.5, 3 * mm),
       child: pw.Column(mainAxisSize: pw.MainAxisSize.min, children: kids),
     );
@@ -254,7 +257,7 @@ Future<PrintJob> buildTagCards(PdfInput input, {TagCardStyle style = TagCardStyl
   for (var i = 0; i < cards.length; i += cols) {
     final chunk = cards.sublist(i, i + cols > cards.length ? cards.length : i + cols);
     rows.add(pw.Padding(
-      padding: const pw.EdgeInsets.only(bottom: 8 * mm),
+      padding: const pw.EdgeInsets.only(bottom: 6 * mm),
       child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
         for (var j = 0; j < cols; j++) ...[
           if (j > 0) pw.SizedBox(width: 8 * mm),
@@ -266,7 +269,7 @@ Future<PrintJob> buildTagCards(PdfInput input, {TagCardStyle style = TagCardStyl
   final doc = _doc(input.assets, title);
   const format = PdfPageFormat.a4;
   doc.addPage(pw.MultiPage(
-    pageFormat: format.copyWith(marginLeft: 12 * mm, marginRight: 12 * mm, marginTop: 12 * mm, marginBottom: 10 * mm),
+    pageFormat: format.copyWith(marginLeft: 10 * mm, marginRight: 10 * mm, marginTop: 9 * mm, marginBottom: 8 * mm),
     build: (_) => rows.isEmpty ? [_emptyNote(k, '인쇄할 활성 태그가 없습니다.')] : rows,
   ));
   final base = title.replaceAll(' ', '');
@@ -308,7 +311,8 @@ Future<PrintJob> buildLoginCards(PdfInput input) async {
             pw.Padding(padding: const pw.EdgeInsets.only(bottom: 2), child: k.text(s['grade'], 11)),
           ]),
           pw.Row(mainAxisAlignment: pw.MainAxisAlignment.center, crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
-            pw.Padding(padding: const pw.EdgeInsets.only(bottom: 1.5), child: k.text('비밀번호 ', 10)),
+            pw.Padding(padding: const pw.EdgeInsets.only(bottom: 1.5), child: k.text('비밀번호', 10)),
+            pw.SizedBox(width: 1.5 * mm),
             k.text(s['pin'], 14, bold: true, letterSpacing: 2),
           ]),
           pw.Row(mainAxisAlignment: pw.MainAxisAlignment.center, crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
@@ -410,7 +414,7 @@ Future<PrintJob> buildEntrancePoster(PdfInput input) async {
           pw.Container(
             padding: const pw.EdgeInsets.symmetric(horizontal: 3 * mm, vertical: 1 * mm),
             decoration: pw.BoxDecoration(color: PdfColor.fromHex('#1a7f37'), borderRadius: pw.BorderRadius.circular(2 * mm)),
-            child: k.text('✔ 연결 유지', 9, bold: true, color: PdfColors.white),
+            child: k.text('✓ 연결 유지', 9, bold: true, color: PdfColors.white),
           ),
         ]),
       ),
@@ -453,7 +457,7 @@ Future<PrintJob> buildEntrancePoster(PdfInput input) async {
           alignment: pw.Alignment.centerLeft,
           child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
             k.text('연결이 자꾸 끊기거나 게임이 안 열리면', 10.5, bold: true, align: pw.TextAlign.left),
-            k.text('· 삼성: 설정 → 연결 → Wi-Fi → (⋮) 인텔리전트 Wi-Fi → "모바일 데이터로 전환" 끄기 (또는 잠시 모바일 데이터 끄기)', 10.5, align: pw.TextAlign.left, lineSpacing: 2),
+            k.text('· 삼성: 설정 → 연결 → Wi-Fi → (점 3개 메뉴) 인텔리전트 Wi-Fi → "모바일 데이터로 전환" 끄기 (또는 잠시 모바일 데이터 끄기)', 10.5, align: pw.TextAlign.left, lineSpacing: 2),
             k.text('· 아이폰: 설정 → 셀룰러 → 맨 아래 "Wi-Fi 지원" 끄기 (또는 잠시 셀룰러 데이터 끄기)', 10.5, align: pw.TextAlign.left, lineSpacing: 2),
             k.text('· 그래도 안 되면 선생님께 말씀해 주세요!', 10.5, align: pw.TextAlign.left),
           ]),
@@ -526,7 +530,7 @@ Future<PrintJob> buildAwardsList(PdfInput input) async {
       k.text('${k.eventName.isEmpty ? '' : '${k.eventName} '}시상 명단', 16.5, bold: true),
       pw.SizedBox(height: 1 * mm),
       k.text('학년대별 1~3위 · 확정 ${_s(d['at'])}', 9, color: _grey),
-      if (d['live'] == true) ...[pw.SizedBox(height: 1 * mm), k.text('⚠ 최종 순위가 아직 확정되지 않아 지금 기록으로 만든 명단입니다.', 9.5, bold: true, color: PdfColor.fromHex('#bb0000'))],
+      if (d['live'] == true) ...[pw.SizedBox(height: 1 * mm), k.text('※ 최종 순위가 아직 확정되지 않아 지금 기록으로 만든 명단입니다.', 9.5, bold: true, color: PdfColor.fromHex('#bb0000'))],
       pw.SizedBox(height: 4 * mm),
       ...rows,
       pw.SizedBox(height: 2 * mm),
@@ -663,8 +667,8 @@ Future<PrintJob> buildTagOrderSheet(PdfInput input, {bool withStickers = true}) 
       pw.SizedBox(height: 3 * mm),
       pw.Table(
         border: pw.TableBorder.all(color: PdfColor.fromHex('#999999'), width: 0.6),
-        columnWidths: {0: const pw.FixedColumnWidth(8 * mm), 1: const pw.FixedColumnWidth(14 * mm), 2: const pw.FlexColumnWidth(1),
-          3: const pw.FixedColumnWidth(21 * mm), 4: const pw.FixedColumnWidth(52 * mm), 5: const pw.FixedColumnWidth(38 * mm)},
+        columnWidths: {0: const pw.FixedColumnWidth(10 * mm), 1: const pw.FixedColumnWidth(14 * mm), 2: const pw.FlexColumnWidth(1),
+          3: const pw.FixedColumnWidth(21 * mm), 4: const pw.FixedColumnWidth(50 * mm), 5: const pw.FixedColumnWidth(38 * mm)},
         children: [head, if (body.isEmpty) pw.TableRow(children: [c(k.text('기록할 활성 태그가 없습니다.', 9)), for (var i = 0; i < 5; i++) pw.SizedBox()]) else ...body],
       ),
     ],

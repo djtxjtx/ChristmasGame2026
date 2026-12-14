@@ -244,6 +244,8 @@ void main() {
     await t.pumpAndSettle();
     expect(api.posts('/api/admin/promo/settings/logo/academy').single.raw, contains('filename="logo.png"'));
 
+    messengerKey.currentState?.removeCurrentSnackBar(); // runAsync 안에서 앞 토스트 닫기 애니메이션이 돌지 않게
+    await t.pumpAndSettle();
     await t.runAsync(() async {
       await t.tap(find.byKey(const Key('promo-export')));
       await Future<void>.delayed(const Duration(milliseconds: 300));

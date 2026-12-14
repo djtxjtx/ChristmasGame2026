@@ -3,7 +3,7 @@
 ## 한국어 요약
 
 - legacy `static/student/*` 학생 화면을 Flutter Web 으로 옮겼다: 가입·로그인, 미션 지도(진행률·완료 도장·별·혼잡도 색·추천·행사 종료 띠·보물 수·순서/자유 모드),
-  미션 소개(`/#/play/<id>`, 게임 본체 자리는 **GameHost 자리 표시**), 선물 상점(신청·취소·마감·내 선물·수령 번호 + QR), 랭킹(학년대 탭)·교실 대형 화면·시상 화면,
+  미션 게임(`/#/play/<id>`: game_kit `GameHost` — 소개·카운트다운·플레이·일시정지·결과, 서버 `/api/play·session` 연결), 선물 상점(신청·취소·마감·내 선물·수령 번호 + QR), 랭킹(학년대 탭)·교실 대형 화면·시상 화면,
   내 정보·도움말 언어(한국어/러시아어/중국어), 안내 화면, 숨은 보물, Wi-Fi 연결 테스트, NFC 태그 등록 도우미(`/#/setup`), 정보·라이선스.
 - 공지 띠(서버 `xnotice`)는 게임 조작 중에는 숨기고, 🙋 선생님 도와주세요(이유 5개)는 지도·상점·소개 화면에 있다. 홍보 슬롯은 고정 크기, 게임 중에는 없다. 협찬·게임 이름·학년대·번역 문구는 코드에 없고 모두 서버 데이터.
 - **외부 요청 0**: CanvasKit·글꼴·이모지 모두 같은 서버에서. 한글 글꼴은 Pretendard 를 잘라 기본(2,350자)만 처음에 받고, 드문 음절은 필요할 때만 받는다(→ `FONTS.md`). 이모지는 Twemoji 그림 묶음.
@@ -30,6 +30,59 @@ python test_e2e/run_all.py              # --skip-build, --no-wasm, --shots <폴�
 ```
 
 필요: Flutter 3.50.x, Node.js + `playwright`(Chromium), Python 3 (`brotli` 모듈이 있으면 brotli 크기도 계산).
+
+## 오프라인 빌드 방법
+
+행사장(외부 인터넷 없음)에서 쓸 학생 웹은 아래 한 줄로 만든다. 결과는 Dart 서버 프로그램 폴더의 `web/` 에 들어간다.
+
+```bash
+cd christmas_game
+tool/build_student_web.sh                       # 기본: Wasm + JS 대체 빌드 → build/server_program/web
+tool/build_student_web.sh --no-wasm             # JS(dart2js + CanvasKit) 빌드만
+tool/build_student_web.sh --program-dir /경로/ChristmasGame --skip-build   # 이미 빌드한 것을 다시 넣기만
+```
+
+단계:
+
+1. **코드 생성** — `dart run tool/gen_game_registry.dart` (packages/games/* 를 읽어 게임 목록 생성) + `flutter pub get`.
+   새 게임 폴더가 생기면 이 단계가 자동으로 넣는다(공통 코드 수정 없음).
+2. **빌드** — `flutter build web --release --no-web-resources-cdn --base-href / --wasm`.
+   CanvasKit·skwasm·글꼴·이모지가 모두 빌드 안에 들어간다(CDN 없음). `--wasm` 빌드에는 WasmGC 가 없는 브라우저를 위한
+   JS 대체(main.dart.js + 지연 조각)도 함께 들어 있다. 출력 폴더는 빌드 전에 비운다(예전 지연 조각이 남지 않게).
+3. **해시 이름 + 미리 압축** — `python3 tool/fingerprint_web.py <빌드> <출력>`:
+   - 내용 해시(16자리)를 이름에 넣는다: `main.dart.<h>.js`, `main.dart.js_N.part.<h>.js`(지연 조각, 게임마다 따로),
+     `main.dart.<h>.wasm/.mjs`, `canvaskit.<h>/`, `res.<h>/assets/…`, `flutter_bootstrap.<h>.js`, `favicon.<h>.png`.
+   - 참조도 함께 고친다: main.dart.js 안의 조각 이름, `flutter_bootstrap.js` 의 `_flutter.buildConfig`(mainJsPath·mainWasmPath·
+     jsSupportRuntimePath)와 `canvasKitBaseUrl`·`assetBase`, `index.html` 의 bootstrap 주소.
+   - 512 B 이상 글자 파일은 `.gz`(9)·`.br`(11) 를 미리 만든다(이미지·woff2 처럼 이미 압축된 파일은 만들지 않음).
+4. **프로그램 폴더에 넣기** — `seed/`·`static/`·`games/<모듈>/{manifest.json,assets}` 를 맞추고, 새 `web/` 을 옆에 만든 뒤 바꿔 끼운다.
+
+서버 실행: `server --program-dir <프로그램 폴더>` (또는 `--web-dir <폴더>`, 환경변수 `CG_WEB_DIR`). `web/index.html` 이 없거나
+`CG_STUDENT_WEB=0` 이면 예전 HTML 학생 화면으로 동작한다.
+
+Dart 서버가 학생 웹을 내주는 규칙 (`packages/server/lib/src/student_web.dart`, 주소표는 `ROUTES.md`):
+
+| 요청 | 응답 |
+|---|---|
+| `/`, `/board`, `/net-test` | `index.html` (`Cache-Control: no-cache`, CSP) |
+| `/map`·`/join`·`/login`·`/shop`·`/ranking`·`/me`·`/setup`·`/play/<id>` | 302 → `/#/<같은 주소>?<쿼리>` |
+| `/t/<태그>`, `/l/<토큰>`, `/treasure/<코드>`, 안내 화면 | 302 → `/#/play/…`, `/#/login?next=…`, `/#/treasure?…`, `/#/msg?…` |
+| 이름에 해시가 있는 파일 | `public, max-age=31536000, immutable` |
+| 그 밖의 빌드 파일 | `no-cache` (ETag → 304) |
+| `Accept-Encoding: br` / `gzip` | 미리 만든 `.br` / `.gz` + `Content-Encoding` + `Vary: Accept-Encoding` (이미지는 압축 안 함) |
+
+보안 헤더(CSP): `default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-…'(index.html 안 스크립트); worker-src 'self' blob:;
+style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'self'`
+— 같은 서버만 허용, CanvasKit·skwasm(Wasm, blob 워커) 동작 확인.
+
+검사:
+
+```bash
+python3 apps/student_web/test_e2e/run_all.py     # 학생 웹 흐름 (Dart 서버, 배포 형태 빌드)
+python3 test_e2e/run_mobile.py                   # 휴대폰 E2E: 게임 자동 완주(semantics 꺼짐/켜짐)·학생 흐름·IME·성능
+python3 tool/loadtest_firstload.py --spawn       # 휴대폰 50대 동시 첫 접속
+python3 tool/loadtest.py --spawn                 # 학생 60명 게임 진행 API 부하
+```
 
 ## 구조
 
@@ -69,6 +122,8 @@ Flutter `TextField` 그대로 쓴다. CDP `Input.imeSetComposition`(ㄱ→기→
 
 ## 알려진 한계
 
-- 게임 본체(GameHost)·일시정지·결과 화면은 아직 없다(자리 표시). 공지 띠는 `playingProvider` 로 숨기며, GameHost 가 붙으면 일시정지·결과 때 다시 보이게 하면 된다.
+- 게임 화면은 `lib/src/play/play_host.dart` 에서 game_kit `GameHost` 를 붙인다(`ApiGameBackend` = legacy framework.js 와 같은 API).
+  공지 띠·🙋 는 소개·일시정지·결과 화면에만, 게임 조작(카운트다운·플레이) 중에는 없다. 홍보는 framework 슬롯(game_intro·game_result)만.
+- 휴대폰을 눕히면(가로 게임이 아닌데 가로 화면) 안내와 함께 게임이 일시정지된다(`_checkRotation`).
 - 접근성(semantics) 트리는 `?semantics=1` 또는 `localStorage.cg_semantics=1` 일 때만 켠다(E2E 용). 화면 읽기 프로그램 사용자는 Flutter 의 "접근성 켜기" 버튼으로 켤 수 있다.
 - 빌드에 `flutter_service_worker.js`(엔진이 만드는 자기 해제용 파일)가 생기지만 등록하지 않는다(검사: 등록 0개).

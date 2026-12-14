@@ -27,6 +27,7 @@ ROOT = dart_server.ROOT
 OUT = os.path.join(ROOT, "build", "e2e_mobile")
 NODE_ENV = dict(os.environ, NODE_PATH=os.environ.get("NODE_PATH", "/opt/node-tools/node_modules"))
 PW = "teacher123"
+IME_MODULES = {"typing_magic", "code_breaker"}   # 휴대폰 글자판(한글 IME)으로 입력하는 게임
 
 
 def node(script, *args, timeout=1800):
@@ -142,9 +143,12 @@ def main():
     ap.add_argument("--only", default="games,student,ime,perf")
     ap.add_argument("--modules", default="")
     ap.add_argument("--runs", default="all")
+    ap.add_argument("--no-semantics-on", dest="semantics_on", action="store_false",
+                    help="접근성(semantics) 켠 상태 검사 생략 (기본: 꺼짐=실제 휴대폰 경로 전부 + 켬 상태도 한 번)")
     a = ap.parse_args()
     only = set(a.only.split(","))
-    os.makedirs(os.path.join(OUT, "shots"), exist_ok=True)
+    for sem in ("off", "on"):
+        os.makedirs(os.path.join(OUT, "shots", "sem_" + sem), exist_ok=True)
     tmp = tempfile.mkdtemp(prefix="cg_mobile_")
     srv = dart_server.DartServer(os.path.join(tmp, "data"), web_dir=a.web, log_path=os.path.join(OUT, "server.log")).start()
     base = srv.base
@@ -157,28 +161,34 @@ def main():
         call("POST", "/api/admin/games/g_sample/state", {"active": True, "confirm": True})
         mods = [m for m in (a.modules.split(",") if a.modules else sorted({g["module"] for g in games})) if m]
         if "games" in only:
-            results["games"] = {}
-            for m in mods:
+            # semantics 꺼짐(실제 휴대폰 경로)으로 모든 판, 켜짐으로는 모듈마다 첫 판 + 글자판(IME) 게임은 모든 판
+            plan = [("off", m, a.runs) for m in mods]
+            if a.semantics_on:
+                plan += [("on", m, "all" if m in IME_MODULES else "first") for m in mods]
+            results["games"] = {"off": {}, "on": {}}
+            for sem, m, runs_opt in plan:
                 if not os.path.isfile(os.path.join(ROOT, "packages", "games", m, "manifest.json")):
                     continue
-                d = node("games.mjs", "--base", base, "--module", m, "--runs", a.runs, "--shots", os.path.join(OUT, "shots"))
-                results["games"][m] = d
+                d = node("games.mjs", "--base", base, "--module", m, "--runs", runs_opt, "--semantics", sem,
+                         "--shots", os.path.join(OUT, "shots", "sem_" + sem))
+                results["games"][sem][m] = d
                 fl = verdict_games(d)
                 runs = d.get("runs") or []
-                print(f"[게임] {m:14s} {'통과' if not fl else '실패'}  완주 {sum(1 for r in runs if r.get('ok'))}/{len(runs)}  {d['_sec']}s", flush=True)
+                print(f"[게임 semantics {sem:3s}] {m:14s} {'통과' if not fl else '실패'}  완주 {sum(1 for r in runs if r.get('ok'))}/{len(runs)}  {d['_sec']}s", flush=True)
                 for x in fl:
                     print("    -", x, flush=True)
                 if fl:
-                    fails["games:" + m] = fl
+                    fails[f"games:{sem}:{m}"] = fl
         if "student" in only:
-            d = node("student.js", base, os.path.join(OUT, "shots"))
-            results["student"] = d
-            fl = verdict_student(d)
-            print(f"[학생 흐름] {'통과' if not fl else '실패'}  ({d['_sec']}s, 요청 {d.get('requests')}건, 외부 {len(d.get('external') or [])}건)", flush=True)
-            for x in fl:
-                print("    -", x, flush=True)
-            if fl:
-                fails["student"] = fl
+            for sem in (["off", "on"] if a.semantics_on else ["off"]):
+                d = node("student.js", base, os.path.join(OUT, "shots", "sem_" + sem), f"--semantics={sem}")
+                results.setdefault("student", {})[sem] = d
+                fl = verdict_student(d)
+                print(f"[학생 흐름 semantics {sem}] {'통과' if not fl else '실패'}  ({d['_sec']}s, 요청 {d.get('requests')}건, 외부 {len(d.get('external') or [])}건)", flush=True)
+                for x in fl:
+                    print("    -", x, flush=True)
+                if fl:
+                    fails["student:" + sem] = fl
         if "ime" in only:
             ime = os.path.join(ROOT, "apps", "student_web", "test_e2e", "ime.js")
             d = node(ime, base)

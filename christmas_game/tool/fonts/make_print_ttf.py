@@ -25,8 +25,22 @@ SRC = [
 OUT = os.path.join(ROOT, "apps/teacher_desktop/assets/fonts/print")
 
 
+def rename(font, family, weight):
+    """글꼴 안의 이름을 CGKorean* 으로 (OFL 예약 글꼴 이름 "Pretendard" 를 파생 글꼴에 쓰지 않는다). 저작권(0)·라이선스(13/14)는 그대로."""
+    ps = f"{family}-{weight}"
+    values = {1: family, 2: weight, 3: f"{ps};ChristmasGame2026-print", 4: f"{family} {weight}", 6: ps, 16: family, 17: weight}
+    name = font["name"]
+    name.names = [n for n in name.names if n.nameID not in values]
+    for nid, v in values.items():
+        name.setName(v, nid, 3, 1, 0x409)
+        name.setName(v, nid, 1, 0, 0)
+
+
 def otf_to_ttf(src, dst, max_err=1.0):
     font = TTFont(src)
+    base = os.path.basename(dst)[:-4]
+    family, weight = base.split("-")
+    rename(font, family, weight)
     if "CFF " not in font:
         raise SystemExit(f"{src}: CFF 글꼴이 아닙니다")
     order = font.getGlyphOrder()

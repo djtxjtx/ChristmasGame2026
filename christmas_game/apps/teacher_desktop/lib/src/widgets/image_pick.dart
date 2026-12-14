@@ -1,9 +1,9 @@
-/// 이미지 고르기 (테스트에서 바꿔 끼울 수 있게 한 겹 감싼 것).
-/// 실제: [pickImageFile] (파일 창, PNG/JPG/WebP, 5MB). 통합·위젯 테스트는 파일 창을 열 수 없어서
-/// [debugImagePickOverride] 에 정해 둔 파일을 쓴다.
+/// 이미지 고르기 + 올리기 전 확인 (PNG/JPG/WebP 만, 5MB 이하 — CLAUDE.md 9). 최종 확인은 서버가 한다.
+/// 파일 창은 [FilePickers] (filePickersProvider) 를 거친다 → 테스트는 파일 창 없이 바꿔 끼운다.
 library;
 
 import '../api/api_client.dart';
+import 'file_pickers.dart';
 import 'image_upload.dart';
 import 'toast.dart';
 
@@ -14,21 +14,14 @@ String? checkImageUpload(String filename, int length) {
   return null;
 }
 
-/// 테스트 전용: null 이 아니면 파일 창 대신 이것을 부른다.
-Future<UploadFile?> Function()? debugImagePickOverride;
-
-/// 이미지 하나 고르기 (취소·형식 오류·5MB 초과면 null).
-Future<UploadFile?> pickImageForUpload({String field = 'file'}) async {
-  final o = debugImagePickOverride;
-  if (o != null) {
-    final f = await o();
-    if (f == null) return null;
-    final err = checkImageUpload(f.filename, f.bytes.length);
-    if (err != null) {
-      showToast(err, error: true);
-      return null;
-    }
-    return UploadFile(field: field, filename: f.filename, bytes: f.bytes, contentType: f.contentType);
+/// 이미지 하나 고르기 (취소·형식 오류·5MB 초과면 null, 오류는 토스트).
+Future<UploadFile?> pickCheckedImage(FilePickers pickers, {String field = 'file'}) async {
+  final f = await pickers.pickImage(field: field);
+  if (f == null) return null;
+  final err = checkImageUpload(f.filename, f.bytes.length);
+  if (err != null) {
+    showToast(err, error: true);
+    return null;
   }
-  return pickImageFile(field: field);
+  return UploadFile(field: field, filename: f.filename, bytes: f.bytes, contentType: imageContentType(f.filename)!);
 }

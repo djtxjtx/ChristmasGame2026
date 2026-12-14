@@ -33,20 +33,20 @@ class AdminMenuEntry {
 
 final List<AdminMenuEntry> adminMenus = [
   AdminMenuEntry('dash', '대시보드', Icons.dashboard_outlined, () => const DashboardScreen(), status: ScreenStatus.done),
-  AdminMenuEntry('orders', '교환 승인', Icons.redeem_outlined, () => const OrdersScreen()),
-  AdminMenuEntry('pickup', '선물 수령', Icons.qr_code_scanner, () => const PickupScreen()),
-  AdminMenuEntry('students', '학생', Icons.people_outline, () => const StudentsScreen()),
-  AdminMenuEntry('awards', '코인·별 지급', Icons.stars_outlined, () => const AwardsScreen()),
+  AdminMenuEntry('orders', '교환 승인', Icons.redeem_outlined, () => const OrdersScreen(), status: ScreenStatus.done),
+  AdminMenuEntry('pickup', '선물 수령', Icons.qr_code_scanner, () => const PickupScreen(), status: ScreenStatus.done),
+  AdminMenuEntry('students', '학생', Icons.people_outline, () => const StudentsScreen(), status: ScreenStatus.done),
+  AdminMenuEntry('awards', '코인·별 지급', Icons.stars_outlined, () => const AwardsScreen(), status: ScreenStatus.done),
   AdminMenuEntry('games', '미니게임 관리', Icons.sports_esports_outlined, () => const GamesScreen()),
   AdminMenuEntry('tags', 'NFC 태그 관리', Icons.nfc, () => const TagsScreen()),
   AdminMenuEntry('products', '상품', Icons.card_giftcard, () => const ProductsScreen()),
-  AdminMenuEntry('promo', '협찬·홍보 관리', Icons.campaign_outlined, () => const PromoScreen()),
+  AdminMenuEntry('promo', '협찬·홍보 관리', Icons.campaign_outlined, () => const PromoScreen(), status: ScreenStatus.done),
   AdminMenuEntry('event', '행사 종료·시상·결과', Icons.emoji_events_outlined, () => const EventResultsScreen(), status: ScreenStatus.done),
   AdminMenuEntry('network', '네트워크 설정', Icons.wifi, () => const NetworkSettingsScreen(), status: ScreenStatus.done),
-  AdminMenuEntry('operation', '운영 설정', Icons.tune, () => const OperationSettingsScreen()),
+  AdminMenuEntry('operation', '운영 설정', Icons.tune, () => const OperationSettingsScreen(), status: ScreenStatus.done),
   AdminMenuEntry('levels', '학년·단계', Icons.stairs_outlined, () => const LevelsScreen()),
-  AdminMenuEntry('rank_groups', '랭킹 학년대', Icons.leaderboard_outlined, () => const RankGroupsScreen()),
-  AdminMenuEntry('help_texts', '도움말 번역', Icons.translate, () => const HelpTextsScreen()),
+  AdminMenuEntry('rank_groups', '랭킹 학년대', Icons.leaderboard_outlined, () => const RankGroupsScreen(), status: ScreenStatus.done),
+  AdminMenuEntry('help_texts', '도움말 번역', Icons.translate, () => const HelpTextsScreen(), status: ScreenStatus.done),
 ];
 
 AdminMenuEntry menuFor(String key) => adminMenus.firstWhere((m) => m.key == key, orElse: () => adminMenus.first);

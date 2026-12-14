@@ -95,7 +95,10 @@ class _LevelsScreenState extends ConsumerState<LevelsScreen> {
         {
           'key': k,
           'name': _names[k]!.text,
-          'grades': [for (final g in _allGrades) if (_gradeLevel[g] == k) g],
+          'grades': [
+            for (final g in _allGrades)
+              if (_gradeLevel[g] == k) g,
+          ],
         },
     ];
     final x = await api.post('/api/admin/levels', {'levels': body});
@@ -138,9 +141,18 @@ class _LevelsScreenState extends ConsumerState<LevelsScreen> {
                 children: [
                   const TableRow(
                     children: [
-                      Padding(padding: EdgeInsets.all(6), child: Text('단계', style: TextStyle(fontWeight: FontWeight.bold))),
-                      Padding(padding: EdgeInsets.all(6), child: Text('이름', style: TextStyle(fontWeight: FontWeight.bold))),
-                      Padding(padding: EdgeInsets.all(6), child: Text('연결 학년', style: TextStyle(fontWeight: FontWeight.bold))),
+                      Padding(
+                        padding: EdgeInsets.all(6),
+                        child: Text('단계', style: TextStyle(fontWeight: FontWeight.bold)),
+                      ),
+                      Padding(
+                        padding: EdgeInsets.all(6),
+                        child: Text('이름', style: TextStyle(fontWeight: FontWeight.bold)),
+                      ),
+                      Padding(
+                        padding: EdgeInsets.all(6),
+                        child: Text('연결 학년', style: TextStyle(fontWeight: FontWeight.bold)),
+                      ),
                     ],
                   ),
                   for (final k in _keys)

@@ -15,11 +15,14 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const require = createRequire(import.meta.url);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const L = require(path.resolve(here, '../apps/student_web/test_e2e/lib.js'));
+const U = require(path.resolve(here, 'ui.js'));   // semantics 없이 화면 찾기·누르기 (cgHarness.ui)
 const { playwright } = L;
 
 const args = process.argv.slice(2);
 const arg = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const BASE = arg('--base'), MOD = arg('--module'), RUNS = arg('--runs', 'all'), SHOTS = arg('--shots', '');
+// --semantics off(기본) = 실제 휴대폰과 같은 경로(접근성 트리 꺼짐, 글자 입력도 보통 경로) / on = 접근성 트리 켬
+const SEM = arg('--semantics', 'off') === 'on';
 const PW = 'teacher123';
 const gameDir = path.resolve(here, `../packages/games/${MOD}`);
 const manifest = JSON.parse(fs.readFileSync(path.join(gameDir, 'manifest.json'), 'utf8'));
@@ -40,7 +43,7 @@ const EXTRA_CHECKS = {
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const out = { module: MOD, bot: bot ? 'e2e/bot.mjs' : 'debug-targets', runs: [], failures: [], external: [], errors: [] };
+const out = { module: MOD, semantics: SEM ? 'on' : 'off', bot: bot ? 'e2e/bot.mjs' : 'debug-targets', runs: [], failures: [], external: [], errors: [] };
 let failures = out.failures;
 let checks = {};
 function check(cond, msg) { console.error(`${cond ? '  ✔' : '  ✘'} ${msg}`); checks[msg.slice(0, 90)] = !!cond; if (!cond) failures.push(msg); return cond; }
@@ -59,9 +62,9 @@ const H = (page, f) => page.evaluate(`window.cgHarness && window.cgHarness.${f}(
 async function chromeAbsent(page) {
   // 게임 조작 중: 공지 띠·홍보·🙋 도와주세요가 없어야 한다
   return {
-    notice: await L.exists(page, /^notice-banner/),
-    promo: await L.exists(page, /^promo-slot/),
-    help: await L.exists(page, /🙋 선생님 도와주세요/),
+    notice: await U.exists(page, /^notice-banner/),
+    promo: await U.exists(page, /^promo-slot/),
+    help: await U.exists(page, /🙋 선생님 도와주세요/),
   };
 }
 
@@ -84,10 +87,9 @@ async function pauseTest(page, label, width) {
   await page.evaluate(() => { delete document.hidden; delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange')); });
   await sleep(300);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${MOD}-${label}-paused.png`) });
-  const resume = page.getByRole('button', { name: '계속하기' });
-  const rb = await resume.boundingBox();
-  check(rb && rb.height >= 48, '계속하기 버튼 48px 이상');
-  await resume.tap();
+  const rb = await U.waitFor(page, '계속하기', { button: true, timeout: 8000 }).catch(() => null);
+  check(rb && rb.h >= 48, '계속하기 버튼 48px 이상');
+  await U.tap(page, '계속하기', { button: true });
   await waitFor(page, () => window.cgHarness.phase() === 'playing', 8000, 'resume');
   await sleep(500);
   const e3 = parseFloat(await H(page, 'elapsed'));
@@ -117,7 +119,7 @@ async function run(browser, gameId, r) {
   checks = {};
   console.error(`\n▶ ${MOD} ${label} (${width}×${height}) ${query}`);
   const q = new URLSearchParams(query);
-  const ctx = await L.newPhone(browser, width, { height });
+  const ctx = await L.newPhone(browser, width, { height, semantics: SEM });
   const page = await ctx.newPage();
   const reqs = [];
   L.audit(page, reqs);
@@ -128,20 +130,20 @@ async function run(browser, gameId, r) {
   const t0 = Date.now();
   await page.goto(`${BASE}/?debug=1#/play/${gameId}?preview=1&difficulty=${q.get('level') || 'lv3'}&mode=${q.get('mode') || 'normal'}`);
   await waitFor(page, () => window.cgHarness && window.cgHarness.phase() === 'intro', 40000, 'intro');
-  const start = page.getByRole('button', { name: '▶ 시작하기' });
-  await start.waitFor({ timeout: 15000 });
+  await U.waitFor(page, '▶ 시작하기', { button: true, timeout: 15000 });
   await sleep(500);
-  const sb = await start.boundingBox();
-  check(sb && sb.y >= 0 && sb.y + sb.height <= height + 0.5 && sb.height >= 48, `시작 버튼 스크롤 없이 화면 안·48px 이상 (y=${sb && Math.round(sb.y)}..${sb && Math.round(sb.y + sb.height)}, 화면 ${height})`);
-  const ov0 = await L.overflow(page);
+  const sb = (await U.find(page, '▶ 시작하기', { button: true }))[0];
+  check(sb && sb.y >= 0 && sb.bottom <= height + 0.5 && sb.h >= 48, `시작 버튼 스크롤 없이 화면 안·48px 이상 (y=${sb && Math.round(sb.y)}..${sb && Math.round(sb.bottom)}, 화면 ${height})`);
+  check((await U.semanticsOn(page)) === SEM, `접근성(semantics) 트리 ${SEM ? '켜짐' : '꺼짐'}`);
+  const ov0 = await U.overflow(page);
   check(ov0.ok, `소개 화면 가로 넘침 없음 ${JSON.stringify(ov0.bad)}`);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${MOD}-${label}-intro.png`) });
-  await start.tap();
+  await U.tap(page, '▶ 시작하기', { button: true });
   await waitFor(page, () => window.cgHarness.phase() === 'playing', 40000, 'playing');
   const settings = JSON.parse(await H(page, 'settings'));
   const ch = await chromeAbsent(page);
   check(!ch.notice && !ch.promo && !ch.help, `게임 중 공지·홍보·도와주세요 없음 ${JSON.stringify(ch)}`);
-  const ov1 = await L.overflow(page);
+  const ov1 = await U.overflow(page);
   check(ov1.ok, `게임 화면(HUD 포함) 가로 넘침 없음 ${JSON.stringify(ov1.bad)}`);
   const cdp = await ctx.newCDPSession(page);
   let paused = false;
@@ -188,9 +190,9 @@ async function run(browser, gameId, r) {
   if (bot && bot.expect) {
     try { bot.expect(h, item.result || {}, botOut); } catch (e) { check(false, 'bot.expect: ' + e.message); }
   }
-  const title = await L.exists(page, /미션 성공!|아쉬워요/);
+  const title = await U.exists(page, /미션 성공!|아쉬워요/);
   check(title, '결과 제목 표시');
-  const ov2 = await L.overflow(page);
+  const ov2 = await U.overflow(page);
   check(ov2.ok, `결과 화면 가로 넘침 없음 ${JSON.stringify(ov2.bad)}`);
   const ext = L.externalOf(reqs).map((x) => x.url);
   out.external.push(...ext);

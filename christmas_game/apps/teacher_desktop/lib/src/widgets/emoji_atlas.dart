@@ -153,10 +153,7 @@ class AtlasEmoji extends ConsumerWidget {
         ),
       );
     }
-    return CustomPaint(
-      size: Size.square(size),
-      painter: _CellPainter(img, idx.cell, idx.cols, i),
-    );
+    return CustomPaint(size: Size.square(size), painter: _CellPainter(img, idx.cell, idx.cols, i));
   }
 }
 
@@ -261,7 +258,10 @@ class EmojiPickButton extends StatelessWidget {
         width: size + 8,
         height: size + 8,
         alignment: Alignment.center,
-        decoration: BoxDecoration(border: Border.all(color: Theme.of(context).dividerColor), borderRadius: BorderRadius.circular(6)),
+        decoration: BoxDecoration(
+          border: Border.all(color: Theme.of(context).dividerColor),
+          borderRadius: BorderRadius.circular(6),
+        ),
         child: value.isEmpty ? const SizedBox.shrink() : AtlasEmoji(value, size: size),
       ),
       const SizedBox(width: 4),

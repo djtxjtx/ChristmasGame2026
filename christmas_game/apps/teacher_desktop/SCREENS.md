@@ -5,10 +5,10 @@
 | 메뉴 (key) | 파일 | 상태 |
 |---|---|---|
 | 대시보드 (`dash`) | `dashboard_screen.dart` | ✅ 완료 |
-| 교환 승인 (`orders`) | `orders_screen.dart` | ⬜ TODO |
-| 선물 수령 (`pickup`) | `pickup_screen.dart` | ⬜ TODO |
-| 학생 (`students`) | `students_screen.dart` | ⬜ TODO |
-| 코인·별 지급 (`awards`) | `awards_screen.dart` | ⬜ TODO |
+| 교환 승인 (`orders`) | `orders_screen.dart` | ✅ 완료 |
+| 선물 수령 (`pickup`) | `pickup_screen.dart` | ✅ 완료 |
+| 학생 (`students`) | `students_screen.dart` | ✅ 완료 |
+| 코인·별 지급 (`awards`) | `awards_screen.dart` | ✅ 완료 |
 | 미니게임 관리 (`games`) | `games_screen.dart` | ⬜ TODO |
 | NFC 태그 관리 (`tags`) | `tags_screen.dart` | ⬜ TODO |
 | 상품 (`products`) | `products_screen.dart` | ⬜ TODO |
@@ -34,9 +34,33 @@
 8. 입력: 글자 수 제한 `LimitedTextField(maxLength:)`(legacy `limited()`), 숫자 `NumberField`. 이미지: `ImageUploadButton(api:, path:, fields:)` 또는 `pickImageFile()` (PNG/JPG/WebP, 5MB, SVG 불가). 관리자 세션이 필요한 그림(QR 등)은 `AdminImage(api:, path:)`.
 9. 날짜·시간: `util/ko_format.dart` — `fmtT`(12. 24. 오후 03:07), `hhmm`, `hhmmss`, `koDate`, `ago`, `fmtElapsed`, `minSec`.
 10. 파일: 내려받기 `saveDownload(api, path, suggestedName:, types: [xlsxType])`(저장 창), 인쇄 페이지 `openPrintPage(api, '/admin/print/...', dataDir:, name:)`, 공개 페이지 `openInBrowser('http://localhost:$port/board')`.
+    **인쇄는 PDF 가 기본**: `printPdf(context, ref, (ps) => ps.<인쇄물>(...))` (`lib/src/print/print_service.dart`) → 미리보기 창 [인쇄]·[PDF로 저장]. `openPrintPage`(서버 HTML)는 예비 경로로 [브라우저로 열기] 같은 작은 버튼에만. 아래 "인쇄 (PDF)" 절 참고.
 11. 다른 메뉴로 이동: `ref.read(adminNavProvider.notifier).go('students', {'search': 이름})` — 받는 화면은 `ref.read(adminNavProvider).arg` 를 읽는다.
 12. CLAUDE.md 규칙 그대로: 협찬·게임 목록·학년대 이름 하드코딩 금지, 사용자 입력은 `Text` 로만(HTML 해석 없음), 자동 승인 금지, 학생 데이터 자동 삭제 금지, 행사 시간 제한·남은 시간 표시 금지.
 13. 위젯 테스트는 `test/support/fakes.dart` 의 `FakeBackend.handle()` 에 자기 API 응답을 더하고 `fakeApp(b)` 로 띄운다.
+
+## 인쇄 (PDF) — `lib/src/print/`
+
+| 인쇄물 | `PrintService` 메서드 | 용지 | legacy HTML (예비) | 연결된 화면 |
+|---|---|---|---|---|
+| NFC 태그 안내 카드 | `tagCards({codes, style: card\|large, kind: all\|treasure\|normal})` | A4 2열/1열 | `/admin/print/tags` | ⬜ TODO 태그 화면·협찬 화면 |
+| 회원가입(JOIN) 카드 (Wi-Fi QR + 가입 QR) | `joinCard()` | A4 | `/admin/print/tags?codes=JOIN` | ⬜ TODO 태그 화면·운영 설정 |
+| 숨은 보물 카드 | `treasureList()` | A4 | `/admin/print/tags?kind=treasure` | ⬜ TODO 태그 화면(보물) |
+| 로그인 카드 (8명/장, localhost 전용) | `loginCards(ids: [...])` / `loginCards(all: true)` | A4 | `/admin/print/login_cards` | ✅ 학생·명단 등록 |
+| 입장 안내 포스터 (Wi-Fi QR) | `entrancePoster()` | A4 | `/admin/print/wifi` | ✅ 네트워크 설정 · ⬜ TODO 운영 설정(`panels/wifi_qr_panel.dart`) |
+| 시상 명단 | `awardsList()` | A4 | `/admin/print/awards` | ✅ 대시보드·행사 종료(`panels/event_panel.dart`) |
+| 미션 완주 인증서 | `certificates(ids:\|names:\|band:, doneOnly:)` | A5 | `/admin/print/certificates` | ✅ 대시보드·행사 종료(`panels/event_settings_panel.dart`) |
+| 태그 기록 순서표 (+ 번호 스티커) | `tagOrderSheet(withStickers: true)` | A4 | `/admin/print/tag_order` | ⬜ TODO 태그 화면(등록 도우미) |
+| 번호 스티커만 | `numberStickers()` | A4 | (순서표 2쪽) | ⬜ TODO 태그 화면 |
+| 미수령 선물 목록 | `unpickedList()` | A4 | `/admin/print/unpicked` | ✅ 교환 승인·선물 수령 |
+
+- 데이터: 서버 `GET /api/admin/print_data/<tags|login_cards|poster|awards|certificates|tag_order|unpicked>` (`packages/server/lib/src/print_data.dart`) —
+  HTML 인쇄 페이지와 같은 함수·규칙(태그 URL, 보물 QR 여부, 로그인 토큰 발급, 협찬 `print_card` 슬롯·노출 통계, localhost 전용).
+- QR 은 `qr` 패키지로 PDF 안에 벡터로(로고 없음, 오류 정정 M, UTF-8 바이트). Wi-Fi QR 은 관리자 인쇄물(포스터·로그인 카드·JOIN 카드)에만.
+- 글꼴: Pretendard 서브셋 CGKorean(+CGKoreanExt 대체) TTF — `assets/fonts/print/` (OFL, `tool/fonts/make_print_ttf.py`). 이모지는 PDF 에서 빠진다.
+- **⬜ TODO (화면 담당자)**: 위 표의 TODO 자리에서 `openPrintPage(..., '/admin/print/tags'|'tag_order'|'wifi' ...)` 를 `printPdf(context, ref, (ps) => ps.tagCards())` 등으로 바꾸고, HTML 은 [브라우저로 열기] 작은 버튼으로 남긴다.
+  태그 화면에서 체크한 태그만 인쇄하려면 `tagCards(codes: [...])`, 크게는 `style: TagCardStyle.large`.
+- 확인: `flutter test test/print_test.dart && python3 tool/verify_print_pdfs.py` (용지·글꼴 포함·글자·OpenCV 로 모든 QR 해독, `screenshots/print_*.png`). 실제 프린터 출력은 미검증.
 
 ## 메뉴별 상세
 
@@ -66,7 +90,7 @@
 
 ### 교환 승인 (`orders`) — `lib/src/screens/orders_screen.dart`
 
-- 상태: ⬜ TODO (placeholder) — 상태 필터(전체/승인 대기/승인됨(미수령)/수령 완료/거절/학생 취소) + 신청 표 / 승인·거절(사유 60자)·수령 완료 버튼 — 승인 때만 코인·재고 차감 안내 문구 그대로 / 일괄 선택 → 미리보기 → 승인/거절 (자동 승인 기능 금지, CLAUDE.md 8) / 미수령 선물 목록 + 인쇄 / 처리 후 adminBadgesProvider.pollOrders() 로 메뉴 배지 갱신
+- 상태: ✅ 완료 — 하위 메뉴 [교환 승인 · 수령 처리 · 미수령 목록]. 상태(승인 대기 기본)·상품·학년대·이름 필터, 신청 표(보유·재고, 지난 승인 실패, 수령 번호, 거절 사유), 건별 승인·거절·수령 완료, 대기 중 전체 선택 → [선택 승인] 확인 창(건수·차감 코인 합계·상품별 차감·남는 재고·승인되지 않을 신청) → 결과 상자(건별 실패 사유) / [선택 거절] 사유 프리셋 + reason_max 자. 자동 승인 없음. 교환 신청 마감 안내, 미수령 배지·목록·PDF 인쇄(`panels/unpicked_panel.dart`), 처리 후 메뉴 배지 갱신. 위젯 테스트 `test/orders_pickup_test.dart`, 통합 `integration_test/admin_flows_test.dart`
 - legacy 원본:
   - `legacy_python/static/admin/admin.js  orders()`
   - `legacy_python/static/admin/admin_orders.js (v3.6 일괄 승인·수령)`
@@ -83,18 +107,18 @@
 
 ### 선물 수령 (`pickup`) — `lib/src/screens/pickup_screen.dart`
 
-- 상태: ⬜ TODO (placeholder) — 5자리 수령 번호 입력 → 학생 이름·학년·선물 목록 표시(선생님이 얼굴 확인) / [수령 완료] (추가 차감 없음) / 웹캠 QR 읽기(legacy jsQR)는 데스크톱에서 선택 사항 — 카메라 플러그인 필요 시 README 에 적기 / 선생님 휴대폰용 /admin/pickup 웹 화면은 서버에 그대로 있음(원격 관리 정책)
+- 상태: ✅ 완료 — `panels/pickup_panel.dart`(교환 승인 > 수령 처리와 공용): 5자리 수령 번호 또는 `#주문번호` + Enter → 학생 카드 → [✅ 수령 완료] / 빈 칸 Enter / 같은 번호 다시 → 완료, 빠른 연속 스캔(이 컴퓨터에 기억), 입력 순서대로 처리, 최근 처리 15줄. USB 바코드·QR 스캐너(키보드 웨지) 그대로. **웹캠은 앱에 넣지 않음** — Windows·macOS 둘 다 오프라인으로 되는 Flutter 카메라+QR 플러그인이 없어(camera 는 macOS 미지원, mobile_scanner 는 Windows 미지원), [📷 웹캠으로 QR 읽기 (브라우저)]가 이 컴퓨터 브라우저로 http://localhost:포트/admin/pickup(legacy jsQR, 오프라인)을 연다(브라우저 관리자 로그인 필요). 미수령 n건 + 목록·인쇄(15초). 통합 테스트로 실제 수령 확인
 - legacy 원본:
   - `legacy_python/static/admin/pickup.html · pickup.js · pickup.css`
   - `legacy_python/app/pickup.py`
 - API:
   - `GET  /api/admin/pickup/lookup?code=<5자리>`
-  - `POST /api/admin/pickup/complete {order_ids}`
+  - `POST /api/admin/pickup/complete {code, order_id}`
   - `GET  /api/admin/pickup/unpicked`
 
 ### 학생 (`students`) — `lib/src/screens/students_screen.dart`
 
-- 상태: ⬜ TODO (placeholder) — 이름 검색 + 학년대 필터 + 학생 표(이름·학년·단계·누적·보유·예약·별·미션 완료·최근 접속·비밀번호·상태) / 도움 요청에서 넘어올 때 ref.read(adminNavProvider).arg['search'] 를 검색칸에 넣기 / 학년 바꾸기(확인 창), 비밀번호 확인(localhost)·재설정, 잠금 해제, 사용 중지/재개 / 삭제: confirmDialog(typeToConfirm: 학생 이름) — 삭제 직전 서버가 자동 백업 (CLAUDE.md 7) / 내역·지급(ledger) 창 / 명단 등록(CSV/xlsx 양식 받기·미리보기·검증·등록·결과 파일 저장) + 로그인 카드 인쇄·재발급
+- 상태: ✅ 완료 — 이름 검색(도움 요청에서 넘어온 이름) + 학년대 필터 + 학생 표, 학년 바꾸기(확인 창, '확인 필요' 표시), 비밀번호 확인(앱 = localhost)·재설정·잠금 해제, 로그인 카드 다시 발급(→ 인쇄 묻기), 사용 중지/재개, 내역·지급 창 → [이 학생에게 코인·별 지급]이 [코인·별 지급]으로 그 학생을 골라 이동(`arg['preselect']`), 삭제(이름 그대로 입력, 서버가 직전 백업). `panels/roster_panel.dart`: 로그인 QR 사용/현장 회원가입 스위치, 명단 양식(.xlsx/.csv) 저장, 파일 → 미리보기(빨간 칸)·칸 고치기·다시 검사·등록(확인 창)·결과 파일 저장(xlsx/csv)·새 학생 로그인 카드 인쇄, 학생 골라 로그인 카드 인쇄(PrintService PDF)
 - legacy 원본:
   - `legacy_python/static/admin/admin.js  students(), showLedger()`
   - `legacy_python/static/admin/admin_roster.js (명단 등록·로그인 카드)`
@@ -114,7 +138,7 @@
 
 ### 코인·별 지급 (`awards`) — `lib/src/screens/awards_screen.dart`
 
-- 상태: ⬜ TODO (placeholder) — ① 무엇을 줄까요? (현실 게임·활동 목록, 추가·수정) / ② 누구에게 줄까요? (여러 명 = 팀 지급, 학생 검색) / 지급 실행 + 최근 지급 기록 + 취소 / 코인 대결(/api/admin/duels)은 선생님 휴대폰(/teacher) 전용 — 데스크톱에는 목록만 선택
+- 상태: ✅ 완료 — ① 활동 선택/직접 입력 + 코인·별(음수 = 회수) + 메모, ② 이름 검색·학년 필터·보이는 학생 모두 선택·선택 해제 → 확인 창 → 지급(request_key 중복 방지, 일부 제외 알림), 현실 활동 목록 관리(추가·삭제 확인·목록 저장), 최근 지급 기록 + 취소, 최근 코인 대결 목록 + 진행 중 대결 정리(취소) — 대결 시작·판정은 /teacher(선생님 휴대폰) 그대로
 - legacy 원본:
   - `legacy_python/static/admin/admin.js  awardsTab(), showLedger()`
   - `legacy_python/app/awards.py`

@@ -104,6 +104,7 @@ macOS 는 샌드박스(App Sandbox)를 쓰면 데이터 폴더·포트 바인딩
 - 이 컴퓨터의 관리자 화면 = 이 앱. 앱은 localhost 로 접속하므로 "서버 컴퓨터에서만" 기능(최초 관리자 비밀번호 설정, 학생 PIN 확인, 로그인 카드 인쇄, 명단 등록 결과 파일)을 쓸 수 있다.
 - 다른 기기(선생님 휴대폰·다른 PC)는 예전처럼 관리자 비밀번호로 `/teacher`, `/admin/pickup`, `/admin`(브라우저 관리자 화면)을 쓴다. 서버 규칙은 바꾸지 않았다(최초 설정·PIN 확인은 localhost 만, 로그인 5회 실패 1분 대기, 비밀번호 변경 시 다른 기기 로그아웃, 변경 요청은 `X-CG` 헤더 필수). legacy 에 원격 관리를 끄는 설정은 없으므로 새로 만들지 않았다.
 - 학생 휴대폰용 화면(학생 웹)에는 관리자 화면이 없다.
+- **선물 수령 웹캠 QR**: 앱에는 넣지 않았다(Windows·macOS 둘 다 오프라인으로 되는 Flutter 카메라+QR 플러그인이 없음: `camera` 는 macOS 미지원, `mobile_scanner` 는 Windows 미지원). 앱의 [선물 수령]은 번호 입력·USB 바코드/QR 스캐너(키보드처럼 입력 + Enter)로 처리하고, 웹캠이 필요하면 [📷 웹캠으로 QR 읽기 (브라우저)]가 이 컴퓨터 브라우저로 `http://localhost:포트/admin/pickup`(legacy jsQR, 오프라인, localhost 라 카메라 허용)을 연다. 실제 웹캠·스캐너 실기 확인은 하지 않았다(미검증).
 
 ## 테스트
 
@@ -115,6 +116,9 @@ xvfb-run -a flutter test integration_test/app_test.dart -d linux
 #   실제 서버 isolate + 빈 포트 + 임시 데이터 폴더: 서버 시작 → 관리자 비밀번호 설정 → 로그아웃/틀린 비밀번호/로그인
 #   → 대시보드 → 학생 HTTP 가입이 KPI 에 반영 → 서버 강제 종료 후 자동 재시작(같은 포트, 세션 유지, server.log) → 종료
 #   DISPLAY 와 ImageMagick `import` 가 있으면 screenshots/ 에 화면 저장 (CG_SCREENSHOT_DIR 로 바꿀 수 있음)
+xvfb-run -a flutter test integration_test/admin_flows_test.dart -d linux
+#   실제 서버: 학생 내역 → 코인 지급(UI) → 학생 교환 신청(HTTP) → [교환 승인] 선택 승인 확인 창 → 승인 → [선물 수령] 번호 → 수령 완료
+#   → [학생] 명단 CSV 미리보기·고치기·다시 검사·등록 → PIN 확인
 flutter build linux
 ```
 

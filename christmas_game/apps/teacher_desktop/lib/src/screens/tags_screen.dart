@@ -12,12 +12,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
+import '../print/print_preview.dart';
 import '../state/providers.dart';
 import '../util/files.dart';
 import '../util/ko_format.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/data_table.dart';
 import '../widgets/emoji_atlas.dart';
+import '../widgets/file_pickers.dart';
 import '../widgets/image_upload.dart';
 import '../widgets/panel.dart';
 import '../widgets/polling.dart';
@@ -26,11 +28,6 @@ import '../widgets/toast.dart';
 typedef Json = Map<String, Object?>;
 
 List<Json> _maps(Object? v) => [for (final x in (v as List? ?? const [])) (x as Map).cast<String, Object?>()];
-
-/// 인쇄 페이지 열기 (서버 HTML 인쇄 페이지 → 브라우저). PDF 인쇄(lib/src/print)가 이 인쇄물을 지원하면 그쪽으로 바꾼다.
-Future<void> _print(WidgetRef ref, String path, String name) async {
-  await openPrintPage(ref.read(apiClientProvider), path, dataDir: ref.read(engineInfoProvider).dataDir, name: name);
-}
 
 Future<void> _copy(String text) async {
   await Clipboard.setData(ClipboardData(text: text));
@@ -98,7 +95,10 @@ class _TagsScreenState extends ConsumerState<TagsScreen> {
       }
       _error = null;
       _d = t.data;
-      _games = [for (final x in _maps(g['games'])) if (x['archived'] != true) x];
+      _games = [
+        for (final x in _maps(g['games']))
+          if (x['archived'] != true) x,
+      ];
       for (final e in _edits.values) {
         e.dispose();
       }
@@ -181,10 +181,7 @@ class _TagsScreenState extends ConsumerState<TagsScreen> {
 
   Future<void> _toggleRequireToken(Json t, bool on) async {
     if (on && _d?['token_in_url'] != true) {
-      final ok = await confirmDialog(
-        context,
-        message: '토큰 필수를 켜면 URL에 토큰(?k=)이 포함되어야 합니다. 설정 > "태그 URL에 관리용 토큰 포함"도 켜고 태그를 다시 기록해야 합니다. 계속할까요?',
-      );
+      final ok = await confirmDialog(context, message: '토큰 필수를 켜면 URL에 토큰(?k=)이 포함되어야 합니다. 설정 > "태그 URL에 관리용 토큰 포함"도 켜고 태그를 다시 기록해야 합니다. 계속할까요?');
       if (!ok) return;
     }
     final r = await _api.post('/api/admin/tags/${t['code']}', {'require_token': on});
@@ -232,14 +229,11 @@ class _TagsScreenState extends ConsumerState<TagsScreen> {
       children.add(Muted('선생님 휴대폰으로 찍으면 타이머 시작${t['game_active'] == true ? '' : ' (타이머 없음)'}'));
     } else {
       children.add(
-        Text(
-          switch (kind) {
-            'JOIN' => '회원가입 페이지',
-            'TREASURE' => '🎁 숨은 보물 (아래 "숨은 보물 태그"에서 설정)',
-            _ => '선물 상점',
-          },
-          style: const TextStyle(color: Colors.black54),
-        ),
+        Text(switch (kind) {
+          'JOIN' => '회원가입 페이지',
+          'TREASURE' => '🎁 숨은 보물 (아래 "숨은 보물 태그"에서 설정)',
+          _ => '선물 상점',
+        }, style: const TextStyle(color: Colors.black54)),
       );
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: children);
@@ -270,6 +264,7 @@ class _TagsScreenState extends ConsumerState<TagsScreen> {
     final qrOn = _d?['qr_enabled'] == true;
     return [
       Column(
+        key: Key('tag-row-$code'),
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -330,7 +325,8 @@ class _TagsScreenState extends ConsumerState<TagsScreen> {
               children: [
                 AdminImage(api: _api, path: '/api/admin/tags/$code/qr.png', width: 78, height: 78),
                 TextButton(
-                  onPressed: () => saveDownload(_api, '/api/admin/tags/$code/qr.png?download=1', suggestedName: 'QR_$code.png'),
+                  onPressed: () =>
+                      saveDownloadWith(ref.read(filePickersProvider), _api, '/api/admin/tags/$code/qr.png?download=1', suggestedName: 'QR_$code.png'),
                   child: const Text('QR 저장'),
                 ),
               ],
@@ -363,7 +359,12 @@ class _TagsScreenState extends ConsumerState<TagsScreen> {
     final d = _d;
     final tags = _maps(d?['tags']);
     final rewriteCount = tags.where((t) => t['setup_status'] == 'rewrite').length;
-    final shown = _rewriteOnly ? [for (final t in tags) if (t['setup_status'] == 'rewrite') t] : tags;
+    final shown = _rewriteOnly
+        ? [
+            for (final t in tags)
+              if (t['setup_status'] == 'rewrite') t,
+          ]
+        : tags;
     final newCnt = tags.where((t) => t['kind'] == 'NEW').length;
     return ListView(
       key: const Key('tags-screen'),
@@ -374,11 +375,11 @@ class _TagsScreenState extends ConsumerState<TagsScreen> {
           child: Text.rich(
             TextSpan(
               children: [
+                TextSpan(text: 'NFC 태그에는 "서버 주소/t/태그코드" 형태의 URL만 기록합니다(NDEF URI 레코드, NTAG215 권장). 게임 이름·협찬 정보는 넣지 않으므로 게임 교체·협찬 변경 시 태그를 다시 기록할 필요가 없습니다. '),
                 TextSpan(
-                  text:
-                      'NFC 태그에는 "서버 주소/t/태그코드" 형태의 URL만 기록합니다(NDEF URI 레코드, NTAG215 권장). 게임 이름·협찬 정보는 넣지 않으므로 게임 교체·협찬 변경 시 태그를 다시 기록할 필요가 없습니다. ',
+                  text: '서버 주소(IP·포트)가 바뀌면 태그를 다시 기록해야 합니다. ',
+                  style: TextStyle(fontWeight: FontWeight.bold),
                 ),
-                TextSpan(text: '서버 주소(IP·포트)가 바뀌면 태그를 다시 기록해야 합니다. ', style: TextStyle(fontWeight: FontWeight.bold)),
                 TextSpan(text: '이 프로그램은 태그에 직접 기록하지 않습니다 — URL을 복사해 NFC 기록 앱(예: 스마트폰의 NFC Tools 등)으로 기록하세요. 자세한 방법은 docs/NFC_태그_기록_방법_설명서.md 를 보세요.'),
               ],
             ),
@@ -393,11 +394,25 @@ class _TagsScreenState extends ConsumerState<TagsScreen> {
               RowWrap(
                 children: [
                   const Text('현재 기준 주소: '),
-                  SelectableText('${d['base_url']}', key: const Key('tags-base-url'), style: const TextStyle(fontFamily: 'monospace', fontWeight: FontWeight.bold)),
-                  OutlinedButton(key: const Key('tags-print'), onPressed: () => _print(ref, '/admin/print/tags', 'tags'), child: const Text('태그 안내 카드·QR 인쇄')),
+                  SelectableText(
+                    '${d['base_url']}',
+                    key: const Key('tags-base-url'),
+                    style: const TextStyle(fontFamily: 'monospace', fontWeight: FontWeight.bold),
+                  ),
+                  OutlinedButton(
+                    key: const Key('tags-print'),
+                    onPressed: () => printPdf(context, ref, (ps) => ps.tagCards()),
+                    child: const Text('태그 안내 카드·QR 인쇄'),
+                  ),
                   OutlinedButton(
                     key: const Key('tags-csv'),
-                    onPressed: () => saveDownload(_api, '/api/admin/tags/urls.csv', suggestedName: 'nfc_tag_urls.csv', types: const [csvType]),
+                    onPressed: () => saveDownloadWith(
+                      ref.read(filePickersProvider),
+                      _api,
+                      '/api/admin/tags/urls.csv',
+                      suggestedName: 'nfc_tag_urls.csv',
+                      types: const [csvType],
+                    ),
                     child: const Text('URL 목록 CSV'),
                   ),
                   OutlinedButton(onPressed: () => _copy(tags.map((t) => '${t['code']}\t${t['url']}').join('\n')), child: const Text('전체 URL 복사')),
@@ -406,8 +421,7 @@ class _TagsScreenState extends ConsumerState<TagsScreen> {
               ),
             ],
           ),
-          if (newCnt > 0)
-            Note.text('📱 관리자 휴대폰에서 등록한 미지정 카드가 $newCnt장 있습니다. 아래 표에서 종류와 게임을 고르고 "저장"하세요. (카드를 다시 쓸 필요 없음)', red: true),
+          if (newCnt > 0) Note.text('📱 관리자 휴대폰에서 등록한 미지정 카드가 $newCnt장 있습니다. 아래 표에서 종류와 게임을 고르고 "저장"하세요. (카드를 다시 쓸 필요 없음)', red: true),
           Note.text('새 카드는 관리자 휴대폰(/teacher) > 카드 등록 에서 만들 수 있습니다. "기록 확인됨(시각)"은 등록 도우미 휴대폰 또는 관리자 휴대폰으로 태그를 실제로 찍어 정상적으로 읽힌 시각입니다.'),
           Panel(
             children: [
@@ -464,7 +478,6 @@ class _TagsScreenState extends ConsumerState<TagsScreen> {
               CgTable(
                 key: const Key('tags-table'),
                 columns: const ['코드', '이름', '연결된 게임', '설치 장소', '상태', 'NFC 기록용 URL', 'QR코드', '기록 확인됨(시각)', '통계', ''],
-                rowKeys: [for (final t in shown) Key('tag-row-${t['code']}')],
                 emptyText: _rewriteOnly ? '다시 기록해야 하는 태그가 없습니다.' : '태그가 없습니다.',
                 rows: [for (final t in shown) _row(t)],
               ),
@@ -607,7 +620,10 @@ class _TagSetupPanelState extends ConsumerState<TagSetupPanel> with PollingMixin
                   if (d != null && tok == null) const Muted('등록 도우미 QR 이 없습니다(만료되었거나 끝냄). 위 버튼을 누르면 새로 만듭니다.'),
                   if (tok != null) ...[
                     tok['bound'] == true
-                        ? Text('✅ 휴대폰 연결됨 (${fmtT(tok['bound_at'] as num?)})', style: const TextStyle(color: Color(0xFF0A7D3B), fontWeight: FontWeight.bold))
+                        ? Text(
+                            '✅ 휴대폰 연결됨 (${fmtT(tok['bound_at'] as num?)})',
+                            style: const TextStyle(color: Color(0xFF0A7D3B), fontWeight: FontWeight.bold),
+                          )
                         : const Text(
                             '⏳ 아직 휴대폰이 연결되지 않았어요 — QR 을 휴대폰 카메라로 찍으세요',
                             key: Key('ts-waiting'),
@@ -623,22 +639,24 @@ class _TagSetupPanelState extends ConsumerState<TagSetupPanel> with PollingMixin
           ],
         ),
         if (rewrite > 0)
-          Note.text(
-            '⚠️ 태그 $rewrite개 재기록 필요 — 서버 주소가 ${d?['base_url']} 로 바뀌었습니다. 등록 도우미의 [재기록 필요만 보기]로 다시 기록하세요.',
-            key: const Key('ts-rewrite'),
-            red: true,
-          ),
+          Note.text('⚠️ 태그 $rewrite개 재기록 필요 — 서버 주소가 ${d?['base_url']} 로 바뀌었습니다. 등록 도우미의 [재기록 필요만 보기]로 다시 기록하세요.', key: const Key('ts-rewrite'), red: true),
         const SizedBox(height: 6),
         RowWrap(
           children: [
             OutlinedButton(
               key: const Key('ts-print'),
-              onPressed: () => _print(ref, '/admin/print/tag_order', 'tag_order'),
+              onPressed: () => printPdf(context, ref, (ps) => ps.tagOrderSheet()),
               child: const Text('🖨 태그 기록 순서표 인쇄 (번호 스티커 포함)'),
             ),
             OutlinedButton(
+              key: const Key('ts-stickers'),
+              onPressed: () => printPdf(context, ref, (ps) => ps.numberStickers()),
+              child: const Text('🏷 번호 스티커만 인쇄'),
+            ),
+            OutlinedButton(
               key: const Key('ts-order-csv'),
-              onPressed: () => saveDownload(api, '/api/admin/tags/order.csv', suggestedName: 'nfc_tag_order.csv', types: const [csvType]),
+              onPressed: () =>
+                  saveDownloadWith(ref.read(filePickersProvider), api, '/api/admin/tags/order.csv', suggestedName: 'nfc_tag_order.csv', types: const [csvType]),
               child: const Text('📦 업체 기록 주문용 파일 내보내기'),
             ),
           ],
@@ -769,9 +787,7 @@ class _TreasurePanelState extends ConsumerState<TreasurePanel> {
       key: const Key('treasure-panel'),
       title: '🎁 숨은 보물 태그',
       children: [
-        const Muted(
-          '학원 곳곳에 숨겨 두는 보너스 태그입니다. 미션 수·완료율·전체 완료에는 들어가지 않습니다. 한 학생은 보물마다 한 번만 받을 수 있습니다. 보너스 코인 0 이면 코인 없이 "찾음"만 기록됩니다. 태그 주소 형식은 같습니다(/t/태그코드).',
-        ),
+        const Muted('학원 곳곳에 숨겨 두는 보너스 태그입니다. 미션 수·완료율·전체 완료에는 들어가지 않습니다. 한 학생은 보물마다 한 번만 받을 수 있습니다. 보너스 코인 0 이면 코인 없이 "찾음"만 기록됩니다. 태그 주소 형식은 같습니다(/t/태그코드).'),
         Row(
           children: [
             Checkbox(
@@ -787,9 +803,7 @@ class _TreasurePanelState extends ConsumerState<TreasurePanel> {
             const Text('보물 코인을 랭킹 점수에 포함'),
           ],
         ),
-        const Muted(
-          '끄면 보물 코인은 상점에서는 쓸 수 있지만 랭킹 점수(누적 획득 코인)에서는 빠집니다. 이미 받은 보물 코인에도 바로 적용됩니다. 확정된 최종 순위는 [최종 순위 다시 계산] 때만 바뀝니다.',
-        ),
+        const Muted('끄면 보물 코인은 상점에서는 쓸 수 있지만 랭킹 점수(누적 획득 코인)에서는 빠집니다. 이미 받은 보물 코인에도 바로 적용됩니다. 확정된 최종 순위는 [최종 순위 다시 계산] 때만 바뀝니다.'),
         Note.text(
           '⚠️ 태그 주소는 복사·공유될 수 있어 학생이 실제로 보물을 찾았는지 증명할 수 없습니다. 보너스 코인은 작게(예: 5~20) 정하세요. '
           '주소 추측을 어렵게 하려면 설정 > "태그 URL에 관리용 토큰 포함"을 켜고 아래 표의 NFC 태그 관리에서 "토큰 필수"를 켠 뒤 태그를 다시 기록하세요(물리 인증은 아님).'
@@ -845,9 +859,10 @@ class _TreasurePanelState extends ConsumerState<TreasurePanel> {
         const SizedBox(height: 6),
         RowWrap(
           children: [
-            OutlinedButton(onPressed: () => _print(ref, '/admin/print/tags?kind=treasure', 'treasure'), child: const Text('보물 안내 카드 인쇄 (기본 NFC 전용)')),
+            OutlinedButton(onPressed: () => printPdf(context, ref, (ps) => ps.treasureList()), child: const Text('보물 안내 카드 인쇄 (기본 NFC 전용)')),
             OutlinedButton(
-              onPressed: () => saveDownload(api, '/api/admin/tags/urls.csv', suggestedName: 'nfc_tag_urls.csv', types: const [csvType]),
+              onPressed: () =>
+                  saveDownloadWith(ref.read(filePickersProvider), api, '/api/admin/tags/urls.csv', suggestedName: 'nfc_tag_urls.csv', types: const [csvType]),
               child: const Text('URL 목록 CSV (보물 열 표시)'),
             ),
           ],

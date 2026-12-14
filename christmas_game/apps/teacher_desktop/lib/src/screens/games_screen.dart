@@ -15,11 +15,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
 import '../state/providers.dart';
-import '../util/files.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/data_table.dart';
 import '../widgets/emoji_atlas.dart';
 import '../widgets/form_fields.dart';
+import '../widgets/file_pickers.dart';
 import '../widgets/image_pick.dart';
 import '../widgets/panel.dart';
 import '../widgets/toast.dart';
@@ -128,6 +128,7 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
         modules: _mods,
         difficulties: _maps(_data?['difficulties']),
         api: _api,
+        pickers: ref.read(filePickersProvider),
         refetch: () => _refetchGame('${g['id']}'),
       ),
     );
@@ -155,7 +156,8 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
                   for (final d in _maps(_data?['difficulties']))
                     FilledButton(
                       key: Key('preview-${d['key']}'),
-                      onPressed: () => openInBrowser('http://localhost:$port/play/${g['id']}?preview=1&difficulty=${d['key']}'),
+                      onPressed: () =>
+                          ref.read(filePickersProvider).openUrl(Uri.parse('http://localhost:$port/play/${g['id']}?preview=1&difficulty=${d['key']}')),
                       child: Text('${d['label']}'),
                     ),
                 ],
@@ -212,15 +214,8 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
         )
       else
         '',
-      Text(id, style: const TextStyle(fontSize: 12)),
-      Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _icon(g),
-          const SizedBox(width: 6),
-          Text('${g['name']}'),
-        ],
-      ),
+      Text(id, key: Key('game-row-$id'), style: const TextStyle(fontSize: 12)),
+      Row(mainAxisSize: MainAxisSize.min, children: [_icon(g), const SizedBox(width: 6), Text('${g['name']}')]),
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -258,48 +253,51 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
               onPressed: () => _post('/api/admin/games/$id/state', {'archived': false}),
               child: const Text('보관 해제'),
             )
-          : Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                active_
-                    ? OutlinedButton(
-                        key: Key('game-toggle-$id'),
-                        onPressed: () => _post('/api/admin/games/$id/state', {'active': false}),
-                        child: const Text('끄기'),
-                      )
-                    : FilledButton(
-                        key: Key('game-toggle-$id'),
-                        onPressed: () => _post('/api/admin/games/$id/state', {'active': true}),
-                        child: const Text('켜기'),
-                      ),
-                OutlinedButton(key: Key('game-edit-$id'), onPressed: () => _edit(g), child: const Text('수정')),
-                OutlinedButton(key: Key('game-preview-$id'), onPressed: () => _preview(g), child: const Text('테스트 플레이')),
-                Tooltip(
-                  message: '관리자가 바꿔 둔 난이도 값을 지우고 게임의 새 기본 난이도를 씁니다',
-                  child: OutlinedButton(
-                    key: Key('game-reset-$id'),
-                    onPressed: () async {
-                      final ok = await confirmDialog(
-                        context,
-                        message: '[${g['name']}] 에 새 기본 난이도를 적용할까요?${g['has_custom_settings'] == true ? '\n(관리자가 바꿔 둔 난이도 값은 지워집니다)' : ''}',
-                      );
-                      if (ok) await _post('/api/admin/games/$id/reset_settings', {});
-                    },
-                    child: const Text('난이도 기본값 적용'),
+          : SizedBox(
+              width: 440,
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  active_
+                      ? OutlinedButton(
+                          key: Key('game-toggle-$id'),
+                          onPressed: () => _post('/api/admin/games/$id/state', {'active': false}),
+                          child: const Text('끄기'),
+                        )
+                      : FilledButton(
+                          key: Key('game-toggle-$id'),
+                          onPressed: () => _post('/api/admin/games/$id/state', {'active': true}),
+                          child: const Text('켜기'),
+                        ),
+                  OutlinedButton(key: Key('game-edit-$id'), onPressed: () => _edit(g), child: const Text('수정')),
+                  OutlinedButton(key: Key('game-preview-$id'), onPressed: () => _preview(g), child: const Text('테스트 플레이')),
+                  Tooltip(
+                    message: '관리자가 바꿔 둔 난이도 값을 지우고 게임의 새 기본 난이도를 씁니다',
+                    child: OutlinedButton(
+                      key: Key('game-reset-$id'),
+                      onPressed: () async {
+                        final ok = await confirmDialog(
+                          context,
+                          message: '[${g['name']}] 에 새 기본 난이도를 적용할까요?${g['has_custom_settings'] == true ? '\n(관리자가 바꿔 둔 난이도 값은 지워집니다)' : ''}',
+                        );
+                        if (ok) await _post('/api/admin/games/$id/reset_settings', {});
+                      },
+                      child: const Text('난이도 기본값 적용'),
+                    ),
                   ),
-                ),
-                if (g['has_custom_settings'] == true) const StatusTag('난이도 수정됨', kind: StatusTagKind.warn),
-                OutlinedButton(
-                  key: Key('game-archive-$id'),
-                  onPressed: () async {
-                    final ok = await confirmDialog(context, message: '보관하면 학생 화면에서 사라집니다. 이미 받은 별·코인·기록은 유지됩니다. 보관할까요?');
-                    if (ok) await _post('/api/admin/games/$id/state', {'archived': true});
-                  },
-                  child: const Text('보관'),
-                ),
-              ],
+                  if (g['has_custom_settings'] == true) const StatusTag('난이도 수정됨', kind: StatusTagKind.warn),
+                  OutlinedButton(
+                    key: Key('game-archive-$id'),
+                    onPressed: () async {
+                      final ok = await confirmDialog(context, message: '보관하면 학생 화면에서 사라집니다. 이미 받은 별·코인·기록은 유지됩니다. 보관할까요?');
+                      if (ok) await _post('/api/admin/games/$id/state', {'archived': true});
+                    },
+                    child: const Text('보관'),
+                  ),
+                ],
+              ),
             ),
     ];
   }
@@ -308,8 +306,14 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
   Widget build(BuildContext context) {
     final d = _data;
     final games = _maps(d?['games']);
-    final active = [for (final g in games) if (g['archived'] != true) g];
-    final arch = [for (final g in games) if (g['archived'] == true) g];
+    final active = [
+      for (final g in games)
+        if (g['archived'] != true) g,
+    ];
+    final arch = [
+      for (final g in games)
+        if (g['archived'] == true) g,
+    ];
     return ListView(
       key: const Key('games-screen'),
       padding: const EdgeInsets.all(18),
@@ -373,7 +377,6 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
                 key: const Key('games-table'),
                 columns: const ['순서', '게임 ID', '이름', '모듈', '상태', '연결 태그', '보상(별1/2/3)', '기록 수', '관리'],
                 numeric: const {7},
-                rowKeys: [for (final g in active) Key('game-row-${g['id']}')],
                 emptyText: '게임이 없습니다. 위에서 게임 모듈을 골라 추가하세요.',
                 rows: [for (var i = 0; i < active.length; i++) _row(active[i], active: active, index: i)],
               ),
@@ -387,10 +390,7 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
                   tilePadding: EdgeInsets.zero,
                   title: Text('보관된 게임 (${arch.length}) — 기록은 학생 기록에 남고 진행률 계산에서는 제외'),
                   children: [
-                    CgTable(
-                      columns: const ['', '게임 ID', '이름', '모듈', '상태', '연결 태그', '보상(별1/2/3)', '기록 수', '관리'],
-                      rows: [for (final g in arch) _row(g)],
-                    ),
+                    CgTable(columns: const ['', '게임 ID', '이름', '모듈', '상태', '연결 태그', '보상(별1/2/3)', '기록 수', '관리'], rows: [for (final g in arch) _row(g)]),
                   ],
                 ),
               ],
@@ -468,8 +468,17 @@ class GameEditDialog extends StatefulWidget {
   final List<Json> modules;
   final List<Json> difficulties;
   final ApiClient api;
+  final FilePickers pickers;
   final Future<Json?> Function() refetch;
-  const GameEditDialog({super.key, required this.game, required this.modules, required this.difficulties, required this.api, required this.refetch});
+  const GameEditDialog({
+    super.key,
+    required this.game,
+    required this.modules,
+    required this.difficulties,
+    required this.api,
+    required this.refetch,
+    this.pickers = const FilePickers(),
+  });
 
   @override
   State<GameEditDialog> createState() => _GameEditDialogState();
@@ -551,21 +560,13 @@ class _GameEditDialogState extends State<GameEditDialog> {
   Future<bool> _confirmImpact(String msg) => confirmDialog(context, message: '⚠️ $msg');
 
   Map<String, Map<String, num>> _settingsFrom(Map? src) => {
-    for (final d in widget.difficulties)
-      '${d['key']}': {
-        for (final k in _schema.keys)
-          k: ?num.tryParse('${((src ?? const {})[d['key']] as Map?)?[k]}'),
-      },
+    for (final d in widget.difficulties) '${d['key']}': {for (final k in _schema.keys) k: ?num.tryParse('${((src ?? const {})[d['key']] as Map?)?[k]}')},
   };
 
   Future<void> _save() async {
     final id = '${g['id']}';
     final settingsData = <String, Map<String, num>>{
-      for (final d in widget.difficulties)
-        '${d['key']}': {
-          for (final k in _schema.keys)
-            k: ?num.tryParse(_set['${d['key']}|$k']!.text.trim()),
-        },
+      for (final d in widget.difficulties) '${d['key']}': {for (final k in _schema.keys) k: ?num.tryParse(_set['${d['key']}|$k']!.text.trim())},
     };
     final body = <String, Object?>{
       'name': _name.text,
@@ -581,10 +582,7 @@ class _GameEditDialogState extends State<GameEditDialog> {
       'map_y': _my.text.trim(),
     };
     if (_module != g['module']) {
-      final ok = await confirmDialog(
-        context,
-        message: '게임 모듈을 교체하면 이 게임(ID $id)에 연결된 NFC 태그는 그대로 두고 새 모듈이 실행됩니다. 난이도 값은 새 모듈 기본값으로 바뀝니다. 계속할까요?',
-      );
+      final ok = await confirmDialog(context, message: '게임 모듈을 교체하면 이 게임(ID $id)에 연결된 NFC 태그는 그대로 두고 새 모듈이 실행됩니다. 난이도 값은 새 모듈 기본값으로 바뀝니다. 계속할까요?');
       if (!ok) return;
       body['module'] = _module;
     } else if (jsonEncode(_settingsFrom(g['settings'] as Map?)) != jsonEncode(settingsData)) {
@@ -604,7 +602,7 @@ class _GameEditDialogState extends State<GameEditDialog> {
     if (remove) {
       r = await widget.api.upload('/api/admin/games/$id/image/icon', fields: const {'remove': '1'});
     } else {
-      final f = await pickImageForUpload();
+      final f = await pickCheckedImage(widget.pickers);
       if (f == null) return;
       r = await widget.api.upload('/api/admin/games/$id/image/icon', file: f);
     }
@@ -652,7 +650,9 @@ class _GameEditDialogState extends State<GameEditDialog> {
     return Container(
       key: Key('card-row-$i'),
       padding: const EdgeInsets.symmetric(vertical: 6),
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor))),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor)),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -771,8 +771,7 @@ class _GameEditDialogState extends State<GameEditDialog> {
                         ),
                       ],
                     ),
-                    if (_module != g['module'])
-                      const Muted('모듈을 교체하면 저장할 때 확인합니다. 게임 ID·태그 연결·학생 기록은 그대로이고, 난이도 값은 새 모듈 기본값이 됩니다.'),
+                    if (_module != g['module']) const Muted('모듈을 교체하면 저장할 때 확인합니다. 게임 ID·태그 연결·학생 기록은 그대로이고, 난이도 값은 새 모듈 기본값이 됩니다.'),
                     _h3('대표 아이콘'),
                     RowWrap(
                       children: [
@@ -802,7 +801,8 @@ class _GameEditDialogState extends State<GameEditDialog> {
                           icon: const Icon(Icons.upload),
                           label: const Text('업로드'),
                         ),
-                        if (iconUrl != null) TextButton(key: const Key('game-icon-remove'), onPressed: () => _uploadIcon(remove: true), child: const Text('삭제')),
+                        if (iconUrl != null)
+                          TextButton(key: const Key('game-icon-remove'), onPressed: () => _uploadIcon(remove: true), child: const Text('삭제')),
                       ],
                     ),
                     const Muted('이모지는 학생 휴대폰과 같은 그림 목록에서 고릅니다. 이미지(PNG·JPG·WebP, 5MB 이하)를 올리면 학생 미션 지도에는 이미지가 먼저 보입니다.'),
@@ -812,7 +812,14 @@ class _GameEditDialogState extends State<GameEditDialog> {
                       runSpacing: 12,
                       children: [
                         LimitedTextField(key: const Key('game-desc'), label: '게임 설명', controller: _desc, maxLength: 300, multiline: true, width: 500),
-                        LimitedTextField(key: const Key('game-howto'), label: '조작 방법 안내 (터치 기준)', controller: _howto, maxLength: 300, multiline: true, width: 500),
+                        LimitedTextField(
+                          key: const Key('game-howto'),
+                          label: '조작 방법 안내 (터치 기준)',
+                          controller: _howto,
+                          maxLength: 300,
+                          multiline: true,
+                          width: 500,
+                        ),
                       ],
                     ),
                     _h3('그림 설명 카드 (학생 소개 화면) ${g['howto_cards_custom'] == true ? '— 관리자 수정값 사용 중' : '— 게임 기본값'}'),
@@ -854,7 +861,9 @@ class _GameEditDialogState extends State<GameEditDialog> {
                         DropdownButton<int>(
                           key: const Key('min-stars'),
                           value: _minStars,
-                          items: [for (final x in [0, 1, 2, 3]) DropdownMenuItem(value: x, child: Text(x == 0 ? '결과 제출만 하면 완료' : '별 $x개 이상'))],
+                          items: [
+                            for (final x in [0, 1, 2, 3]) DropdownMenuItem(value: x, child: Text(x == 0 ? '결과 제출만 하면 완료' : '별 $x개 이상')),
+                          ],
                           onChanged: (v) => setState(() => _minStars = v ?? 0),
                         ),
                       ],

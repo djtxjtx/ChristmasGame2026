@@ -5,6 +5,7 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../print/print_service.dart';
 import '../state/providers.dart';
 import '../util/files.dart';
 import '../widgets/form_fields.dart';
@@ -70,7 +71,20 @@ class _EventSettingsPanelState extends ConsumerState<EventSettingsPanel> {
     if (mounted) await showResult(context, r, '인증서 문구를 저장했습니다.');
   }
 
+  /// PDF (A5) — 기본 인쇄 경로
   Future<void> _print() async {
+    final names = _names.text.replaceAll(RegExp(r'\s'), '');
+    await printPdf(
+      context,
+      ref,
+      (ps) => names.isNotEmpty
+          ? ps.certificates(names: names.split(','), doneOnly: _onlyDone)
+          : ps.certificates(band: _band, doneOnly: _onlyDone),
+    );
+  }
+
+  /// 예전 HTML 인쇄 페이지(브라우저) — 예비 경로
+  Future<void> _printHtml() async {
     final names = _names.text.replaceAll(RegExp(r'\s'), '');
     final q = names.isNotEmpty ? 'names=${Uri.encodeQueryComponent(names)}' : 'band=${Uri.encodeQueryComponent(_band)}';
     await openPrintPage(
@@ -125,6 +139,7 @@ class _EventSettingsPanelState extends ConsumerState<EventSettingsPanel> {
                     ],
                   ),
                   FilledButton(onPressed: _print, child: const Text('인증서 인쇄')),
+                  TextButton(onPressed: _printHtml, child: const Text('브라우저로 열기')),
                 ],
               ),
               const SizedBox(height: 12),

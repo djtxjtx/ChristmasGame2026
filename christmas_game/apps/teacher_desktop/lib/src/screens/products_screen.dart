@@ -12,6 +12,7 @@ import '../api/api_client.dart';
 import '../state/providers.dart';
 import '../widgets/data_table.dart';
 import '../widgets/form_fields.dart';
+import '../widgets/file_pickers.dart';
 import '../widgets/image_pick.dart';
 import '../widgets/panel.dart';
 import '../widgets/toast.dart';
@@ -51,7 +52,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     final saved = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (c) => ProductEditDialog(product: p, sponsors: _list('sponsors'), api: ref.read(apiClientProvider)),
+      builder: (c) => ProductEditDialog(product: p, sponsors: _list('sponsors'), api: ref.read(apiClientProvider), pickers: ref.read(filePickersProvider)),
     );
     if (saved == true) await load();
   }
@@ -69,9 +70,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
         Panel(
           children: [
             RowWrap(
-              children: [
-                FilledButton(key: const Key('product-new'), onPressed: _d == null ? null : () => _edit(null), child: const Text('+ 상품 등록')),
-              ],
+              children: [FilledButton(key: const Key('product-new'), onPressed: _d == null ? null : () => _edit(null), child: const Text('+ 상품 등록'))],
             ),
           ],
         ),
@@ -84,7 +83,6 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 columns: const ['사진', '상품명', '교환 가격', '실제 재고', '예약 재고', '신청 가능', '승인 누계', '1인 제한', '협찬', ''],
                 numeric: const {2, 3, 4, 5, 6, 7},
                 emptyText: '등록된 상품이 없습니다. [+ 상품 등록]을 누르세요.',
-                rowKeys: [for (final p in products) Key('product-row-${p['id']}')],
                 rows: [
                   for (final p in products)
                     [
@@ -93,7 +91,11 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                         spacing: 6,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Text('${p['name']}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                          Text(
+                            '${p['name']}',
+                            key: Key('product-row-${p['id']}'),
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
                           if (p['active'] != true) const StatusTag('비활성', kind: StatusTagKind.off),
                         ],
                       ),
@@ -149,7 +151,12 @@ class ProductThumb extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final u = url;
-    if (u == null || u.isEmpty) return SizedBox(width: size, child: const Text('🎁', style: TextStyle(fontSize: 24)));
+    if (u == null || u.isEmpty) {
+      return SizedBox(
+        width: size,
+        child: const Text('🎁', style: TextStyle(fontSize: 24)),
+      );
+    }
     return SizedBox(
       width: size,
       height: size,
@@ -167,7 +174,8 @@ class ProductEditDialog extends StatefulWidget {
   final Map<String, Object?>? product;
   final List<Map<String, Object?>> sponsors;
   final ApiClient api;
-  const ProductEditDialog({super.key, required this.product, required this.sponsors, required this.api});
+  final FilePickers pickers;
+  const ProductEditDialog({super.key, required this.product, required this.sponsors, required this.api, this.pickers = const FilePickers()});
 
   @override
   State<ProductEditDialog> createState() => _ProductEditDialogState();
@@ -187,7 +195,17 @@ class _ProductEditDialogState extends State<ProductEditDialog> {
     super.initState();
     p =
         widget.product ??
-        {'name': '', 'description': '', 'price': 50, 'stock': 10, 'per_student_limit': 1, 'active': true, 'sponsor_id': null, 'show_sponsor': false, 'sort_order': 0};
+        {
+          'name': '',
+          'description': '',
+          'price': 50,
+          'stock': 10,
+          'per_student_limit': 1,
+          'active': true,
+          'sponsor_id': null,
+          'show_sponsor': false,
+          'sort_order': 0,
+        };
     _name = TextEditingController(text: '${p['name'] ?? ''}');
     _desc = TextEditingController(text: '${p['description'] ?? ''}');
     _price = TextEditingController(text: '${p['price'] ?? 0}');
@@ -207,7 +225,7 @@ class _ProductEditDialogState extends State<ProductEditDialog> {
   }
 
   Future<void> _pick() async {
-    final f = await pickImageForUpload();
+    final f = await pickCheckedImage(widget.pickers);
     if (f == null || !mounted) return;
     setState(() {
       _file = f;
@@ -247,7 +265,10 @@ class _ProductEditDialogState extends State<ProductEditDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final sponsors = [for (final s in widget.sponsors) if (s['archived'] != true || s['id'] == p['sponsor_id']) s];
+    final sponsors = [
+      for (final s in widget.sponsors)
+        if (s['archived'] != true || s['id'] == p['sponsor_id']) s,
+    ];
     final hasImage = p['image'] != null && !_removeImage;
     return AlertDialog(
       key: const Key('product-dialog'),

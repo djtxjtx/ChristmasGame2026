@@ -6,6 +6,7 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../print/print_service.dart';
 import '../state/providers.dart';
 import '../util/files.dart';
 import '../util/ko_format.dart';
@@ -136,8 +137,13 @@ class EventPanel extends ConsumerWidget {
               child: const Text('시상 처음부터'),
             ),
             OutlinedButton(
-              onPressed: () => openPrintPage(api, '/admin/print/awards', dataDir: dataDir, name: 'awards'),
+              key: const Key('print-awards'),
+              onPressed: () => printPdf(context, ref, (ps) => ps.awardsList()),
               child: const Text('시상 명단 인쇄'),
+            ),
+            TextButton(
+              onPressed: () => openPrintPage(api, '/admin/print/awards', dataDir: dataDir, name: 'awards'),
+              child: const Text('시상 명단 브라우저로 열기'),
             ),
             FilledButton.tonal(
               key: const Key('export-xlsx'),

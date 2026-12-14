@@ -11,7 +11,8 @@ async function newPhone(browser, width, opts = {}) {
     viewport: { width, height: opts.height || 720 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2,
     locale: 'ko-KR', ...opts.ctx,
   });
-  await ctx.addInitScript(() => { try { localStorage.setItem('cg_semantics', '1'); } catch (e) { } });
+  // semantics:false = 실제 휴대폰과 같은 보통 경로(접근성 트리 꺼짐). 기본은 켬(이 폴더의 검사들이 semantics 로 화면을 찾음).
+  if (opts.semantics !== false) await ctx.addInitScript(() => { try { localStorage.setItem('cg_semantics', '1'); } catch (e) { } });
   return ctx;
 }
 

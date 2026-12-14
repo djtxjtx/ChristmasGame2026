@@ -10,13 +10,17 @@
 'use strict';
 const path = require('path');
 const L = require(path.resolve(__dirname, '../apps/student_web/test_e2e/lib.js'));
+const U = require(path.resolve(__dirname, 'ui.js'));   // semantics 없이 화면 찾기·누르기 (cgHarness.ui)
 const { playwright } = L;
-const BASE = process.argv[2], SHOT = process.argv[3] || '';
+const BASE = process.argv[2];
+const SHOT = process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3] : '';
+// --semantics=on 이면 접근성 트리를 켠 채로, 기본(off)은 실제 휴대폰과 같은 보통 경로
+const SEM = process.argv.includes('--semantics=on');
 const PW = 'teacher123';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 (async () => {
-  const out = { intro: [], plays: {}, errors: [], csp: [], external: [], requests: 0 };
+  const out = { semantics: SEM ? 'on' : 'off', intro: [], plays: {}, errors: [], csp: [], external: [], requests: 0 };
   const reqs = [];
   const browser = await playwright.chromium.launch();
   const watch = p => {
@@ -35,8 +39,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     }
   };
   const box = async (p, label) => {
-    const n = await L.waitFor(p, label, { timeout: 6000 }).catch(() => null);
-    return n ? { w: Math.round(n.w), h: Math.round(n.h), left: Math.round(n.x), right: Math.round(n.right) } : null;
+    const n = await U.waitFor(p, label, { timeout: 6000 }).catch(() => null);
+    return n ? { w: Math.round(n.w), h: Math.round(n.h), left: Math.round(n.x), right: Math.round(n.right), top: Math.round(n.y) } : null;
   };
   try {
     // ---------------- 선생님 준비 (API)
@@ -54,7 +58,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
     // ---------------- A) 소개 화면 (320×568, 초1 = lv1)
     {
-      const ctx = await L.newPhone(browser, 320, { height: 568 });
+      const ctx = await L.newPhone(browser, 320, { height: 568, semantics: SEM });
       const p = await ctx.newPage();
       watch(p);
       r = await (await p.request.post(BASE + '/api/signup', { data: { name: '소개김' + Date.now() % 1000, grade: '초1', pin: '4826' } })).json();
@@ -68,15 +72,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
           await p.goto(`${BASE}/?debug=1#/play/${g.id}`);
           await waitPhase(p, /^intro$/, 40000);
           await sleep(700);
-          const st = await L.waitFor(p, '▶ 시작하기', { role: 'button' });
+          const st = await U.waitFor(p, '▶ 시작하기', { button: true });
           row.startTop = Math.round(st.y); row.startBottom = Math.round(st.bottom);
           row.startVisible = st.y >= 0 && st.bottom <= 568 && st.h >= 48;
-          const ov = await L.overflow(p);
+          row.semantics = await U.semanticsOn(p);
+          const ov = await U.overflow(p);
           row.noHScroll = ov.ok;
           row.cards = +(await H(p, 'cards'));
           row.promo = await box(p, 'promo-slot game_intro');
           if (SHOT) await p.screenshot({ path: `${SHOT}/intro_${g.module}_320.png` });
-          await L.tap(p, '▶ 시작하기', { role: 'button' });
+          await U.tap(p, '▶ 시작하기', { button: true });
           await waitPhase(p, /^playing$/, 40000);
           const tStart = Date.now();
           await sleep(500);
@@ -85,7 +90,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
           row.demo4s = (await H(p, 'demo')) === 'true';
           await sleep(Math.max(0, 4600 - (Date.now() - tStart)));
           row.demoGone = (await H(p, 'demo')) === 'false';
-          row.playOverflow = (await L.overflow(p)).ok;
+          row.playOverflow = (await U.overflow(p)).ok;
         } catch (e) { row.error = String(e.message || e).slice(0, 200); }
         out.intro.push(row);
       }
@@ -98,7 +103,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       const s = {};
       out.plays[W] = s;
       const H0 = W === 320 ? 568 : W === 375 ? 667 : 932;
-      const ctx = await L.newPhone(browser, W, { height: H0 });
+      const ctx = await L.newPhone(browser, W, { height: H0, semantics: SEM });
       const p = await ctx.newPage();
       watch(p);
       try {
@@ -110,17 +115,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         await p.goto(`${BASE}/?debug=1#/play/g_sample`);
         await waitPhase(p, /^intro$/, 40000);
         await sleep(800);
-        s.introNotice = await L.exists(p, 'notice-banner intro');
-        s.introHelp = await L.exists(p, /🙋 선생님 도와주세요/);
+        s.introNotice = await U.exists(p, 'notice-banner intro');
+        s.introHelp = await U.exists(p, /🙋 선생님 도와주세요/);
         s.promoIntro = await box(p, 'promo-slot game_intro');
-        s.introOverflow = await L.overflow(p);
-        await L.tap(p, '▶ 시작하기', { role: 'button' });
+        s.introOverflow = await U.overflow(p);
+        await U.tap(p, '▶ 시작하기', { button: true });
         await waitPhase(p, /^(countdown|playing)$/, 30000);
-        s.countdownChrome = { notice: await L.exists(p, /^notice-banner/), promo: await L.exists(p, /^promo-slot/), help: await L.exists(p, /🙋/) };
+        s.countdownChrome = { notice: await U.exists(p, /^notice-banner/), promo: await U.exists(p, /^promo-slot/), help: await U.exists(p, /🙋/) };
         await waitPhase(p, /^playing$/, 10000);
         await sleep(600);
-        s.playChrome = { notice: await L.exists(p, /^notice-banner/), promo: await L.exists(p, /^promo-slot/), help: await L.exists(p, /🙋/) };
-        s.playOverflow = await L.overflow(p);
+        s.playChrome = { notice: await U.exists(p, /^notice-banner/), promo: await U.exists(p, /^promo-slot/), help: await U.exists(p, /🙋/) };
+        s.playOverflow = await U.overflow(p);
         if (SHOT) await p.screenshot({ path: `${SHOT}/play_sample_${W}.png` });
         // 별 몇 개 누르기
         for (let i = 0; i < 8; i++) {
@@ -140,23 +145,23 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         s.clockStopped = Math.abs(+(await H(p, 'elapsed')) - e1) < 0.001;
         await p.evaluate(() => { delete document.hidden; delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange')); });
         await sleep(400);
-        s.pauseNotice = await L.exists(p, 'notice-banner pause');
-        s.pauseHelp = await L.exists(p, /🙋 선생님 도와주세요/);
-        s.pausePromo = await L.exists(p, /^promo-slot/);
+        s.pauseNotice = await U.exists(p, 'notice-banner pause');
+        s.pauseHelp = await U.exists(p, /🙋 선생님 도와주세요/);
+        s.pausePromo = await U.exists(p, /^promo-slot/);
         if (SHOT) await p.screenshot({ path: `${SHOT}/pause_sample_${W}.png` });
-        await L.tap(p, '계속하기', { role: 'button' });
+        await U.tap(p, '계속하기', { button: true });
         await waitPhase(p, /^playing$/, 8000);
         // 휴대폰 눕히기 (375 만): 회전 안내 + 게임 일시정지
         if (W === 375) {
           await p.setViewportSize({ width: 667, height: 375 });
           await sleep(900);
-          s.rotateNotice = await L.exists(p, 'rotate-notice');
+          s.rotateNotice = await U.exists(p, 'rotate-notice');
           s.rotatePaused = (await H(p, 'phase')) === 'paused';
           if (SHOT) await p.screenshot({ path: `${SHOT}/rotate_${W}.png` });
           await p.setViewportSize({ width: W, height: H0 });
           await sleep(900);
-          s.rotateNoticeGone = !(await L.exists(p, 'rotate-notice'));
-          await L.tap(p, '계속하기', { role: 'button' });
+          s.rotateNoticeGone = !(await U.exists(p, 'rotate-notice'));
+          await U.tap(p, '계속하기', { button: true });
           await waitPhase(p, /^playing$/, 8000);
         }
         // 끝나기 직전 오프라인 (320 만): 결과를 기기에 보관 → 온라인 되면 자동 재전송
@@ -173,7 +178,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
           await sleep(2500);
           s.offlinePending = +(await H(p, 'pending'));
           s.offlineStored = await p.evaluate(() => { try { return JSON.parse(localStorage.getItem('xmas_pending_results') || '[]').length; } catch (e) { return -1; } });
-          s.offlineText = await L.exists(p, /연결이 끊겼어요/);
+          s.offlineText = await U.exists(p, /연결이 끊겼어요/);
           if (SHOT) await p.screenshot({ path: `${SHOT}/offline_${W}.png` });
           await ctx.setOffline(false);
         }
@@ -184,10 +189,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         s.serverOk = resp.ok === true;
         s.submitCalls = +(await H(p, 'submitCalls'));
         s.pendingAfter = +(await H(p, 'pending'));
-        s.resultNotice = await L.exists(p, 'notice-banner result');
-        s.resultHelp = await L.exists(p, /🙋 선생님 도와주세요/);
+        s.resultNotice = await U.exists(p, 'notice-banner result');
+        s.resultHelp = await U.exists(p, /🙋 선생님 도와주세요/);
         s.promoResult = await box(p, 'promo-slot game_result');
-        s.resultOverflow = await L.overflow(p);
+        s.resultOverflow = await U.overflow(p);
         if (SHOT) await p.screenshot({ path: `${SHOT}/result_sample_${W}.png` });
         const after = (await (await p.request.get(BASE + '/api/me/status')).json()).progress;
         s.progress = { before, after };

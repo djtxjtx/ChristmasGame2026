@@ -160,7 +160,7 @@ void main() {
     await _until(t, () => find.byKey(const Key('net-base-url')).evaluate().isNotEmpty, what: '네트워크 설정');
     await _shot(t, '05_network_settings');
     await t.tap(find.byKey(const Key('nav-students')));
-    await _until(t, () => find.byKey(const Key('st-row-1')).evaluate().isNotEmpty, what: '학생 화면');
+    await _until(t, () => find.byKey(const Key('st-ledger-1')).evaluate().isNotEmpty, what: '학생 화면');
     await _shot(t, '06_students');
 
     // 5) 자동 재시작: HTTP 서버를 강제로 닫으면 감시자가 3초 안에 같은 포트로 다시 띄운다

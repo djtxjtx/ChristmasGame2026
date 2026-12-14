@@ -1,7 +1,7 @@
 /// PDF 미리보기·인쇄·저장 창.
 ///
 /// ```dart
-/// await printPdf(context, ref.read(apiClientProvider), (ps) => ps.awardsList());
+/// await printPdf(context, ref, (ps) => ps.awardsList());          // ref = WidgetRef (ConsumerState 의 ref)
 /// ```
 /// 1) "인쇄물을 만드는 중…" 표시 → 2) 미리보기 창(`PdfPreview`): [인쇄](운영체제 인쇄 창, `Printing.layoutPdf`) · [PDF로 저장](저장 창).
 /// 데이터를 받지 못하면 오류 창(서버 문구 그대로).
@@ -14,14 +14,21 @@ import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:printing/printing.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../api/api_client.dart';
+import '../state/providers.dart';
 import '../widgets/toast.dart';
 import 'print_service.dart';
 
 const pdfType = XTypeGroup(label: 'PDF', extensions: ['pdf'], uniformTypeIdentifiers: ['com.adobe.pdf'], mimeTypes: ['application/pdf']);
 
 /// 인쇄물 만들기 → 미리보기 창. 만든 [PrintJob] (실패·취소면 null).
-Future<PrintJob?> printPdf(BuildContext context, ApiClient api, Future<PrintJob> Function(PrintService ps) build) async {
+Future<PrintJob?> printPdf(BuildContext context, WidgetRef ref, Future<PrintJob> Function(PrintService ps) build) =>
+    printPdfWith(context, ref.read(apiClientProvider), build);
+
+/// [printPdf] 와 같음 — [ApiClient] 를 직접 줄 때.
+Future<PrintJob?> printPdfWith(BuildContext context, ApiClient api, Future<PrintJob> Function(PrintService ps) build) async {
   final nav = Navigator.of(context, rootNavigator: true);
   var open = true;
   showDialog<void>(

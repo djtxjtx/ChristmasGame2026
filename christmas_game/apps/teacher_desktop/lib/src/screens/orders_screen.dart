@@ -439,8 +439,8 @@ class _ApprovePreviewDialogState extends State<_ApprovePreviewDialog> {
     return AlertDialog(
       key: const Key('ord-preview'),
       title: const Text('선택 승인 확인'),
-      content: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 620),
+      content: SizedBox(
+        width: 620, // CgTable(LayoutBuilder) 은 AlertDialog 의 IntrinsicWidth 계산을 못 하므로 폭을 고정
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,

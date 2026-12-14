@@ -92,8 +92,8 @@ void main() {
     expect(find.byKey(const Key('orders-screen')), findsOneWidget);
     expect(find.byKey(const Key('ord-closed')), findsOneWidget); // 교환 신청 마감 안내
     expect(find.textContaining('자동 승인은 없습니다'), findsOneWidget);
-    expect(find.byKey(const Key('ord-row-1')), findsOneWidget);
-    expect(find.text('12345'), findsOneWidget); // 승인됨 → 수령 번호
+    expect(find.byKey(const Key('ord-chk-1')), findsOneWidget);
+    expect(find.text('수령 번호 12345', findRichText: true), findsOneWidget); // 승인됨 → 수령 번호
     expect(find.byKey(const Key('ord-deliver-3')), findsOneWidget);
     expect(find.text('선택 0건'), findsOneWidget);
 
@@ -117,7 +117,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     expect(b.bodiesFor('POST', '/api/admin/order_batch/approve').single['ids'], unorderedEquals([1, 2]));
     expect(find.byKey(const Key('ord-result')), findsOneWidget);
-    expect(find.text('승인 1건 / 실패 1건(코인 부족 1)'), findsOneWidget);
+    expect(t.widget<Text>(find.byKey(const Key('ord-result-text'))).data, '승인 1건 / 실패 1건(코인 부족 1)');
     expect(find.text('#2 — 코인 부족 (코인이 부족합니다.) · 승인 대기로 남겨 두었습니다'), findsOneWidget);
     await closeApp(t);
   });
@@ -145,7 +145,7 @@ void main() {
     await t.tap(find.byKey(const Key('ord-approve-sel')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 300));
-    await t.tap(find.text('취소'));
+    await t.tap(find.descendant(of: find.byKey(const Key('ord-preview')), matching: find.text('취소')));
     await t.pump(const Duration(milliseconds: 300));
     expect(b.calls.where((c) => c.contains('order_batch/approve')), isEmpty);
 
