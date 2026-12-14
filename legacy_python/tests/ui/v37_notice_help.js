@@ -202,7 +202,11 @@ const A3 = '<i>게임 중</i> 새 공지';
     // ---------------- 교실 대형 화면 /board, 시상 화면
     const tv = await (await b.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
     tv.on('pageerror', e => out.errors.push('board: ' + e.message));
+    // v4.3.3: 랭킹판(/board 기본)에는 기본으로 공지를 그리지 않는다 → 시상 화면(현황판의 랭킹 외 영역)에서 확인
     await tv.goto(BASE + '/board');
+    await tv.waitForTimeout(4000);
+    C.rankingBoard = await tv.evaluate(() => document.querySelectorAll('#xn-board .xn-board-item').length);
+    await tv.goto(BASE + '/board?mode=awards');
     await tv.waitForSelector('#xn-board .xn-board-item', { timeout: 15000 });
     C.board = await tv.evaluate(() => ({ items: [...document.querySelectorAll('#xn-board .xn-board-text')].map(x => x.textContent),
       font: parseFloat(getComputedStyle(document.querySelector('.xn-board-item')).fontSize), tags: document.querySelectorAll('#xn-board b, #xn-board img, #xn-board i').length, xss: !!window.__xss }));

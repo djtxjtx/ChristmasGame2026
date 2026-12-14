@@ -14,7 +14,7 @@ import time
 
 from flask import jsonify, request
 
-from . import db
+from . import db, placement
 
 TEXT_MAX = 60
 QUICK_MAX = 8
@@ -46,6 +46,10 @@ def now():
 
 def ensure_schema():
     db.connect().executescript(SCHEMA)
+    # v4.3.3 "모든 화면에 강제 표시"(기본 끔) — 열 추가만(추가 전 자동 백업)
+    db.ensure_columns([("announcements", "force_all", "force_all INTEGER NOT NULL DEFAULT 0")], "announce_force_v433")
+    from . import placement
+    placement.ensure()
 
 
 def clean_text(s, limit=TEXT_MAX):
@@ -98,12 +102,12 @@ def _row(r, at=None):
     at = now() if at is None else at
     live = r["cleared_at"] is None and (r["expires_at"] is None or r["expires_at"] > at)
     return {"id": r["id"], "text": r["text"], "target": r["target"], "target_name": r["target_name"],
-            "important": bool(r["important"]), "duration_sec": r["duration_sec"], "created_at": r["created_at"],
+            "important": bool(r["important"]), "duration_sec": r["duration_sec"], "force_all": bool(r["force_all"]), "created_at": r["created_at"],
             "expires_at": r["expires_at"], "cleared_at": r["cleared_at"], "live": live,
             "remaining_sec": (max(0, int(r["expires_at"] - at)) if live and r["expires_at"] else None)}
 
 
-def send(text, target="all", duration=0, important=False):
+def send(text, target="all", duration=0, important=False, force_all=False):
     t, cut = clean_text(text)
     if not t:
         raise ValueError("공지 내용을 입력하세요.")
@@ -125,10 +129,11 @@ def send(text, target="all", duration=0, important=False):
         name = g["name"]
     at = now()
     with db.tx() as c:
-        cur = c.execute("INSERT INTO announcements(text,target,target_name,important,duration_sec,created_at,expires_at) "
-                        "VALUES(?,?,?,?,?,?,?)", (t, target, name, 1 if important else 0, duration, at, at + duration if duration else None))
+        cur = c.execute("INSERT INTO announcements(text,target,target_name,important,duration_sec,created_at,expires_at,force_all) "
+                        "VALUES(?,?,?,?,?,?,?,?)", (t, target, name, 1 if important else 0, duration, at, at + duration if duration else None,
+                                                    1 if force_all else 0))
         aid = cur.lastrowid
-        db.log_admin("announce", f"#{aid} [{name}] {t}", c)
+        db.log_admin("announce", f"#{aid} [{name}] {t}" + (" (모든 화면 강제 표시)" if force_all else ""), c)
     return get(aid)
 
 
@@ -150,10 +155,11 @@ def clear(aid=None):
     return n
 
 
-def live():
+def live(forced_only=False):
+    """게시 중인 공지. forced_only=True 면 '모든 화면에 강제 표시' 공지만(꺼진 화면에서 불필요한 조회를 줄임)."""
     at = now()
     rows = db.q("SELECT * FROM announcements WHERE cleared_at IS NULL AND (expires_at IS NULL OR expires_at>?) "
-                "ORDER BY id DESC LIMIT 20", (at,))
+                + ("AND force_all=1 " if forced_only else "") + "ORDER BY id DESC LIMIT 20", (at,))
     return [_row(r, at) for r in rows]
 
 
@@ -165,7 +171,7 @@ def history(limit=50):
 def public(a):
     return {"id": a["id"], "text": a["text"], "important": a["important"], "target_name": a["target_name"],
             "target": a["target"], "created_at": a["created_at"],
-            "pinned": not a.get("duration_sec")}   # v4.1.9: '내릴 때까지' 공지 = 고정(띠 유지), 시간 공지 = 알림 상자 1번
+            "pinned": not a.get("duration_sec"), "force_all": bool(a.get("force_all"))}   # v4.1.9: '내릴 때까지' 공지 = 고정(띠 유지), 시간 공지 = 알림 상자 1번
 
 
 def for_student(st, rows=None):
@@ -184,9 +190,9 @@ def for_student(st, rows=None):
     return None
 
 
-def for_board():
+def for_board(forced_only=False):
     """교실 대형 화면: 게시 중인 공지(최근 3개, 대상 학년대 이름 포함)."""
-    return [public(a) for a in live()[:3]]
+    return [public(a) for a in live(forced_only)[:3]]
 
 
 # ---------------------------------------------------------------- 라우트
@@ -198,6 +204,7 @@ def register(app, helpers):
     def api_admin_announce():
         return jsonify({"ok": True, "live": live(), "history": history(), "quick": quick_texts(), "max": TEXT_MAX,
                         "bands": [{"key": g["key"], "name": g["name"], "grades": g["grades"]} for g in _bands()],
+                        "places": placement.listing(),
                         "durations": [{"sec": 0, "label": "내릴 때까지"}, {"sec": 60, "label": "1분"}, {"sec": 300, "label": "5분"}]})
 
     @app.route("/api/admin/announce", methods=["POST"])
@@ -205,7 +212,7 @@ def register(app, helpers):
     def api_admin_announce_send():
         b = body()
         try:
-            a = send(b.get("text"), b.get("target") or "all", b.get("duration") or 0, bool(b.get("important")))
+            a = send(b.get("text"), b.get("target") or "all", b.get("duration") or 0, bool(b.get("important")), bool(b.get("force_all")))
         except ValueError as e:
             return err(str(e))
         return jsonify({"ok": True, "message": "공지를 보냈습니다.", "announcement": a})
@@ -219,6 +226,26 @@ def register(app, helpers):
             aid = None
         n = clear(aid)
         return jsonify({"ok": True, "cleared": n, "message": "공지를 내렸습니다." if n else "게시 중인 공지가 없습니다."})
+
+    @app.route("/api/admin/announce/places", methods=["POST"])
+    @admin_required
+    def api_admin_announce_places():
+        from . import placement
+        try:
+            v = placement.save(body().get("places"))
+        except ValueError as e:
+            return err(str(e))
+        with db.tx() as c:
+            db.log_admin("notice_places", json.dumps(v, ensure_ascii=False), c)
+        return jsonify({"ok": True, "places": placement.listing(), "message": "공지를 보여줄 화면을 저장했습니다."})
+
+    @app.route("/api/notice/strip")
+    def api_notice_strip():
+        """v4.3.3 공지 띠가 따로 없는 화면(키오스크·산타 마켓 관리 화면)용: 표시 위치가 꺼져 있으면 강제 공지만."""
+        from . import placement
+        key = request.args.get("place") or ""
+        on = placement.allowed(key)
+        return jsonify({"ok": True, "on": on, "board": for_board(forced_only=not on)})
 
     @app.route("/api/admin/announce/quick", methods=["POST"])
     @admin_required

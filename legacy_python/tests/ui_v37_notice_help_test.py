@@ -76,7 +76,8 @@ def test_notice_banner_and_help_request(server):
     m = c["map320"]
     assert m["noOverflow"] and m["bannerRight"] <= m["w"] and m["helpBtn"] and m["helpH"] >= 48
     for p, v in c["pages"].items():
-        assert v["shown"] and v["noOverflow"], p
+        # v4.3.3: 학생 랭킹 화면은 기본으로 공지 띠를 그리지 않는다
+        assert (v["shown"] != (p == "/ranking")) and v["noOverflow"], p
     assert c["pages"]["/shop"]["help"] and not c["pages"]["/ranking"]["help"]
     # 도와주세요 시트: 5개 큰 버튼 + 러시아어 번역 줄, 320px 넘침 없음
     s = c["sheet"]
@@ -113,3 +114,4 @@ def test_notice_banner_and_help_request(server):
     assert bd["font"] >= 28 and bd["tags"] == 0 and not bd["xss"]
     assert "5분 뒤 시상합니다. 3층으로 모여 주세요" in c["awards"]["items"] and c["awards"]["noScroll"]
     assert c["boardCleared"]
+    assert c["rankingBoard"] == 0   # v4.3.3 랭킹판 기본: 공지 표시 안 함

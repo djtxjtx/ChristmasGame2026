@@ -305,13 +305,13 @@ def register(app):
 
     @app.route("/ranking")
     def ranking_page():
-        return page("ranking.html", board="0")
+        return page("ranking.html", board="0", place="ranking")
 
     @app.route("/board")
     def board_page():
         if request.args.get("mode") == "awards":   # v3.6 시상 화면 (확정 순위, 3위→2위→1위 순차 공개)
             return page("awards.html")
-        return page("ranking.html", board="1")
+        return page("ranking.html", board="1", place="board_ranking")
 
     @app.route("/teacher")
     def teacher_page():

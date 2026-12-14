@@ -39,7 +39,7 @@
     });
   };
   function feed(x) {
-    if (isBoard) { if (x.board) renderBoard(x.board); return; }
+    if (isBoard) { if (x.board) renderBoard(x.board, x.zone); return; }
     if (!('announce' in x)) return;
     S.ann = x.announce || null;
     S.help = x.help || null;
@@ -233,31 +233,42 @@
   }
 
   /* ---------- 교실 대형 화면(/board, /board?mode=awards): 같은 공지를 크게 ---------- */
-  var boardBox = null;
-  function renderBoard(list) {
-    if (!boardBox) {
-      boardBox = XC.el('div', 'xn-board' + (isAwards ? ' xn-board-fixed' : ''));
-      boardBox.id = 'xn-board';
-      boardBox.setAttribute('role', 'status');
-      var wrap = isAwards ? null : document.querySelector('.wrap');
-      if (wrap) wrap.insertBefore(boardBox, wrap.firstChild); else body.appendChild(boardBox);
-    }
+  /* v4.3.3 공지 표시 위치: 서버가 zone 을 알려 줌 — top(랭킹판 맨 위) / other(현황판의 랭킹 외 영역 = 보드게임 현황 위).
+     표시 위치가 꺼진 곳에는 서버가 강제 표시 공지만 보낸다(이 화면은 조건 없이 받은 것만 그린다). */
+  var boardBoxes = {};
+  function boardBox(zone) {
+    zone = zone || 'top';
+    if (boardBoxes[zone]) return boardBoxes[zone];
+    var b = XC.el('div', 'xn-board' + (isAwards ? ' xn-board-fixed' : '') + (zone === 'other' ? ' xn-board-other' : ''));
+    b.id = zone === 'top' ? 'xn-board' : 'xn-board-' + zone;
+    b.setAttribute('role', 'status');
+    b.setAttribute('data-zone', zone);
+    b.hidden = true;
+    var wrap = isAwards ? null : document.querySelector('.wrap');
+    var bs = document.getElementById('board-stations');
+    if (zone === 'other' && bs && bs.parentNode) bs.parentNode.insertBefore(b, bs);
+    else if (wrap) wrap.insertBefore(b, wrap.firstChild); else body.appendChild(b);
+    boardBoxes[zone] = b;
+    return b;
+  }
+  function renderBoard(list, zone) {
+    var box = boardBox(isAwards ? 'top' : zone);
     var sig = JSON.stringify(list || []);
-    if (boardBox._sig === sig) return;
-    boardBox._sig = sig;
-    boardBox.textContent = '';
+    if (box._sig === sig) return;
+    box._sig = sig;
+    box.textContent = '';
     (list || []).forEach(function (a) {
       var row = XC.el('div', 'xn-board-item' + (a.important ? ' important' : ''));
       row.setAttribute('data-id', a.id);
       row.appendChild(XC.el('span', 'xn-board-ico', '📢'));
       row.appendChild(XC.el('span', 'xn-board-text', a.text));
       if (a.target !== 'all') row.appendChild(XC.el('span', 'xn-board-target', a.target_name));
-      boardBox.appendChild(row);
+      box.appendChild(row);
     });
-    boardBox.hidden = !(list && list.length);
+    box.hidden = !(list && list.length);
   }
 
   mount();
   render();
-  window.XNoticeBar = { state: S, render: render };
+  window.XNoticeBar = { state: S, render: render, board: function (list, zone) { if (isBoard) renderBoard(list, zone); } };
 })();

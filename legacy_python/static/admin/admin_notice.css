@@ -19,3 +19,5 @@
 .xn-ann-row { padding: 6px 8px; border-radius: 8px; background: #eef5ff; margin: 4px 0; overflow-wrap: anywhere; }
 .xn-ann-row.important { background: #fff0e6; }
 .xn-hist-text { overflow-wrap: anywhere; max-width: 420px; }
+.xn-places { display:flex; flex-wrap:wrap; gap:6px 16px; margin:8px 0; padding:8px 10px; background:#f7f8fb; border-radius:8px; }
+.xn-place { display:inline-flex; align-items:center; gap:4px; }

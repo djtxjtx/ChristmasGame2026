@@ -161,6 +161,8 @@
     var dur = h('select', { cls: 'xn-ann-dur', 'aria-label': '게시 시간' },
       h('option', { value: '0' }, '내릴 때까지'), h('option', { value: '60' }, '1분'), h('option', { value: '300' }, '5분'));
     var imp = h('select', { cls: 'xn-ann-imp', 'aria-label': '중요도' }, h('option', { value: '0' }, '일반'), h('option', { value: '1' }, '중요 (진동)'));
+    var force = h('input', { type: 'checkbox', cls: 'xn-ann-force', id: 'xn-ann-force' });   // v4.3.3 모든 화면에 강제 표시(기본 끔)
+    var placesBox = h('div', { cls: 'xn-places', id: 'xn-places' });   // v4.3.3 공지를 보여줄 화면
     var quick = h('div', { cls: 'row xn-quick' });
     var quickEdit = h('textarea', { cls: 'xn-quick-edit', rows: 4 });
     var liveBox = h('div', { cls: 'xn-ann-live' });
@@ -170,9 +172,9 @@
       var t = text.value.trim();
       if (!t) { alert('공지 내용을 입력하세요.'); text.focus(); return; }
       sendBtn.disabled = true;
-      api('POST', '/api/admin/announce', { text: t, target: target.value, duration: +dur.value, important: imp.value === '1' }).then(function (d) {
+      api('POST', '/api/admin/announce', { text: t, target: target.value, duration: +dur.value, important: imp.value === '1', force_all: force.checked }).then(function (d) {
         sendBtn.disabled = false;
-        if (result(d, '공지를 보냈습니다.')) { text.value = ''; upd(); refresh(); }
+        if (result(d, '공지를 보냈습니다.')) { text.value = ''; force.checked = false; upd(); refresh(); }
       }).catch(function () { sendBtn.disabled = false; alert('서버에 연결할 수 없습니다.'); });
     };
     clearBtn.onclick = function () {
@@ -204,7 +206,7 @@
       if (!live.length) liveBox.appendChild(h('p', { cls: 'muted small', style: 'margin:0' }, '게시 중인 공지가 없습니다.'));
       live.forEach(function (a) {
         liveBox.appendChild(h('div', { cls: 'xn-ann-row live' + (a.important ? ' important' : ''), 'data-id': a.id },
-          h('b', { cls: 'xn-ann-rowtext' }, a.text), ' ',
+          h('b', { cls: 'xn-ann-rowtext' }, a.text), ' ', a.force_all ? h('span', { cls: 'tag warn' }, '모든 화면 강제') : null, ' ',
           h('span', { cls: 'small muted' }, '대상 ' + a.target_name + ' · ' + (a.important ? '중요' : '일반') + ' · ' +
             (a.expires_at ? '남은 ' + (a.remaining_sec >= 60 ? Math.floor(a.remaining_sec / 60) + '분 ' : '') + (a.remaining_sec % 60) + '초' : '내릴 때까지')),
           ' ', h('button', { onclick: function () { api('POST', '/api/admin/announce/clear', { id: a.id }).then(function (r) { result(r); refresh(); }); } }, '내리기')));
@@ -220,9 +222,24 @@
         (d.history || []).length ? h('div', { cls: 'tbl-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, ['시각', '공지', '대상', '게시 시간', '중요도', '상태'].map(function (x) { return h('th', {}, x); }))), tb))
           : h('p', { cls: 'muted small' }, '아직 보낸 공지가 없습니다.')));
     }
+    function drawPlaces(list) {
+      var sig = JSON.stringify(list);
+      if (placesBox._sig === sig) return;
+      placesBox._sig = sig;
+      placesBox.textContent = '';
+      placesBox.appendChild(h('b', {}, '공지를 보여줄 화면: '));
+      list.forEach(function (p) {
+        var cb = h('input', { type: 'checkbox', checked: p.on, 'data-place': p.key, onchange: function () {
+          var v = {}; v[p.key] = cb.checked;
+          api('POST', '/api/admin/announce/places', { places: v }).then(function (r) { if (result(r)) { placesBox._sig = ''; drawPlaces(r.places); } });
+        } });
+        placesBox.appendChild(h('label', { cls: 'xn-place' }, cb, ' ' + p.label + (p.default ? '' : ' (기본 끔)')));
+      });
+    }
     function refresh() {
       return api('GET', '/api/admin/announce').then(function (d) {
         if (!d || !d.ok) return;
+        if (d.places) drawPlaces(d.places);
         drawBands(d.bands || []);
         if (!quick._drawn || quick._sig !== JSON.stringify(d.quick)) { drawQuick(d.quick || []); quick._drawn = true; quick._sig = JSON.stringify(d.quick); }
         drawLive(d);
@@ -232,7 +249,8 @@
       h('h3', { style: 'margin-top:0' }, '📢 전체 공지'),
       h('p', { cls: 'small muted', style: 'margin:0 0 6px' }, '학생 휴대폰(지도·게임 소개·결과·상점·랭킹·내 정보) 맨 위 띠와 교실 대형 화면에 크게 보입니다. 게임 조작 중에는 보이지 않고, 일시정지 화면·결과 화면에서 보입니다. 학생 화면에는 10~15초 안에 반영됩니다.'),
       h('div', { cls: 'xn-ann-input' }, text, cnt),
-      h('div', { cls: 'row' }, h('label', {}, '대상 ', target), h('label', {}, '게시 시간 ', dur), h('label', {}, '중요도 ', imp), sendBtn, clearBtn),
+      h('div', { cls: 'row' }, h('label', {}, '대상 ', target), h('label', {}, '게시 시간 ', dur), h('label', {}, '중요도 ', imp), h('label', { title: '대피·행사 종료 안내처럼 꼭 알려야 할 때: 아래 화면 설정과 관계없이 랭킹 화면에도 보입니다' }, force, ' 모든 화면에 강제 표시'), sendBtn, clearBtn),
+      placesBox,
       quick,
       h('details', { cls: 'xn-quick-box' }, h('summary', {}, '빠른 공지 문구 편집'),
         h('p', { cls: 'small muted' }, '한 줄에 문구 하나 (각 60자 이내, 최대 8개).'), quickEdit,

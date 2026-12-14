@@ -7,7 +7,7 @@
 <title>{{market_name}} 키오스크</title>
 <link rel="stylesheet" href="/static/market/kiosk.css?v=422">
 </head>
-<body class="kiosk" data-market-name="{{market_name}}">
+<body class="kiosk" data-place="market" data-market-name="{{market_name}}">
 <!-- v4.2.0~v4.2.2 키오스크: 학년대 → 이름 → 비밀번호 → 메뉴·장바구니 → 결제 → 주문 번호 + 음성 안내.
      다른 학생의 코인은 어디에도 보이지 않는다. 오른쪽 위 구석을 3초 누르면 직원 메뉴(직원 PIN). 모든 글은 textContent. -->
 <div id="corner" class="k-corner" aria-hidden="true"></div>
@@ -89,4 +89,4 @@
 <script src="/static/market/hangul.js?v=422"></script>
 <script src="/static/market/voice.js?v=422"></script>
 <script src="/static/market/kiosk.js?v=422"></script>
-</body></html>
+<script src="/static/market/notice_strip.js?v=433"></script></body></html>

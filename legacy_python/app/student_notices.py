@@ -154,7 +154,7 @@ def sync(st):
     return len(new)
 
 
-def listing(st):
+def listing(st, place=None):
     sync(st)
     rows = db.q("SELECT * FROM student_notices WHERE student_id=? ORDER BY id DESC LIMIT ?", (st["id"], LIST_MAX))
     shop = _shop_on()
@@ -163,7 +163,16 @@ def listing(st):
               "opened": r["opened_at"] is not None}
              for r in rows]
     badge = db.q1("SELECT COUNT(*) AS n FROM student_notices WHERE student_id=? AND opened_at IS NULL", (st["id"],))["n"]
-    return {"items": items, "badge": badge, "toast_sec": toast_sec(), "sound": bool(db.get_setting("notice_sound", True)),
+    # v4.3.3 공지 표시 위치: 공지(announce) 팝업은 표시 위치가 꺼진 화면에서 띄우지 않는다(알림함에는 남음).
+    from . import placement
+    forced = {r["id"] for r in db.q("SELECT id FROM announcements WHERE force_all=1")} if any(i["kind"] == "announce" for i in items) else set()
+    for i, r in zip(items, rows):
+        if i["kind"] == "announce":
+            try:
+                i["force_all"] = int(r["ref"].split(":")[1]) in forced
+            except (IndexError, ValueError):
+                i["force_all"] = False
+    return {"items": items, "badge": badge, "place": place, "place_on": placement.allowed(place) if place else True, "toast_sec": toast_sec(), "sound": bool(db.get_setting("notice_sound", True)),
             "server_now": now()}
 
 
@@ -200,7 +209,8 @@ def register(app, helpers):
     @app.route("/api/notices")
     @student_required
     def notices_list(st):
-        d = listing(st)
+        from flask import request
+        d = listing(st, (request.args.get("place") or "")[:20] or None)
         d["ok"] = True
         return jsonify(d)
 

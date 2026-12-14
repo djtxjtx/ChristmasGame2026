@@ -43,12 +43,15 @@ def test_announce_send_reaches_existing_polls_as_plain_text(env2):
     html = '<b>모여라</b><img src=x onerror=alert(1)>'
     r = adm.post("/api/admin/announce", json={"text": html, "target": "all", "duration": 0, "important": True}).get_json()
     assert r["ok"], r
-    for url in ("/api/map", "/api/shop", "/api/me/status", "/api/ranking/bands"):
+    assert ann_of(st, "/api/ranking/bands") is None   # v4.3.3: 학생 랭킹 화면은 기본 공지 끔(표시 위치 설정)
+    for url in ("/api/map", "/api/shop", "/api/me/status"):
         a = ann_of(st, url)
         assert a["text"] == html and a["important"] is True and a["target"] == "all", url
     # 교실 화면(로그인 없음): /board 의 기존 5초 조회, 시상 화면 2초 조회
     anon = app.test_client()
-    for url in ("/api/ranking/bands?board=1", "/api/board/awards", "/api/ranking?board=1"):
+    for url in ("/api/ranking/bands?board=1", "/api/ranking?board=1"):   # v4.3.3: 랭킹판 맨 위는 기본 끔
+        assert anon.get(url).get_json()["xnotice"]["board"] == [], url
+    for url in ("/api/board/awards", "/api/board/stations"):
         b = anon.get(url).get_json()["xnotice"]["board"]
         assert b and b[0]["text"] == html, url
     # 로그인 안 한 학생 화면 요청에는 덧붙이지 않음, 관련 없는 API 에도 없음
@@ -72,7 +75,7 @@ def test_announce_band_targeting(env2):
     assert r["ok"] and r["announcement"]["target_name"] == g_low["name"]
     assert ann_of(low)["text"] == "저학년 모여요"
     assert ann_of(mid) is None
-    board = app.test_client().get("/api/ranking/bands?board=1").get_json()["xnotice"]["board"]
+    board = app.test_client().get("/api/board/stations").get_json()["xnotice"]["board"]   # v4.3.3: 현황판 랭킹 외 영역(기본 켬)
     assert board[0]["target_name"] == g_low["name"]
     # 학생 학년을 바꾸면(현재 학년 기준) 바로 대상이 됨
     sid = [s for s in adm.get("/api/admin/students").get_json()["students"] if s["name"] == "박중일"][0]["id"]

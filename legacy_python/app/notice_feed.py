@@ -12,17 +12,21 @@ import re
 
 from flask import request
 
-from . import announce, helpreq
+from . import announce, helpreq, placement
 
 STUDENT_PATHS = {"/api/map", "/api/shop", "/api/me/status", "/api/ranking/bands",
                  "/api/session/pause", "/api/session/resume", "/api/session/submit"}
 PLAY_INFO_RE = re.compile(r"^/api/play/[^/]+/info$")
-BOARD_PATHS = {"/api/ranking/bands", "/api/ranking", "/api/board/awards"}
+BOARD_PATHS = {"/api/ranking/bands", "/api/ranking", "/api/board/awards", "/api/board/stations"}
+# v4.3.3 공지 표시 위치: API 경로 → 표시 위치 키(app/placement.py). 화면 이름 조건을 여기 한 곳에만 둔다.
+BOARD_PLACE = {"/api/ranking/bands": "board_ranking", "/api/ranking": "board_ranking",
+               "/api/board/awards": "board_other", "/api/board/stations": "board_other"}
+STUDENT_PLACE = {"/api/ranking/bands": "ranking"}
 
 
 def _kind():
     p = request.path
-    board = request.args.get("board") == "1" or p == "/api/board/awards"
+    board = request.args.get("board") == "1" or p in ("/api/board/awards", "/api/board/stations")
     if board and p in BOARD_PATHS:
         return "board"
     if p in STUDENT_PATHS or PLAY_INFO_RE.match(p):
@@ -30,6 +34,28 @@ def _kind():
             return None
         return "student"
     return None
+
+
+def place_for_request(kind):
+    p = request.path
+    if kind == "board":
+        return BOARD_PLACE.get(p, "board_other")
+    if PLAY_INFO_RE.match(p) or p.startswith("/api/session/"):
+        return "play"
+    return STUDENT_PLACE.get(p, "map")
+
+
+def board_notices(place):
+    """큰 화면: 랭킹판 맨 위(zone top) / 랭킹 외 영역(zone other). 꺼진 곳은 강제 표시 공지만 조회한다."""
+    if place == "board_ranking":
+        return {"board": announce.for_board(forced_only=not placement.allowed("board_ranking")), "zone": "top", "place": place}
+    if placement.allowed("board_ranking") and request.path == "/api/board/stations":
+        return {"board": [], "zone": "other", "place": place}   # 랭킹판 맨 위에 이미 모두 보임(겹치지 않게)
+    on = placement.allowed(place)
+    rows = announce.for_board(forced_only=not on)
+    if request.path == "/api/board/stations":
+        rows = [a for a in rows if not a.get("force_all")]   # 강제 공지는 랭킹판 맨 위에 보임
+    return {"board": rows, "zone": "other", "place": place}
 
 
 def register(app, helpers):
@@ -43,13 +69,15 @@ def register(app, helpers):
             kind = _kind()
             if not kind:
                 return resp
+            place = place_for_request(kind)
             if kind == "board":
-                extra = {"board": announce.for_board()}
+                extra = board_notices(place)
             else:
                 st = current_student()
                 if not st:
                     return resp
-                extra = {"announce": announce.for_student(st), "help": helpreq.for_student(st)}
+                rows = None if placement.allowed(place) else announce.live(forced_only=True)
+                extra = {"announce": announce.for_student(st, rows), "help": helpreq.for_student(st), "place": place}
             data = resp.get_json(silent=True)
             if not isinstance(data, dict):
                 return resp

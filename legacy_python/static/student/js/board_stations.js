@@ -47,7 +47,10 @@
   }
   function load() {
     if (document.hidden) return;
-    XS.api('GET', '/api/board/stations').then(function (d) { if (d.ok) render(d); }).catch(function () {});
+    XS.api('GET', '/api/board/stations').then(function (d) {
+      if (d.ok) render(d);
+      if (d && d.xnotice && d.xnotice.board && window.XNoticeBar && XNoticeBar.board) XNoticeBar.board(d.xnotice.board, d.xnotice.zone);   // v4.3.3 현황판 랭킹 외 영역 공지
+    }).catch(function () {});
   }
   XS.startSync();
   load();

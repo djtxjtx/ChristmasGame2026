@@ -19,6 +19,7 @@
   if (body.getAttribute('data-board') === '1' || body.classList.contains('awards-page')) return;
   if (XC.qs && XC.qs('preview') === '1') return;   // 관리자 테스트 플레이: 학생 세션 없음
   XC._notify = true;
+  var PLACE = body.getAttribute('data-place') || '';   // v4.3.3 공지 표시 위치 키(서버 설정 notice_places)
 
   var SOUND_KEY = 'xt_sound_off', SHOWN_KEY = 'xt_shown', UNLOCK_HINT_KEY = 'xt_unlock_hint';
   var MAX_VISIBLE = 2, POLL_MS = 5000;
@@ -220,6 +221,8 @@
     S.visible.forEach(function (r) { queued[r.n.id] = 1; });
     S.items.slice().reverse().forEach(function (n) {   // 오래된 것부터 차례대로
       if (n.seen || S.shown[n.id] || queued[n.id]) return;
+      // v4.3.3 공지 표시 위치가 꺼진 화면(예: 랭킹): 공지 팝업은 띄우지 않고 알림함에만(다른 화면에서 뜸). 강제 표시 공지는 예외.
+      if (n.kind === 'announce' && d.place_on === false && !n.force_all) return;
       fresh.push(n);
     });
     if (!fresh.length) { if (S.queue.length) pump(false); return; }
@@ -231,7 +234,7 @@
   function poll() {
     if (document.hidden || busy) return;
     busy = true;
-    XC.api('GET', '/api/notices').then(function (d) { S.loaded = true; take(d); }).catch(function () { /* 네트워크 오류 안내는 다른 곳에서 */ })
+    XC.api('GET', '/api/notices' + (PLACE ? '?place=' + encodeURIComponent(PLACE) : '')).then(function (d) { S.loaded = true; take(d); }).catch(function () { /* 네트워크 오류 안내는 다른 곳에서 */ })
       .then(function () { busy = false; });
   }
 
