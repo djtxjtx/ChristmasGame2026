@@ -67,7 +67,7 @@ def test_easy_admin_ui(server):
     assert c["stationCards"] >= 1 and any("경기 중" in s for s in c["stationStates"])
     assert any("결과 넣기" in t for t in c["resultBtn"]) and c["resultOpen"] >= 2
     assert "결제 화면 열기" in c["marketText"] and "최근 결제 · 환불" in c["marketText"]
-    assert len(c["statCards"]) == 5 and any("참가 학생" in t for t in c["statCards"]) and any("진행 중 경기" in t for t in c["statCards"])
+    assert len(c["statCards"]) == 6 and any("오늘 산타 출동" in t for t in c["statCards"]) and any("참가 학생" in t for t in c["statCards"]) and any("진행 중 경기" in t for t in c["statCards"])
     # 도움말·읽어 주기
     assert 1 <= c["helpPics"] <= 3 and "읽어 주는 목소리가 없어요" in c["noVoice"] and c["spoken"]
     # 전문가 모드

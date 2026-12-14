@@ -17,7 +17,7 @@ from urllib.parse import quote
 
 from flask import Response, jsonify, request
 
-from . import db, levels
+from . import db, levels, practice
 
 DEFAULT_GROUPS = [
     {"key": "g1", "name": "초등 저학년", "grades": ["초1", "초2", "초3"]},
@@ -135,7 +135,7 @@ def group_for_grade(grade, groups=None):
 def _rank_in(conn, coins, grades=None):
     """coins 보다 많이 받은 학생 수 + 1 (같은 코인 = 같은 순위). grades=None 이면 전체."""
     from . import treasure   # v3.7: 랭킹 점수 식(보물 코인 포함/제외 설정)
-    sql = f"SELECT COUNT(*) FROM students WHERE disabled=0 AND {treasure.score_sql()}>?"
+    sql = f"SELECT COUNT(*) FROM students WHERE disabled=0{practice.real_students()} AND {treasure.score_sql()}>?"
     args = [coins]
     if grades is not None:
         if not grades:
@@ -173,7 +173,7 @@ def rank_up(before, after):
 def _students():
     from . import treasure   # v3.7: coins_earned 자리에 랭킹 점수(보물 코인 제외 설정 반영)
     sc = treasure.score_sql()
-    return db.q(f"SELECT id,name,grade,{sc} AS coins_earned,stars,created_at FROM students WHERE disabled=0 "
+    return db.q(f"SELECT id,name,grade,{sc} AS coins_earned,stars,created_at FROM students WHERE disabled=0{practice.real_students()} "
                 f"ORDER BY {sc} DESC, stars DESC, created_at ASC, id ASC")
 
 

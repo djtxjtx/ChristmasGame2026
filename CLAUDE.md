@@ -13,7 +13,8 @@
 app/                 서버 (config, db, bootstrap, server, admin_api, play, shop, promo, games_registry, netinfo, security, main,
                      levels, rank_groups, help_i18n, roster, crowd, pickup, event_state, final_results, supervisor,
                      treasure, announce, helpreq, tag_setup, stations, station_api, student_notices, shopflag,
-                     market, market_api, market_voice, hangul)
+                     market, market_api, market_voice, hangul, coinadj, placement, notice_feed, easy_admin,
+                     practice, santa, rehearsal_api)
 app/seed/            최초 1회만 쓰는 초기 구성안(JSON). 코드에는 게임 목록이 없다.
 games/<모듈>/        미니게임 모듈 (manifest.json + game.js + game.css + assets/). _template = 샘플 게임 템플릿
 static/student/      학생용 모바일 사이트 (common.js, framework.js = 공통 게임 프레임워크)
@@ -33,14 +34,14 @@ docs/                한국어·중국어 설명서
 4. **새 게임은 템플릿과 공통 인터페이스를 따라 추가하고 공통 코드를 수정하지 않는다.** `games/_template` 을 복사 → `manifest.json` 의 `module` 을 폴더 이름으로 → `game.js` 에서 `XmasGame.define(ctx => ({load,start,pause,resume,end,submit,destroy}))`. 로그인·코인·세션·중복 제출·백그라운드 처리·결과 화면은 프레임워크가 한다. 공통 코드를 고쳐야만 한다면 구조가 잘못된 것이니 프레임워크를 일반화하라.
 5. 결과 검증 규칙(`manifest.validation`: max_score, min_duration_sec, max_duration_sec, max_score_per_sec)이 없는 모듈은 활성화할 수 없다(서버가 거부).
 6. NFC 태그 URL 에는 태그 코드만 넣는다(게임 이름·모듈 경로·협찬 정보 금지). 태그→게임 연결은 DB 에서 바꾼다.
-7. 학생 데이터(계정·기록·코인·상품·교환)를 자동으로 삭제하는 코드·마이그레이션을 만들지 않는다. 예외: 관리자가 학생 이름을 직접 입력해 확인하는 "학생 계정 삭제"(삭제 직전 자동 백업, admin_log 기록)만 허용. 스키마 변경은 `ADD COLUMN`/`CREATE IF NOT EXISTS` 만. 시작 시 자동 백업(`backups/`).
+7. 학생 데이터(계정·기록·코인·상품·교환)를 자동으로 삭제하는 코드·마이그레이션을 만들지 않는다. 예외는 두 가지뿐: ① 관리자가 학생 이름을 직접 입력해 확인하는 "학생 계정 삭제"(삭제 직전 자동 백업, admin_log 기록). ② v4.5.0 "연습 기록 지우기"(`app/practice.py` `wipe`) — 리허설이 꺼진 상태에서 전문가 모드 관리자가 확인 문장 "연습 기록 지우기" 입력 + 관리자 비밀번호 재입력으로만 실행하고, 지우는 대상은 `is_practice=1` 인 기록과 연습 학생 계정(`students.is_practice=1`)뿐이다. 같은 트랜잭션에서 실행 직전 DB 전체 백업(`before_practice_reset`, 자동 정리 제외) → 삭제 → 재고 복구 → 실제 학생 합계 재계산 → 검증(실제 기록 불변·코인 내역 합계 일치, 실패하면 전체 취소) → admin_log `practice_reset`(실제 기록, 지우지 않음). 시간 경과·시작 시 자동 실행, 실제 기록(`is_practice=0`) 삭제는 금지. 스키마 변경은 `ADD COLUMN`/`CREATE IF NOT EXISTS` 만. 시작 시 자동 백업(`backups/`).
 8. 상점: 신청 = 예약만, 교사 승인 시에만 실제 코인·재고 차감, 거절·수령 시 추가 차감 없음. 랭킹은 누적 획득 코인(`coins_earned`) 기준. **자동 승인 기능을 만들지 않는다.** 일괄 승인도 신청 1건씩 각자 트랜잭션(`shop.approve`), 같은 건 두 번 승인해도 1회만 차감.
 9. 사용자 입력 텍스트는 서버에서 일반 텍스트로 정리하고 화면에서는 `textContent` 로만 출력한다(`innerHTML` 금지). 업로드는 PNG/JPG/WebP 만(SVG 금지), 5MB 제한.
 10. 학생 화면 Mobile First: 320~430px, 터치 48px, Pointer Events, 전체 사이트 확대 차단 금지, 게임 영역에서만 터치 기본 동작 제한, PC 키보드 안내 금지.
 11. 실제 NFC 태그·실제 스마트폰으로 확인하지 않은 항목은 TEST_REPORT.md 에 "미검증"으로 적는다. 에뮬레이션을 실기 테스트라고 주장하지 않는다.
 
 12. **학년·단계**: 대상은 초1~고3(12개 학년), 단계는 lv1~lv6(키 고정, 이름·학년 연결은 관리자 설정 `settings.levels`, 코드 `app/levels.py`). 게임 manifest 의 default_settings 는 lv1~lv6 모두 있어야 하고, 시간·속도·간격·도움 설정에는 settings_schema 의 `adjust`(time·speed·interval·assist)를 달아 보조(lv1 쉽게)·도전(lv6 어렵게) 모드가 적용되게 한다. lv1·보조 모드(`ctx.bigTouch`)에서는 터치 대상 64px 이상.
-13. **행사 시간 제한 없음.** 행사 상태는 '진행 중'/'종료됨'(`app/event_state.py`)뿐이며, 선생님이 [행사 종료]를 누를 때만 종료된다. 시간 경과로 자동 종료·보상 중지·신청 마감을 만들지 않는다. 남은 시간·종료 예고를 화면에 넣지 않는다. 최종 순위는 확정본(`final_results`)을 쓰고 [최종 순위 다시 계산] 때만 바뀐다.
+13. **행사 시간 제한 없음.** 행사 상태는 '진행 중'/'종료됨'(`app/event_state.py`)뿐이며, 선생님이 [행사 종료]를 누를 때만 종료된다. 시간 경과로 자동 종료·보상 중지·신청 마감을 만들지 않는다. 행사의 남은 시간·종료 예고를 화면에 넣지 않는다(v4.5.0 🎅 산타 출동 카운트다운은 관리자가 켠 이벤트 시간이라 예외). 최종 순위는 확정본(`final_results`)을 쓰고 [최종 순위 다시 계산] 때만 바뀐다.
 14. **학년대(랭킹)·도움말 번역은 데이터**: 학년대는 `settings.rank_groups`, 도움말 번역은 `settings.help_texts` + manifest `howto_cards` 의 `text_ru`/`text_zh`. 코드에 학년대 이름·번역 문구를 고정하지 않는다. 학생 내보내기·인쇄물에는 이름·학년만(비밀번호·토큰 금지).
 
 ## 자주 쓰는 명령

@@ -155,21 +155,23 @@ def todo():
 
 def status():
     """오늘 현황 숫자 카드(읽기만). 숫자는 모두 DB 에서 매번 센다."""
-    from . import play
+    from . import play, practice, santa
     t = play.time.time()
+    rs, ar = practice.real_students(), practice.and_real()
     lt = time.localtime(t)
     start = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 0, 0, 0, 0, 0, -1))
     c = db.connect()
     out = {
-        "students": c.execute("SELECT COUNT(*) FROM students WHERE disabled=0").fetchone()[0],
-        "online": c.execute("SELECT COUNT(*) FROM students WHERE disabled=0 AND last_seen>?", (t - 120,)).fetchone()[0],
-        "missions_done": c.execute("SELECT COUNT(*) FROM completions WHERE completed=1").fetchone()[0],
+        "students": c.execute(f"SELECT COUNT(*) FROM students WHERE disabled=0{rs}").fetchone()[0],
+        "online": c.execute(f"SELECT COUNT(*) FROM students WHERE disabled=0 AND last_seen>?{rs}", (t - 120,)).fetchone()[0],
+        "missions_done": c.execute(f"SELECT COUNT(*) FROM completions WHERE completed=1 AND student_id IN (SELECT id FROM students WHERE 1=1{rs})").fetchone()[0],
         "coins_given": c.execute("SELECT COALESCE(SUM(delta),0) FROM coin_ledger WHERE delta>0 AND created_at>=? "
-                                 "AND kind IN ('game','bonus','teacher','duel','station','treasure')", (start,)).fetchone()[0],
+                                 f"AND kind IN ('game','bonus','teacher','duel','station','treasure','santa'){ar}", (start,)).fetchone()[0],
         "matches_live": 0, "market_on": False, "market_payments": 0,
+        "santa": santa.today_stats(t), "rehearsal": practice.rehearsing(),
     }
     try:
-        out["matches_live"] = c.execute("SELECT COUNT(*) FROM station_matches WHERE status IN ('playing','result_wait')").fetchone()[0]
+        out["matches_live"] = c.execute(f"SELECT COUNT(*) FROM station_matches WHERE status IN ('playing','result_wait'){ar}").fetchone()[0]
     except Exception:
         pass
     try:

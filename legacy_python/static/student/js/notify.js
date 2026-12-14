@@ -131,7 +131,7 @@
     XC.api('POST', '/api/notices/seen', { ids: ids }).catch(function () { /* 다음 조회 때 다시 */ });
   }
   function show(n) {
-    var box = el('div', 'xt-toast xt-k-' + (n.kind || 'x'));
+    var box = el('div', 'xt-toast xt-k-' + (n.kind || 'x') + (n.kind === 'santa' ? ' xt-santa-full' : ''));
     box.setAttribute('role', 'status');
     box.setAttribute('data-id', n.id);
     box.setAttribute('data-kind', n.kind || '');
@@ -213,6 +213,7 @@
     S.serverSound = d.sound !== false;
     S.items = d.items || [];
     S.badge = d.badge || 0;
+    santaTake(d.santa);
     drawBell();
     if (S.boxOpen) drawBox();
     var fresh = [];
@@ -236,6 +237,35 @@
     busy = true;
     XC.api('GET', '/api/notices' + (PLACE ? '?place=' + encodeURIComponent(PLACE) : '')).then(function (d) { S.loaded = true; take(d); }).catch(function () { /* 네트워크 오류 안내는 다른 곳에서 */ })
       .then(function () { busy = false; });
+  }
+
+  /* ---------------- v4.5.0 🎅 산타 출동 카운트다운 띠 ----------------
+   * 서버 시각(server_now)과 이 휴대폰 시각의 차이를 맞춰서 센다(v4.1.8 방식). 60초 이하면 빨간 띠 + "1분 남았어요!". */
+  var SN = { run: null, off: 0, strip: null, timer: 0 };
+  function santaTake(st) {
+    if (!st) return;
+    SN.off = (+st.server_now || Date.now() / 1000) - Date.now() / 1000;
+    SN.run = st.active && st.run ? st.run : null;
+    santaDraw();
+    if (SN.run && !SN.timer) SN.timer = setInterval(santaDraw, 1000);
+  }
+  function mmss(sec) { sec = Math.max(0, Math.ceil(sec)); var m = Math.floor(sec / 60), s = sec % 60; return m + ':' + (s < 10 ? '0' : '') + s; }
+  function santaDraw() {
+    var r = SN.run, left = r ? r.end_at - (Date.now() / 1000 + SN.off) : 0;
+    if (!r || left <= 0) {
+      if (SN.strip && SN.strip.parentNode) SN.strip.parentNode.removeChild(SN.strip);
+      SN.strip = null; clearInterval(SN.timer); SN.timer = 0;
+      return;
+    }
+    if (!SN.strip) {
+      SN.strip = el('div', 'xt-santa-strip'); SN.strip.id = 'xt-santa-strip';
+      SN.strip.setAttribute('role', 'status');
+      body.appendChild(SN.strip);
+      body.classList.add('xt-has-santa');
+    }
+    var warn = left <= 60;
+    SN.strip.classList.toggle('warn', warn);
+    SN.strip.textContent = '🎅 코인 ' + (r.mult_text || r.mult) + '배 · ' + mmss(left) + ' 남음' + (warn ? ' · 1분 남았어요!' : '');
   }
 
   /* ---------------- 🔔 알림함 ---------------- */
@@ -329,5 +359,5 @@
   setInterval(poll, POLL_MS);
   setInterval(function () { if (S.queue.length && !playing() && S.visible.length < MAX_VISIBLE) pump(true); }, 1000);   // 게임 중 미뤄 둔 알림
   document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
-  window.XNotify = { state: S, poll: poll, openBox: openBox, closeBox: closeBox, soundLog: window.__xtSoundLog, unlock: unlock };
+  window.XNotify = { santa: SN, state: S, poll: poll, openBox: openBox, closeBox: closeBox, soundLog: window.__xtSoundLog, unlock: unlock };
 })();

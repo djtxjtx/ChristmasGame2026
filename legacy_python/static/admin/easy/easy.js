@@ -170,6 +170,8 @@
       text: '결제 화면 열기를 누르면 산타 마켓 계산 화면이 열려요. 잘못 결제했으면 아래 목록에서 환불하기를 누르세요.' },
     status: { pics: [['📊', '숫자 카드 보기'], ['🔄', '저절로 새로 바뀌어요']],
       text: '오늘 행사의 숫자를 크게 보여 줘요. 저절로 새로 바뀌어요.' },
+    santa: { pics: [['⏱', '몇 분 동안 할지 고르기'], ['✖️', '몇 배로 줄지 고르기'], ['🎅', '[시작] 누르기']],
+      text: '몇 분 동안 할지 고르고, 코인을 몇 배로 줄지 고른 다음 시작을 누르세요. 진행 중에는 지금 끝내기나 연장을 누를 수 있어요.' },
     ledger: { pics: [['📜', '받은 코인과 뺀 코인 목록'], ['🕒', '위가 가장 최근이에요']],
       text: '이 학생이 받은 코인과 뺀 코인이 시간 순서로 나와요. 위가 가장 최근이에요.' }
   };
@@ -263,6 +265,7 @@
         btn('▶ 1분 둘러보기', 'main', function () { tour(0); }, 'tour-start'),
         btn('괜찮아요', '', function () { store('easy_toured', 1); home(); }, 'tour-no')));
     }
+    add(screen, santaHomeBtn());
     var tiles = el('div', 'tiles');
     cfg.tiles.filter(function (t) { return t.visible; }).forEach(function (t) {
       var b = btn('', 'tile', function () { openTile(t.key); }, 'tile-' + t.key);
@@ -677,6 +680,122 @@
       }
       loadOrders(); every(20, loadOrders);
     });
+  };
+
+  /* ---- 🎅 산타 출동 (v4.5.0) — 시간 → 몇 배 → 시작. 진행 중이면 [지금 끝내기]·[N분 연장] ---- */
+  var SN = { off: 0, d: null };
+  function mmss(sec) { sec = Math.max(0, Math.ceil(sec)); var m = Math.floor(sec / 60), x = sec % 60; return m + '분 ' + (x < 10 ? '0' : '') + x + '초'; }
+  function santaLoad() {
+    return api('GET', '/api/admin/santa').then(function (d) {
+      if (d.ok) { SN.d = d; SN.off = (+d.state.server_now || Date.now() / 1000) - Date.now() / 1000; }
+      return d;
+    });
+  }
+  function santaLeft() { var r = SN.d && SN.d.current; return r ? r.end_at - (Date.now() / 1000 + SN.off) : 0; }
+  function santaHomeBtn() {
+    var b = btn('', 'santa-big', function () { go('santa'); }, 'santa-btn');
+    var nm = el('span', 'nm', '🎅 산타 출동!'), sub = el('span', 'sub', '정해진 시간 동안 게임 코인을 더 줘요');
+    add(b, nm, sub);
+    function draw() {
+      var left = santaLeft();
+      if (left > 0) {
+        b.classList.add('on');
+        nm.textContent = '🎅 산타 출동 중 · 코인 ' + SN.d.current.mult_text + '배';
+        sub.textContent = mmss(left) + ' 남음 · 눌러서 끝내기나 연장';
+      } else {
+        b.classList.remove('on');
+        nm.textContent = '🎅 산타 출동!';
+        sub.textContent = '정해진 시간 동안 게임 코인을 더 줘요';
+      }
+    }
+    santaLoad().then(draw);
+    every(1, draw); every(15, function () { santaLoad().then(draw); });
+    return b;
+  }
+  SCREENS.santa = function (p, top) {
+    setTitle('🎅 산타 출동');
+    var box = el('div', ''); add(screen, box);
+    var st = top.params;
+    st.step = st.step || 1;
+    st.onBack = function () { if (st.step > 1 && !santaLeft()) { st.step -= 1; draw(); return true; } return false; };
+    function draw() {
+      box.textContent = '';
+      var d = SN.d;
+      if (!d) { box.appendChild(el('p', 'say', '불러오는 중이에요…')); return; }
+      var s = d.settings;
+      if (santaLeft() > 0) { running(); return; }
+      if (st.min === undefined) st.min = s.default_min;
+      if (st.mult === undefined) st.mult = s.default_mult;
+      setSteps(['시간 고르기', '몇 배로 할까요', '시작하기'], st.step);
+      if (st.step === 1) {
+        box.appendChild(el('p', 'say', '몇 분 동안 산타가 출동할까요?'));
+        var row = el('div', 'row choice');
+        s.durations.forEach(function (m) {
+          var b = btn(m + '분', '', function () { st.min = m; st.step = 2; draw(); }, 'sm-' + m);
+          b.setAttribute('aria-pressed', st.min === m ? 'true' : 'false');
+          row.appendChild(b);
+        });
+        box.appendChild(row);
+        var inp = el('input', 'big-in amount'); inp.id = 'sm-custom'; inp.inputMode = 'numeric'; inp.setAttribute('aria-label', '직접 입력(1~60분)');
+        inp.placeholder = '1~60';
+        var er = el('p', 'warn', ''); er.setAttribute('role', 'alert');
+        add(box, el('p', '', '다른 시간은 직접 입력(1~60분):'), add(el('div', 'row'), inp,
+          btn('이 시간으로', 'main', function () {
+            var v = +digits(inp.value);
+            if (!(v >= 1 && v <= 60)) { er.textContent = '1부터 60까지 숫자로 써 주세요.'; return; }
+            st.min = v; st.step = 2; draw();
+          }, 'sm-custom-go')), er);
+      } else if (st.step === 2) {
+        box.appendChild(el('p', 'say', st.min + '분 동안 코인을 몇 배로 줄까요?'));
+        var row2 = el('div', 'row choice');
+        s.multipliers.forEach(function (m) {
+          var t = (Math.round(m * 10) / 10) + '배';
+          var b = btn(t, '', function () { st.mult = m; st.step = 3; draw(); }, 'sx-' + String(m).replace('.', '_'));
+          b.setAttribute('aria-pressed', st.mult === m ? 'true' : 'false');
+          row2.appendChild(b);
+        });
+        box.appendChild(row2);
+      } else {
+        var mt = (Math.round(st.mult * 10) / 10);
+        var names = [];
+        Object.keys(s.targets).forEach(function (k) { if (s.targets[k]) names.push(s.target_labels[k]); });
+        add(box, el('p', 'say big-say', '지금부터 ' + st.min + '분 동안 게임 코인 ' + mt + '배! 시작할까요?'),
+          el('p', 'hint', '더 주는 곳: ' + names.join(', ') + '. 선생님이 주는 코인과 산타 마켓은 그대로예요.'),
+          d.rehearsal ? el('p', 'warn', '🧪 지금은 연습 중이라 연습 기록으로 남아요.') : null,
+          add(el('div', 'row'), btn('🎅 시작', 'main', function () {
+            api('POST', '/api/admin/santa/start', { minutes: st.min, mult: st.mult }).then(function (x) {
+              if (!x.ok) { say(friendly(x), true); return; }
+              st.step = 1;
+              santaLoad().then(function () { draw(); say('🎅 산타가 출동했어요! 학생 휴대폰에 알림이 갔어요.'); });
+            });
+          }, 'santa-go'), btn('아니요, 그만둘래요', '', home, 'santa-no')));
+      }
+    }
+    function running() {
+      setSteps(['시간 고르기', '몇 배로 할까요', '시작하기'], 3);
+      stepsEl.hidden = true;
+      var r = SN.d.current, s = SN.d.settings;
+      var big = el('div', 'santa-count'); big.id = 'santa-left';
+      add(box, el('p', 'say', '🎅 산타 출동 중이에요 · 코인 ' + r.mult_text + '배'), big,
+        add(el('div', 'row'), btn('⏹ 지금 끝내기', 'danger', function () {
+          ask('산타 출동을 지금 끝낼까요? 끝나면 코인은 다시 원래대로 줘요.', '네, 지금 끝냅니다', function () {
+            api('POST', '/api/admin/santa/end', { id: r.id }).then(function (x) {
+              if (!x.ok) { say(friendly(x), true); return; }
+              santaLoad().then(function () { draw(); say('🎅 산타 출동을 끝냈어요.'); });
+            });
+          }, true);
+        }, 'santa-end'), btn('➕ ' + s.extend_min + '분 연장', 'main', function () {
+          api('POST', '/api/admin/santa/extend', { id: r.id }).then(function (x) {
+            if (!x.ok) { say(friendly(x), true); return; }
+            santaLoad().then(function () { draw(); say('➕ ' + s.extend_min + '분 늘렸어요.'); });
+          });
+        }, 'santa-extend')));
+      function tick() { var l = santaLeft(); big.textContent = l > 0 ? mmss(l) + ' 남음' : '끝났어요'; if (l <= 0) santaLoad().then(draw); }
+      tick();
+    }
+    santaLoad().then(draw);
+    every(1, function () { var b = document.getElementById('santa-left'); if (b) { var l = santaLeft(); b.textContent = l > 0 ? mmss(l) + ' 남음' : '끝났어요'; } });
+    every(15, function () { santaLoad().then(function () { if (!document.getElementById('dlg') || document.getElementById('dlg').hidden) draw(); }); });
   };
 
   /* ---- 오늘 현황 ---- */

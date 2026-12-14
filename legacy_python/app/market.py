@@ -473,8 +473,20 @@ def devices():
 
 
 # ---------------------------------------------------------------- 학생 찾기
+def _pr(alias=""):
+    """v4.5.0 통계·목록·내보내기: 평소에는 실제 결제만, 리허설 중에는 연습 결제만."""
+    from . import practice
+    return practice.and_real(alias)
+
+
+def _practice_cond():
+    from . import practice
+    return practice.real_students()
+
+
 def _active_students(c=None):
-    return (c or db.connect()).execute("SELECT id, name, grade, coins_earned, coins_spent FROM students WHERE disabled=0").fetchall()
+    from . import practice   # v4.5.0: 연습 학생은 리허설 중에만 이름 찾기에 나옴
+    return (c or db.connect()).execute(f"SELECT id, name, grade, coins_earned, coins_spent FROM students WHERE disabled=0{practice.real_students()}").fetchall()
 
 
 def labels(rows):
@@ -530,7 +542,7 @@ def verify_student(sid, pin, device):
     t = now()
     pin = str(pin or "")
     with db.tx() as c:
-        st = c.execute("SELECT * FROM students WHERE id=? AND disabled=0", (sid,)).fetchone()
+        st = c.execute(f"SELECT * FROM students WHERE id=? AND disabled=0{_practice_cond()}", (sid,)).fetchone()
         if not st:
             raise MarketError("학생을 찾을 수 없어요.", 404)
         ok = security.valid_pin(pin) and security.check_secret(pin, st["pin_hash"])
@@ -883,7 +895,7 @@ def kiosk_pay(device, auth, rid, items):
         if not a:
             raise MarketError("처음부터 다시 이름과 비밀번호를 확인해 주세요.", 401, need_auth=True)
         sid = a["student_id"]
-        st = c.execute("SELECT * FROM students WHERE id=? AND disabled=0", (sid,)).fetchone()
+        st = c.execute(f"SELECT * FROM students WHERE id=? AND disabled=0{_practice_cond()}", (sid,)).fetchone()
         if not st:
             raise MarketError("학생을 찾을 수 없어요.", 404, need_auth=True)
         if not items:
@@ -945,7 +957,7 @@ def staff_pay(sid, amount, memo, items, rid, auth=None):
                     "recommend": [x for x in sh["recommend"].split("\n") if x], "duplicate": True}
         if not is_open():
             raise MarketError("마켓이 닫혀 있어요.", 409, closed=True)
-        st = c.execute("SELECT * FROM students WHERE id=? AND disabled=0", (sid,)).fetchone()
+        st = c.execute(f"SELECT * FROM students WHERE id=? AND disabled=0{_practice_cond()}", (sid,)).fetchone()
         if not st:
             raise MarketError("학생을 찾을 수 없어요.", 404)
         if setting("market_student_pin"):
@@ -1008,7 +1020,7 @@ def _order_json(r, t=None):
 def recent(limit=10):
     t = now()
     return [_order_json(r, t) for r in db.q("SELECT o.*, s.name, s.grade FROM market_orders o JOIN students s ON s.id=o.student_id "
-                                           "ORDER BY o.id DESC LIMIT ?", (limit,))]
+                                           f"WHERE 1=1{_pr('o')} ORDER BY o.id DESC LIMIT ?", (limit,))]
 
 
 def _day_bounds(day):
@@ -1020,7 +1032,7 @@ def _day_bounds(day):
 
 
 def orders(q="", day="", source="", status="", limit=500):
-    sql = "SELECT o.*, s.name, s.grade FROM market_orders o JOIN students s ON s.id=o.student_id WHERE 1=1"
+    sql = f"SELECT o.*, s.name, s.grade FROM market_orders o JOIN students s ON s.id=o.student_id WHERE 1=1{_pr('o')}"
     args = []
     if source in ("kiosk", "staff"):
         sql += " AND o.source=?"
@@ -1047,7 +1059,7 @@ def orders_csv():
 
     def ts(v):
         return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(v)) if v else ""
-    for r in db.q("SELECT o.*, s.name, s.grade FROM market_orders o JOIN students s ON s.id=o.student_id ORDER BY o.id"):
+    for r in db.q(f"SELECT o.*, s.name, s.grade FROM market_orders o JOIN students s ON s.id=o.student_id WHERE 1=1{_pr('o')} ORDER BY o.id"):
         w.writerow([r["order_no"], SOURCE_LABEL.get(r["source"], r["source"]), ts(r["created_at"]), r["name"], r["grade"], r["items_text"],
                     r["memo"], r["total"], STATUS_LABEL.get(r["status"], r["status"]), ts(r["refunded_at"]), r["refund_by"] or "", r["device_name"]])
     return "﻿" + out.getvalue()
@@ -1055,19 +1067,21 @@ def orders_csv():
 
 def stats():
     c = db.connect()
-    done = c.execute("SELECT COUNT(*) AS n, COALESCE(SUM(total),0) AS s FROM market_orders WHERE status='done'").fetchone()
+    P = _pr()
+    done = c.execute(f"SELECT COUNT(*) AS n, COALESCE(SUM(total),0) AS s FROM market_orders WHERE status='done'{P}").fetchone()
+    W = "o.status='done'" + _pr("o")
     per_menu = [dict(r) for r in c.execute(
-        "SELECT i.id, i.name, i.stock, COALESCE(SUM(CASE WHEN o.status='done' THEN l.qty END),0) AS sold, "
-        "COALESCE(SUM(CASE WHEN o.status='done' THEN l.qty*l.price_each END),0) AS coins "
+        f"SELECT i.id, i.name, i.stock, COALESCE(SUM(CASE WHEN {W} THEN l.qty END),0) AS sold, "
+        f"COALESCE(SUM(CASE WHEN {W} THEN l.qty*l.price_each END),0) AS coins "
         "FROM market_items i LEFT JOIN market_order_lines l ON l.item_id=i.id LEFT JOIN market_orders o ON o.id=l.order_id "
         "WHERE i.archived=0 GROUP BY i.id ORDER BY sold DESC, i.sort_order")]
     per_student = [dict(r) for r in c.execute(
         "SELECT s.id, s.name, s.grade, COUNT(o.id) AS payments, COALESCE(SUM(o.total),0) AS coins FROM market_orders o "
-        "JOIN students s ON s.id=o.student_id WHERE o.status='done' GROUP BY s.id ORDER BY coins DESC, s.name LIMIT 300")]
-    short = c.execute("SELECT COUNT(*) AS n, COALESCE(SUM(short),0) AS s FROM market_shortages").fetchone()
+        f"JOIN students s ON s.id=o.student_id WHERE {W} GROUP BY s.id ORDER BY coins DESC, s.name LIMIT 300")]
+    short = c.execute(f"SELECT COUNT(*) AS n, COALESCE(SUM(short),0) AS s FROM market_shortages WHERE 1=1{P}").fetchone()
     by_source = {r["source"]: {"payments": r["n"], "coins": r["s"]} for r in c.execute(
-        "SELECT source, COUNT(*) AS n, COALESCE(SUM(total),0) AS s FROM market_orders WHERE status='done' GROUP BY source")}
-    refunded = c.execute("SELECT COUNT(*) AS n, COALESCE(SUM(total),0) AS s FROM market_orders WHERE status='refunded'").fetchone()
+        f"SELECT source, COUNT(*) AS n, COALESCE(SUM(total),0) AS s FROM market_orders WHERE status='done'{P} GROUP BY source")}
+    refunded = c.execute(f"SELECT COUNT(*) AS n, COALESCE(SUM(total),0) AS s FROM market_orders WHERE status='refunded'{P}").fetchone()
     return {"payments": done["n"], "coins_used": done["s"], "shortages": short["n"], "short_coins": short["s"],
             "refunds": refunded["n"], "refund_coins": refunded["s"], "by_source": by_source,
             "per_menu": per_menu, "per_student": per_student}
@@ -1078,8 +1092,8 @@ def dashboard(t=None):
     lt = time.localtime(t)
     start = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 0, 0, 0, 0, 0, -1))
     c = db.connect()
-    d = c.execute("SELECT COUNT(*) AS n, COALESCE(SUM(total),0) AS s FROM market_orders WHERE status='done' AND created_at>=?", (start,)).fetchone()
-    sh = c.execute("SELECT COUNT(*) FROM market_shortages WHERE created_at>=?", (start,)).fetchone()[0]
+    d = c.execute(f"SELECT COUNT(*) AS n, COALESCE(SUM(total),0) AS s FROM market_orders WHERE status='done' AND created_at>=?{_pr()}", (start,)).fetchone()
+    sh = c.execute(f"SELECT COUNT(*) FROM market_shortages WHERE created_at>=?{_pr()}", (start,)).fetchone()[0]
     low = [{"id": r["id"], "name": r["name"], "stock": r["stock"]} for r in c.execute(
         "SELECT * FROM market_items WHERE archived=0 AND on_sale=1 AND stock IS NOT NULL AND stock<=? ORDER BY stock, sort_order", (LOW_STOCK,))]
     return {"enabled": enabled(), "name": market_name(), "open": is_open(), "closed_reason": closed_reason(), "mode": mode(),

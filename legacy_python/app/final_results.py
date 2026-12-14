@@ -19,7 +19,7 @@ from urllib.parse import quote
 
 from flask import Response, request
 
-from . import db, event_state, promo, rank_groups
+from . import db, event_state, practice, promo, rank_groups
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS final_snapshots (
@@ -76,7 +76,7 @@ def compute():
     sc = treasure.score_sql()
     rows = [{"id": r["id"], "name": r["name"], "grade": r["grade"], "coins": r["coins_earned"], "stars": r["stars"],
              "done": done.get(r["id"], 0)}
-            for r in db.q(f"SELECT id,name,grade,{sc} AS coins_earned,stars,created_at FROM students WHERE disabled=0 "
+            for r in db.q(f"SELECT id,name,grade,{sc} AS coins_earned,stars,created_at FROM students WHERE disabled=0{practice.real_students()} "
                           f"ORDER BY {sc} DESC, stars DESC, created_at ASC, id ASC")]
     groups = rank_groups.get_groups()
     bands = []
@@ -328,7 +328,7 @@ def export_xlsx():
     for c in db.q("SELECT student_id,game_id,best_score,best_stars,completed,plays FROM completions"):
         comps[(c["student_id"], c["game_id"])] = c
     r3 = []
-    for s in db.q("SELECT id,name,grade FROM students WHERE disabled=0 ORDER BY name"):
+    for s in db.q(f"SELECT id,name,grade FROM students WHERE disabled=0{practice.real_students()} ORDER BY name"):
         for g in gorder:
             c = comps.get((s["id"], g["id"]))
             if not c and (g["archived"] or not g["active"]):

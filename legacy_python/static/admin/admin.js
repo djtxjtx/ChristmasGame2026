@@ -122,6 +122,7 @@
   if (window.XStations) TABS.splice(5, 0, ['stations', '현장 게임 관리', function () { XStations.tab(main, every); }]);   // v4.1 현장 보드게임 (admin_stations.js)
   if (window.XCoins) TABS.splice(4, 0, ['coinlog', '코인 조정 기록', function () { XCoins.tab(main); }]);   // v4.3.1 (admin_coins.js)
   if (window.XMarket) TABS.splice(TABS.length - 2, 0, ['market', '🎅 산타 마켓', function () { XMarket.tab(main, every); }]);   // v4.2 산타 마켓 (admin_market.js)
+  if (window.XPractice) TABS.splice(1, 0, ['prep', '🧪 행사 준비', function () { XPractice.tab(main); }]);   // v4.5.0 리허설·연습 기록 (admin_practice.js)
   if (window.XEasySettings) TABS.splice(TABS.length - 1, 0, ['easy', '🙂 쉬운 관리 모드', function () { XEasySettings.tab(main); }]);   // v4.4.0 (admin_easy_settings.js)
   // v4.1.10 선물 상점 끔(서버가 <html data-shop> 하나로 알려 줌): [상품]·[교환 승인] 메뉴를 숨긴다.
   // 화면 자체는 남겨 [설정]의 '상점 데이터 보기(읽기 전용)'로 열 수 있다(쓰기는 서버가 403).
@@ -164,6 +165,7 @@
     main.appendChild(h('h2', {}, 'NFC 행사 대시보드'));
     if (window.XNotice) XNotice.announcePanel(main, every);   // v3.7 📢 전체 공지 (입력칸은 5초 새로고침 상자 밖)
     main.appendChild(box);
+    if (window.XSanta) XSanta.dashboardPanel(main, every);   // v4.5.0 🎅 산타 출동 타임 (admin_santa.js)
     if (window.XRank) XRank.dashboardPanel(main, every);   // 학년대별 현황 (admin_rank.js)
     if (window.XEvent) XEvent.staticPanel(main);           // 보상 유예·인증서 (admin_event.js)
     function load() {

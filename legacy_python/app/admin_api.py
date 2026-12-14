@@ -13,7 +13,7 @@ from flask import Response, jsonify, redirect, request, send_file, session
 
 from . import awards, config, duels, levels, db, games_registry, netinfo, play, promo, security, shop
 from . import event_state
-from . import coinadj   # v4.3.1 관리자 코인 차감 통계(대시보드)
+from . import coinadj, practice, santa   # v4.3.1 관리자 코인 차감 통계(대시보드) · v4.5.0 리허설·산타 출동
 from . import tag_setup as _tag_setup   # v3.8 휴대폰 한 대로 태그 등록
 from . import shopflag as _shopflag   # v4.1.10 선물 상점 켜기·끄기(한 곳에서 판단)
 
@@ -124,18 +124,19 @@ def register_admin(app, helpers):
         play.expire_idle_sessions()
         games = play.active_games()
         all_games = db.q("SELECT * FROM games WHERE archived=0 ORDER BY sort_order")
-        total_students = db.q1("SELECT COUNT(*) AS c FROM students")["c"]
-        online = db.q1("SELECT COUNT(*) AS c FROM students WHERE last_seen>?", (now - 120,))["c"]
+        total_students = db.q1(f"SELECT COUNT(*) AS c FROM students WHERE 1=1{practice.real_students()}")["c"]
+        online = db.q1(f"SELECT COUNT(*) AS c FROM students WHERE last_seen>?{practice.real_students()}", (now - 120,))["c"]
         tag_access = {}
         for t in db.q("SELECT game_id, SUM(access_count) AS a FROM tags WHERE kind='GAME' GROUP BY game_id"):
             tag_access[t["game_id"]] = t["a"] or 0
         rows = []
+        rs_in = f" AND student_id IN (SELECT id FROM students WHERE 1=1{practice.real_students()})"   # v4.5.0 연습 학생 제외
         for g in all_games:
             prog_n = db.q1("SELECT COUNT(DISTINCT student_id) AS c FROM play_sessions WHERE game_id=? AND preview=0 "
-                           "AND status IN ('active','paused') AND last_seen>?", (g["id"], now - 180))["c"]
-            done_n = db.q1("SELECT COUNT(*) AS c FROM completions WHERE game_id=? AND completed=1", (g["id"],))["c"]
-            visitors = db.q1("SELECT COUNT(DISTINCT student_id) AS c FROM tag_visits WHERE game_id=?", (g["id"],))["c"]
-            avg = db.q1("SELECT AVG(active_sec) AS a FROM play_sessions WHERE game_id=? AND preview=0 AND status='completed'", (g["id"],))["a"]
+                           f"AND status IN ('active','paused') AND last_seen>?{practice.and_real()}", (g["id"], now - 180))["c"]
+            done_n = db.q1(f"SELECT COUNT(*) AS c FROM completions WHERE game_id=? AND completed=1{rs_in}", (g["id"],))["c"]
+            visitors = db.q1(f"SELECT COUNT(DISTINCT student_id) AS c FROM tag_visits WHERE game_id=?{practice.and_real()}", (g["id"],))["c"]
+            avg = db.q1(f"SELECT AVG(active_sec) AS a FROM play_sessions WHERE game_id=? AND preview=0 AND status='completed'{practice.and_real()}", (g["id"],))["a"]
             rows.append({"id": g["id"], "name": g["name"], "active": bool(g["active"]), "paused": bool(g["paused"]),
                          "max_concurrent": g["max_concurrent"], "tag_access": tag_access.get(g["id"], 0),
                          "visitors": visitors, "playing": prog_n, "completed": done_n,
@@ -143,7 +144,7 @@ def register_admin(app, helpers):
         active_ids = play.mission_ids()   # v4.1: '미션 수에 포함' 현장 보드게임 포함
         done_total = 0
         if active_ids:
-            done_total = db.q1(f"SELECT COUNT(*) AS c FROM completions WHERE completed=1 AND game_id IN ({','.join('?' * len(active_ids))})",
+            done_total = db.q1(f"SELECT COUNT(*) AS c FROM completions WHERE completed=1{rs_in} AND game_id IN ({','.join('?' * len(active_ids))})",
                                active_ids)["c"]
         denom = total_students * len(active_ids)
         sponsors = promo.visible_sponsors(now)
@@ -172,7 +173,8 @@ def register_admin(app, helpers):
             unpicked_orders=db.q1("SELECT COUNT(*) AS c FROM orders WHERE status='approved'")["c"],   # v3.6 승인됨·미수령(수령 시 차감 없음)
             unpicked_alert=_unpicked_alert(),
             event=event_state.status(), final=_final_meta(),
-            deduct_today=coinadj.today_stats(),   # v4.3.1 "오늘 관리자 차감 N건 · 합계 M코인"
+            deduct_today=coinadj.today_stats(),
+            santa_today=santa.today_stats(), rehearsal=practice.state(),   # v4.5.0 "오늘 산타 출동 N번 · 보너스 M코인", 리허설 상태   # v4.3.1 "오늘 관리자 차감 N건 · 합계 M코인"
             mode=db.get_setting("mode", "tour"), mode_label=helpers["mode_label"](db.get_setting("mode", "tour")),
             promo={"active_sponsors": len(sponsors), "global_off": bool(db.get_setting("promo_global_off", False)),
                    "default_mode": promo.DEFAULT_MODES.get(db.get_setting("promo_default_mode", "hidden")),
@@ -193,6 +195,7 @@ def register_admin(app, helpers):
             return 0
         return db.q1(
             f"SELECT COUNT(*) AS c FROM (SELECT student_id FROM completions WHERE completed=1 AND game_id IN ({','.join('?' * len(ids))}) "
+            f"AND student_id IN (SELECT id FROM students WHERE 1=1{practice.real_students()}) "
             "GROUP BY student_id HAVING COUNT(*)=?)", ids + [len(ids)])["c"]
 
     @app.route("/api/admin/notices/dismiss", methods=["POST"])
@@ -238,7 +241,7 @@ def register_admin(app, helpers):
             for r in db.q(f"SELECT student_id, COUNT(*) AS c FROM completions WHERE completed=1 AND game_id IN ({','.join('?' * len(ids))}) GROUP BY student_id", ids):
                 done[r["student_id"]] = r["c"]
         out = []
-        for s in db.q("SELECT * FROM students ORDER BY created_at"):
+        for s in db.q(f"SELECT * FROM students WHERE 1=1{practice.real_students()} ORDER BY created_at"):   # v4.5.0 연습 학생은 리허설 중에만
             res = db.q1("SELECT COALESCE(SUM(qty*price_each),0) AS r FROM orders WHERE student_id=? AND status='pending'", (s["id"],))["r"]
             games_done = [r["game_id"] for r in db.q("SELECT game_id FROM completions WHERE student_id=? AND completed=1", (s["id"],))]
             out.append({"id": s["id"], "name": s["name"], "grade": s["grade"], "grade_check": bool(s["grade_check"]), "level": levels.level_for_student(s), "level_name": levels.level_names().get(levels.level_for_student(s), ""), "coins_earned": s["coins_earned"],

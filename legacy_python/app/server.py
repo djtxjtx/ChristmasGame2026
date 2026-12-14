@@ -11,7 +11,7 @@ from functools import wraps
 
 from flask import Flask, Response, abort, jsonify, redirect, request, send_file, send_from_directory, session
 
-from . import bootstrap, config, db, games_registry, levels, netinfo, play, promo, security, shop
+from . import bootstrap, config, db, games_registry, levels, netinfo, play, practice, promo, security, shop
 from . import rank_groups as _rank_groups   # v3.4 학년대별 랭킹
 from . import event_state as _event_state   # v3.6 행사 진행 상태(진행 중/종료됨)
 from . import help_i18n                      # v3.4 도움말 번역(ru·zh)
@@ -54,6 +54,13 @@ def page(name, folder=PAGES_DIR, **vars):
     if "{{shop:" in text:
         tx = shopflag.texts(on)
         text = re.sub(r"\{\{shop:([a-z_]{1,40})\}\}", lambda m: html.escape(tx.get(m.group(1), ""), quote=True), text)
+    # v4.5.0 🧪 리허설 띠: 모든 화면에 상태 플래그 + 공통 스크립트 하나(켜져 있을 때만 띠가 보임)
+    on_r = practice.rehearsing()
+    text = text.replace('<html lang="ko"', '<html lang="ko" data-rehearsal="' + ("on" if on_r else "off") + '" data-rehearsal-text="' +
+                        html.escape(practice.banner_text(), quote=True) + '"', 1)
+    i = text.rfind("</body>")
+    if i >= 0:
+        text = text[:i] + '<script src="/static/common/rehearsal.js?v=450"></script>' + text[i:]
     resp = Response(text, mimetype="text/html")
     resp.headers["Cache-Control"] = "no-store"
     return resp
@@ -81,8 +88,8 @@ def current_student():
     if not sid:
         return None
     st = db.q1("SELECT * FROM students WHERE id=?", (sid,))
-    if not st or st["disabled"] or st["session_ver"] != session.get("sv"):
-        session.pop("sid", None)
+    if not st or st["disabled"] or st["session_ver"] != session.get("sv") or not practice.login_allowed(st):
+        session.pop("sid", None)   # v4.5.0: 연습 학생은 리허설 중에만
         return None
     if not st["last_seen"] or time.time() - st["last_seen"] > 30:
         with db.tx() as c:
@@ -374,6 +381,8 @@ def register(app):
         now = time.time()
         if not st or st["disabled"]:
             return err("이름 또는 비밀번호가 맞지 않아요.", 401)
+        if not practice.login_allowed(st):
+            return err("연습 학생은 리허설 때만 로그인할 수 있어요.", 403)
         if st["locked_until"] > now:
             return err(f"비밀번호를 여러 번 틀렸어요. {int(st['locked_until'] - now) // 60 + 1}분 뒤에 다시 시도하거나 선생님께 말씀해 주세요.", 429)
         if not security.check_secret(pin, st["pin_hash"]):
@@ -441,7 +450,7 @@ def register(app):
         if not st:
             return None
         r = db.q1(
-            f"SELECT COUNT(*)+1 AS r FROM students WHERE disabled=0 AND {sc}>?",   # v3.4: 같은 코인 = 같은 순위
+            f"SELECT COUNT(*)+1 AS r FROM students WHERE disabled=0{practice.real_students()} AND {sc}>?",   # v3.4: 같은 코인 = 같은 순위
             (st["coins_earned"],))
         return r["r"]
 
@@ -656,7 +665,7 @@ def register(app):
     def ranking_rows(limit):
         from . import treasure   # v3.7: 랭킹 점수 식(보물 코인 포함/제외 설정)
         sc = treasure.score_sql()
-        rows = db.q(f"SELECT id,name,grade,{sc} AS coins_earned,stars FROM students WHERE disabled=0 "
+        rows = db.q(f"SELECT id,name,grade,{sc} AS coins_earned,stars FROM students WHERE disabled=0{practice.real_students()} "
                     f"ORDER BY {sc} DESC, stars DESC, created_at ASC LIMIT ?", (limit,))
         out, prev, rank = [], None, 0
         for i, r in enumerate(rows):
@@ -674,7 +683,7 @@ def register(app):
         if not board and not db.get_setting("show_ranking_to_students", True):
             return err("랭킹이 공개되지 않았어요.", 403)
         n = int(db.get_setting("ranking_size", 20) or 20)
-        total = db.q1("SELECT COUNT(*) AS c FROM students WHERE disabled=0")["c"]
+        total = db.q1(f"SELECT COUNT(*) AS c FROM students WHERE disabled=0{practice.real_students()}")["c"]
         from . import treasure   # v3.7 랭킹 점수
         return jsonify({"ok": True, "rows": ranking_rows(n if not board else max(n, 30)), "total": total,
                         "me": ({"rank": rank_of(st["id"]), "name": st["name"], "coins": treasure.score_of(st)} if st else None),
@@ -748,6 +757,9 @@ def register(app):
     from . import easy_admin as _easy   # v4.4.0 쉬운 관리 모드(/admin/easy) — 기존 관리자 API 를 그대로 씀
     _easy.register(app, helpers={"page": page, "err": err, "body": body, "admin_required": admin_required, "is_admin": is_admin,
                                  "ADMIN_DIR": ADMIN_DIR})
+
+    from . import rehearsal_api as _rehearsal_api   # v4.5.0 🧪 리허설 · 🎅 산타 출동 타임
+    _rehearsal_api.register(app, helpers={"err": err, "body": body, "admin_required": admin_required})
 
     from . import coinadj as _coinadj   # v4.3.1~v4.3.2 관리자 코인 차감·되돌리기·코인 조정 기록
     _coinadj.register(app, helpers={"err": err, "body": body, "admin_required": admin_required})

@@ -340,7 +340,8 @@ def backup_db(reason="startup", keep=15):
             shutil.copy2(path, dest)
         except Exception:
             return None
-    files = sorted(f for f in os.listdir(bdir) if f.endswith(".db"))
+    # v4.5.0: 연습 기록 지우기 직전 백업은 [백업으로 되돌리기]용으로 오래된 백업 정리에서 빼고 남겨 둔다
+    files = sorted(f for f in os.listdir(bdir) if f.endswith(".db") and "before_practice_reset" not in f)
     for old in files[:-keep]:
         try:
             os.remove(os.path.join(bdir, old))

@@ -102,6 +102,10 @@ def _candidates(c, st, since, t):
     a = announce.for_student(st)
     if a and not a.get("pinned") and (a.get("created_at") or t) >= since:
         out.append(("announce", f"ann:{a['id']}", "📢", a["text"], "", a.get("created_at") or t))
+    # v4.5.0 산타 출동: 시작(전체 화면)·1분 전·끝 — 최근 15분 사건만
+    from . import santa
+    for ref, text, at in santa.notice_events(t, since=max(since, t - 15 * 60)):
+        out.append(("santa" if ref.endswith(":start") else "santa_note", ref, "🎅", text, "", at))
     # 도움 요청 응답(선생님이 오고 계세요)
     for r in c.execute("SELECT id, going_at FROM help_requests WHERE student_id=? AND going_at IS NOT NULL AND going_at>=?",
                        (sid, since)).fetchall():
@@ -173,7 +177,14 @@ def listing(st, place=None):
             except (IndexError, ValueError):
                 i["force_all"] = False
     return {"items": items, "badge": badge, "place": place, "place_on": placement.allowed(place) if place else True, "toast_sec": toast_sec(), "sound": bool(db.get_setting("notice_sound", True)),
-            "server_now": now()}
+            "server_now": now(), "santa": _santa_state()}
+
+
+def _santa_state():
+    from . import santa
+    d = santa.public_state()
+    d.pop("ok", None)
+    return d
 
 
 def mark_seen(st, ids):

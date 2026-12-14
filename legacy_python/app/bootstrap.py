@@ -162,3 +162,6 @@ def init_all(backup=True):
     coinadj.ensure()   # v4.3.1 관리자 코인 차감: 빠른 사유 목록·되돌리기 시간 기본값(없을 때만)
     from . import easy_admin
     easy_admin.ensure()   # v4.4.0 쉬운 관리 모드 설정 기본값(시작 모드 = 쉬운 모드, 타일, 자주 쓰는 공지, 자동 로그아웃 2시간)
+    from . import santa, practice
+    santa.ensure()      # v4.5.0 산타 출동 타임(santa_runs 표 CREATE IF NOT EXISTS, 설정 기본값)
+    practice.ensure()   # v4.5.0 리허설 모드: 기록 표마다 is_practice 열(추가 전 자동 백업) + 연습 표시 트리거 — 맨 마지막(모든 표가 만들어진 뒤)

@@ -116,3 +116,13 @@ textarea.big-in { min-height: 160px; resize: vertical; }
 .state { font-weight: bold; font-size: 1.2rem; }
 
 @media print { #bar, .foot { display: none; } }
+
+/* v4.5.0 🎅 산타 출동: 처음 화면 맨 위의 큰 버튼(타일과 따로) */
+.santa-big { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 110px;
+  margin: 0 0 var(--gap); background: #8a0018; border-color: #8a0018; color: #ffffff; text-align: center; }
+.santa-big .nm { font-size: 1.6rem; font-weight: bold; }
+.santa-big .sub { font-size: 1rem; }
+.santa-big.on { background: #0a5226; border-color: #0a5226; border-style: double; border-width: 6px; }
+.choice .eb { min-width: 140px; font-size: 1.3rem; font-weight: bold; }
+.big-say { font-size: 1.4rem; font-weight: bold; }
+.santa-count { font-size: 3rem; font-weight: bold; margin: 8px 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

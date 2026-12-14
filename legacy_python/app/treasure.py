@@ -79,11 +79,19 @@ def in_ranking():
 
 def score_sql():
     """랭킹 점수 SQL 식 (students 표 기준). 랭킹·순위·최종 순위 계산에서 coins_earned 대신 쓴다."""
-    return "coins_earned" if in_ranking() else "(coins_earned-treasure_coins)"
+    from . import practice   # v4.5.0: 평소 = 연습 중 얻은 코인 제외, 리허설 중 = 연습 코인만
+    base = "coins_earned" if in_ranking() else "(coins_earned-treasure_coins)"
+    return practice.score_wrap(base, exclude_treasure=not in_ranking())
 
 
 def score_of(st):
     """학생 행(sqlite Row/dict) → 랭킹 점수."""
+    try:   # v4.5.0: 연습 기록 반영(score_sql 과 같은 식)
+        r = db.q1(f"SELECT {score_sql()} AS s FROM students WHERE id=?", (st["id"],))
+        if r:
+            return r["s"]
+    except (IndexError, KeyError):
+        pass
     earned = st["coins_earned"]
     if in_ranking():
         return earned
@@ -156,6 +164,9 @@ def claim(student_id, code):
                       (coins, coins, student_id))
         info["coins"] = coins
         info["found_at"] = now
+        if coins:   # v4.5.0 산타 출동(대상 '보물 태그 보상'이 켜져 있을 때만, 기본 끔)
+            from . import santa
+            info["santa_bonus"] = santa.apply(c, "treasure", student_id, coins, "treasure:" + code, (now,), tag["name"])
     return "found", info
 
 

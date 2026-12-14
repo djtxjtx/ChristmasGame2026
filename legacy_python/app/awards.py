@@ -179,6 +179,8 @@ def student_ledger(student_id, limit=200):
             what = "현장 게임: " + (r["activity"] or "")
         elif kind == "treasure":
             what = "보물: " + (r["activity"] or r["memo"] or "")
+        elif kind == "santa":   # v4.5.0 산타 출동 보너스(기본 보상과 따로 한 줄)
+            what = "🎅 산타 출동 보너스" + (f" · {r['activity']}" if r["activity"] else "")
         elif kind == "duel":
             what = (r["activity"] or "코인 대결") + (f" ({r['memo']})" if r["memo"] else "")
         else:

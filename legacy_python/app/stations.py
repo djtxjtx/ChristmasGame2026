@@ -1627,6 +1627,10 @@ def save_result(mid, payload, by, auth_token=None):
             if coins:
                 c.execute("INSERT INTO coin_ledger(student_id,delta,kind,ref,memo,stars,activity,created_at) VALUES(?,?,'station',?,?,?,?,?)",
                           (sid, coins, f"station:{s['id']}:{mid}", f"현장 게임 {OUTCOME_LABEL[o]}", gain, s["name"], t))
+            sb = 0
+            if coins:   # v4.5.0 산타 출동: 경기 시작 또는 결과 저장 시각(서버)이 출동 시간 안이면 기본 코인에만
+                from . import santa
+                sb = santa.apply(c, "station", sid, coins, f"station:{mid}:{sid}", (m["started_at"], t), s["name"])
             ru = rank_groups.rank_up(before, rank_groups.position(sid, c)) if before else None
             if o != "excluded" and s["count_mission"] and reward_ok:
                 c.execute("INSERT INTO completions(student_id,game_id,best_score,best_stars,plays,rewarded_plays,coins_total,completed,first_completed_at,last_at) "
@@ -1638,7 +1642,7 @@ def save_result(mid, payload, by, auth_token=None):
                       "no_reward_note=?, rank_up_json=?, result_seen=0 WHERE match_id=? AND student_id=?",
                       (o, json.dumps(counts.get(str(sid))) if str(sid) in counts else None, teams.get(str(sid)), coins, stars, gain,
                        rewarded, practice, note, json.dumps(ru, ensure_ascii=False) if ru else None, mid, sid))
-            per[str(sid)] = {"outcome": o, "coins": coins, "stars": stars, "practice": bool(practice)}
+            per[str(sid)] = {"outcome": o, "coins": coins, "stars": stars, "practice": bool(practice), "santa_bonus": sb}
         clean = int(s["cleanup_sec"] or 0)
         c.execute("UPDATE station_matches SET status='done', ended_at=?, end_reason=COALESCE(end_reason,'result'), saved_by=?, summary=?, teams_json=?, "
                   "cleanup_until=?, timer_state=CASE WHEN timer_state='running' THEN 'ended' ELSE timer_state END WHERE id=?",
@@ -1686,12 +1690,14 @@ def cancel_result(mid, by="admin"):
         s = station_row(m["station_id"], c)
         parts = c.execute("SELECT * FROM station_participants WHERE match_id=? AND status='arrived'", (mid,)).fetchall()
         short = []
+        from . import santa
         for p in parts:
-            if p["coins"] > 0:
+            back = p["coins"] + santa.bonus_pending(c, p["student_id"], f"station:{mid}:")   # v4.5.0 산타 보너스도 함께 되돌림
+            if back > 0:
                 st = _student(c, p["student_id"])
                 avail = st["coins_earned"] - st["coins_spent"] - shop.reserved_coins(c, st["id"])
-                if avail < p["coins"]:
-                    short.append(f"{st['name']}(남은 코인 {avail}, 되돌릴 코인 {p['coins']})")
+                if avail < back:
+                    short.append(f"{st['name']}(남은 코인 {avail}, 되돌릴 코인 {back})")
         if short:
             raise StationError("이미 상품 교환으로 코인을 써서 되돌릴 수 없는 학생이 있어 취소하지 않았습니다: " + ", ".join(short), 409, short=short)
         for p in parts:
@@ -1701,6 +1707,7 @@ def cancel_result(mid, by="admin"):
             if p["coins"] > 0:
                 c.execute("INSERT INTO coin_ledger(student_id,delta,kind,ref,memo,stars,activity,created_at) VALUES(?,?,'admin',?,?,?,?,?)",
                           (p["student_id"], -p["coins"], f"station_cancel:{s['id']}:{mid}", "현장 게임 결과 취소", -p["star_gain"], s["name"], t))
+            santa.reverse_for(c, p["student_id"], f"station:{mid}:", "산타 출동 보너스 취소(현장 게임 결과 취소)", t)
             c.execute("UPDATE station_participants SET rewarded=0 WHERE match_id=? AND student_id=?", (mid, p["student_id"]))
             if s["count_mission"]:
                 other = c.execute("SELECT 1 FROM station_participants pp JOIN station_matches mm ON mm.id=pp.match_id WHERE mm.station_id=? "

@@ -9,6 +9,7 @@
 .xt-toast.out { transform: translateY(calc(-120% - 20px)); opacity: 0; }
 .xt-toast.xt-k-order, .xt-toast.xt-k-pre, .xt-toast.xt-k-queue { border-left-color: #e0a100; }
 .xt-toast.xt-k-announce { border-left-color: #c0392b; }
+.xt-toast.xt-k-santa_note { border-left-color: #8b1020; }
 .xt-row { display: flex; align-items: center; gap: 8px; padding: 10px 4px 10px 12px; min-height: 48px; }
 .xt-ico { font-size: 1.4rem; flex: 0 0 auto; }
 .xt-text { flex: 1 1 auto; min-width: 0; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; word-break: keep-all; }
@@ -38,3 +39,20 @@
 .xt-item-text small { display: block; margin-top: 2px; }
 .xt-me .xt-switch { display: flex; align-items: center; gap: 6px; min-height: 48px; font-weight: 700; }
 .xt-me .xt-switch input { width: 28px; height: 28px; }
+
+/* v4.5.0 🎅 산타 출동 — 시작 알림은 화면 전체(10초 뒤 자동으로 닫힘), 진행 중에는 화면 맨 위 얇은 띠 */
+.xt-toast.xt-santa-full { position: fixed; left: 0; right: 0; top: 0; bottom: 0; max-width: none; border-radius: 0; border-left: 0;
+  display: flex; flex-direction: column; justify-content: center; background: #8b1020; color: #fff; z-index: 3000; }
+.xt-toast.xt-santa-full .xt-row { flex-direction: column; text-align: center; gap: 16px; padding: 24px 16px; }
+.xt-toast.xt-santa-full .xt-ico { font-size: 4.5rem; animation: xt-santa-bob 1.2s ease-in-out infinite; }
+.xt-toast.xt-santa-full .xt-text { font-size: 1.6rem; font-weight: 800; line-height: 1.35; overflow-wrap: anywhere; }
+.xt-toast.xt-santa-full .xt-x { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; color: #fff; min-width: 48px; min-height: 48px; }
+.xt-toast.xt-santa-full .xt-bar { position: absolute; left: 0; right: 0; bottom: 0; }
+@keyframes xt-santa-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+.xt-santa-strip { position: fixed; left: 0; right: 0; top: 0; z-index: 1900; padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px;
+  background: #1d6b3a; color: #fff; font-weight: 800; font-size: 1rem; text-align: center; box-sizing: border-box; overflow-wrap: anywhere; pointer-events: none; }
+.xt-santa-strip.warn { background: #c0392b; }
+body.xt-has-santa { padding-top: 40px; }
+html.xr-on .xt-santa-strip { top: 28px; }
+html.xr-on body.xt-has-santa { padding-top: 68px; }
+@media (prefers-reduced-motion: reduce) { .xt-toast.xt-santa-full .xt-ico { animation: none; } }

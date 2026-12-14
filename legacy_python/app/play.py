@@ -297,6 +297,7 @@ def submit_result(sid, submit_key, result, owner_ok):
         coin_note = ""
         completed_now = stars >= max(0, game["min_stars_complete"])
         bonus = 0
+        santa_bonus = 0
         rank_before = None
         if not s["preview"] and s["student_id"] is not None:
             from . import rank_groups   # v3.4: 게임 전 학년대 순위(결과 화면 '순위가 N계단 올랐어요!')
@@ -336,6 +337,10 @@ def submit_result(sid, submit_key, result, owner_ok):
                           (s["student_id"], coins, "game", f"{game['id']}:{sid}", now))
             c.execute("UPDATE students SET coins_earned=coins_earned+?, stars=stars+? WHERE id=?",
                       (coins, star_gain, s["student_id"]))
+            # v4.5.0 산타 출동: 기본 코인에만 올림(기본 × (배수 − 1)), 플레이 시작 또는 제출 시각(서버)이 출동 시간 안이면
+            if coins:
+                from . import santa
+                santa_bonus = santa.apply(c, "game", s["student_id"], coins, f"game:{sid}", (s["started_at"], now), game["name"])
             # 전체 미션 완료 보너스: 관리자가 설정했을 때만 1회
             bonus_amt = int(db.get_setting("all_complete_bonus", 0) or 0)
             if completed_now and not was_complete and bonus_amt > 0:
@@ -355,10 +360,14 @@ def submit_result(sid, submit_key, result, owner_ok):
         resp = {
             "ok": True,
             "preview": bool(s["preview"]),
-            "result": {"score": score, "score_text": f"{score}{unit}", "stars": stars, "coins": coins + bonus,
+            "result": {"score": score, "score_text": f"{score}{unit}", "stars": stars, "coins": coins + bonus + santa_bonus,
                        "coin_note": coin_note if not bonus else f"전체 미션 완료 보너스 {bonus}코인 포함!",
                        "completed": completed_now},
         }
+        if santa_bonus:   # "기본 30 + 산타 보너스 30 = 60코인"
+            note = f"기본 {coins} + 산타 보너스 {santa_bonus} = {coins + santa_bonus}코인"
+            resp["result"]["coin_note"] = note + (f" · 전체 미션 완료 보너스 {bonus}코인 포함!" if bonus else "")
+            resp["result"]["santa"] = {"base": coins, "bonus": santa_bonus}
         # 화면 표시용 요약도 같은 트랜잭션 안에서 계산해 저장한다(재전송 시 같은 응답, 중복 지급 없음).
         if s["student_id"] is not None and not s["preview"]:
             st = c.execute("SELECT * FROM students WHERE id=?", (s["student_id"],)).fetchone()
@@ -376,7 +385,7 @@ def submit_result(sid, submit_key, result, owner_ok):
         c.execute(
             "UPDATE play_sessions SET status='completed', ended_at=?, active_sec=?, result_json=?, score=?, stars=?, coins=?,"
             " paused_at=NULL, response_json=? WHERE id=?",
-            (now, active, json.dumps(clean), score, stars, coins + bonus, json.dumps(resp, ensure_ascii=False), sid),
+            (now, active, json.dumps(clean), score, stars, coins + bonus + santa_bonus, json.dumps(resp, ensure_ascii=False), sid),
         )
     return resp, 200
 
