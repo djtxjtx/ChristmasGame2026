@@ -1,5 +1,5 @@
-/// v3.7 숨은 보물 태그 (Python app/treasure.py 중 스키마·랭킹 점수·발견 처리·관리 목록).
-/// 관리 라우트(/api/admin/treasures …)와 /treasure/<code> 화면은 아직 옮기지 않았다(PORTING.md 참고).
+/// v3.7 숨은 보물 태그 (Python app/treasure.py 전체).
+/// 1회 지급·선착순·코인 0·비활성·행사 종료·랭킹 포함 설정. 미션 수·완료율에는 들어가지 않는다.
 library;
 
 import 'package:cg_core/cg_core.dart';
@@ -8,9 +8,14 @@ import 'package:shelf/shelf.dart' as shelf;
 import 'clock.dart';
 import 'db.dart' as db;
 import 'event_state.dart' as event_state;
+import 'helpers.dart';
+import 'security.dart' as security;
 import 'web.dart';
 
 const kind = 'TREASURE';
+const Map<String, int> limits = {'name': 30, 'emoji': 8, 'found_msg': 40, 'hint': 60};
+const int maxBonus = 500;
+const int maxFirstCome = 10000;
 const settingRank = 'treasure_in_ranking';
 const msgAlready = '이미 찾은 보물이에요';
 const msgExhausted = '아쉽게도 보물이 모두 발견됐어요';
@@ -172,4 +177,191 @@ shelf.Response handleScan(db.Row tag, db.Row? st, bool admin, String nxt,
       return messagePage(msgEnded, '선물 상점에서 모은 코인으로 선물을 교환하세요.', link: '/shop', linkText: '선물 상점 가기');
   }
   return messagePage(msgInactive, '다른 미션 태그를 찾아보세요!');
+}
+
+// ---------------------------------------------------------------- 입력 정리
+
+String _clean(Object? v, String key) {
+  if (v == null) return '';
+  final s = dropControl(pyStr(v).replaceAll('\r', '').replaceAll('\n', ' ')).trim();
+  return pyLeft(s, limits[key]!);
+}
+
+int _int(Object? v, int lo, int hi, [int dflt = 0]) {
+  final x = tryInt(v);
+  if (x == null) return dflt;
+  return x < lo ? lo : (x > hi ? hi : x);
+}
+
+/// 받침 있으면 pair[0](을/은), 없으면 pair[1](를/는). 한글이 아니면 pair[0].
+String _josa(Object? word, String pair) {
+  final w = pyStr(word ?? '').trim();
+  final runes = w.runes.toList();
+  final ch = runes.isEmpty ? 0x20 : runes.last;
+  if (ch >= 0xAC00 && ch <= 0xD7A3) return (ch - 0xAC00) % 28 != 0 ? pair[0] : pair[1];
+  return pair[0];
+}
+
+/// 축하 문구. 코인 0 이면 '+0코인'을 붙이지 않는다.
+String headline(Object? name, Object? coins) {
+  final s = "🎉 숨은 보물 '${pyStr(name)}'${_josa(name, '을를')} 찾았어요!";
+  return s + ((coins is num && coins > 0) ? ' +$coins코인' : '');
+}
+
+/// 지도용: 찾은 보물 수 / 운영 중(활성) 보물 수 + 힌트(표시 켠 보물만).
+Map<String, Object?> studentSummary(Object? studentId) {
+  final rows = db.q(
+      'SELECT t.code, t.name, r.emoji, r.hint, r.show_hint, f.found_at FROM tags t '
+      'LEFT JOIN treasures r ON r.tag_code=t.code '
+      'LEFT JOIN treasure_finds f ON f.tag_code=t.code AND f.student_id=? '
+      'WHERE t.kind=? AND t.active=1 ORDER BY t.code',
+      [studentId, kind]);
+  final hints = <Map<String, Object?>>[];
+  for (final r in rows) {
+    if (r.t('show_hint') && pyStr(pyOr(r['hint'], '')).trim().isNotEmpty) {
+      final found = r['found_at'] != null;
+      hints.add({'emoji': pyOr(r['emoji'], '🎁'), 'hint': r['hint'], 'found': found, 'name': found ? r['name'] : ''});
+    }
+  }
+  return {'total': rows.length, 'found': rows.where((r) => r['found_at'] != null).length, 'hints': hints};
+}
+
+Map<String, Object?> _fields(Map<String, Object?> b) {
+  final out = <String, Object?>{};
+  if (b.containsKey('emoji')) out['emoji'] = pyOr(_clean(b['emoji'], 'emoji'), '🎁');
+  if (b.containsKey('found_msg')) out['found_msg'] = _clean(b['found_msg'], 'found_msg');
+  if (b.containsKey('bonus_coins')) out['bonus_coins'] = _int(b['bonus_coins'], 0, maxBonus);
+  if (b.containsKey('first_come')) out['first_come'] = _int(b['first_come'], 0, maxFirstCome);
+  if (b.containsKey('hint')) out['hint'] = _clean(b['hint'], 'hint');
+  for (final k in const ['show_hint', 'print_qr']) {
+    if (b.containsKey(k)) out[k] = truthy(b[k]) ? 1 : 0;
+  }
+  return out;
+}
+
+String? _tooLong(Map<String, Object?> b) {
+  for (final k in const ['found_msg', 'hint', 'name', 'emoji']) {
+    if (b.containsKey(k) && b[k] != null && pyLen(pyStr(b[k]).trim()) > limits[k]!) {
+      return {
+        'found_msg': '발견 문구는 ${limits['found_msg']}자 이하로 입력해 주세요.',
+        'hint': '힌트는 ${limits['hint']}자 이하로 입력해 주세요.',
+        'name': '보물 이름은 ${limits['name']}자 이하로 입력해 주세요.',
+        'emoji': '이모지는 짧게 입력해 주세요.',
+      }[k];
+    }
+  }
+  return null;
+}
+
+final _codeRe = RegExp(r'^[A-Z0-9_\-]{1,24}$');
+
+/// Python repr 비슷하게 (admin_log 기록용).
+String _logRepr(Map<String, Object?> m) => '{${[for (final e in m.entries) "'${e.key}': ${pyRepr(e.value)}"].join(', ')}}';
+
+/// 보물 태그 만들기/수정. (ok, 메시지)
+(bool, String) save(Object? code0, Map<String, Object?> b, {bool create = false}) {
+  final msg = _tooLong(b);
+  if (msg != null) return (false, msg);
+  final code = pyStr(pyOr(code0, '')).trim().toUpperCase();
+  if (!_codeRe.hasMatch(code)) return (false, '태그 관리 코드는 영문 대문자·숫자·_·- 1~24자입니다 (예: GIFT01).');
+  final t0 = now();
+  return db.tx((c) {
+    final t = c.select1('SELECT * FROM tags WHERE code=?', [code]);
+    if (create) {
+      final name = pyOr(_clean(b['name'], 'name'), code);
+      if (t != null && t['kind'] != 'NEW') return (false, '이미 있는 태그 코드입니다.');
+      if (t != null) {
+        // 관리자 휴대폰으로 만든 미지정(NEW) 카드 → 보물로 지정 (카드 재기록 불필요)
+        c.exec('UPDATE tags SET kind=?, name=?, game_id=NULL WHERE code=?', [kind, name, code]);
+      } else {
+        c.exec('INSERT INTO tags(code,name,kind,location,active,token,created_at) VALUES(?,?,?,?,1,?,?)',
+            [code, name, kind, _clean(b['location'], 'name'), security.tokenUrlsafe(6), t0]);
+      }
+    } else if (t == null || t['kind'] != kind) {
+      return (false, '보물 태그를 찾을 수 없습니다.');
+    }
+    final f = _fields(b);
+    if (c.select1('SELECT 1 FROM treasures WHERE tag_code=?', [code]) == null) {
+      c.exec('INSERT INTO treasures(tag_code,created_at,updated_at) VALUES(?,?,?)', [code, t0, t0]);
+    }
+    if (f.isNotEmpty) {
+      c.exec('UPDATE treasures SET ${f.keys.map((k) => '$k=?').join(',')}, updated_at=? WHERE tag_code=?', [...f.values, t0, code]);
+    }
+    final tsets = <String, Object?>{};
+    if (!create && b.containsKey('name')) tsets['name'] = pyOr(_clean(b['name'], 'name'), code);
+    if (!create && b.containsKey('location')) tsets['location'] = _clean(b['location'], 'name');
+    if (b.containsKey('active')) tsets['active'] = truthy(b['active']) ? 1 : 0;
+    if (tsets.isNotEmpty) {
+      c.exec('UPDATE tags SET ${tsets.keys.map((k) => '$k=?').join(',')} WHERE code=?', [...tsets.values, code]);
+    }
+    db.logAdmin(create ? 'treasure_create' : 'treasure_update', '$code: ${_logRepr({...f, ...tsets})}', c);
+    return (true, create ? '보물 태그를 만들었습니다.' : '저장했습니다.');
+  });
+}
+
+void setInRanking(bool on) {
+  db.tx((c) {
+    db.setSetting(settingRank, on, c);
+    db.logAdmin('treasure_in_ranking', on ? 'on' : 'off', c);
+  });
+}
+
+// ---------------------------------------------------------------- 라우트
+
+final _alnumRe = RegExp(r'^[\p{L}\p{N}]+$', unicode: true);
+
+void register(App app) {
+  app.get('/treasure/<code>', (req) {
+    final st = currentStudent(req);
+    final code = req.params['code']!.toUpperCase();
+    if (st == null) {
+      final plain = code.replaceAll('_', '').replaceAll('-', '');
+      return redirect(_alnumRe.hasMatch(plain) ? '/login?next=/t/$code' : '/login');
+    }
+    final tag = db.q1('SELECT * FROM tags WHERE code=? AND kind=?', [code, kind]);
+    final f = tag != null ? db.q1('SELECT * FROM treasure_finds WHERE student_id=? AND tag_code=?', [st['id'], code]) : null;
+    if (tag == null || f == null) return messagePage('아직 찾지 못한 보물이에요', '숨은 보물 태그를 찾아 스마트폰을 대 보세요!');
+    final cfg = configOf(code);
+    final fresh = req.arg('new') == '1';
+    final summ = studentSummary(st['id']);
+    final foundMsg = pyStr(pyOr(cfg['found_msg'], ''));
+    return page('treasure.html', vars: {
+      'emoji': pyOr(cfg['emoji'], '🎁'),
+      'title': fresh ? headline(tag['name'], f['coins']) : msgAlready,
+      'sub': fresh ? foundMsg : "숨은 보물 '${tag['name']}'${_josa(tag['name'], '은는')} 이미 찾았어요. 다른 보물도 찾아보세요!",
+      'note': (!fresh && foundMsg.isNotEmpty) ? foundMsg : '',
+      'progress': truthy(summ['total']) ? '찾은 보물 ${summ['found']}/${summ['total']}' : '',
+      'state': fresh ? 'new' : 'already',
+    });
+  });
+
+  app.get('/api/treasures/summary', studentRequired((req, st) => jsonResponse({...studentSummary(st['id']), 'ok': true})));
+
+  app.get('/api/admin/treasures', adminRequired((req) => jsonResponse({
+        'ok': true, 'treasures': adminRows(), 'in_ranking': inRanking(),
+        'limits': {'found_msg': limits['found_msg'], 'hint': limits['hint'], 'name': limits['name'], 'max_bonus': maxBonus},
+        'token_in_url': truthy(db.getSetting('tag_token_in_url', false)),
+        'qr_enabled': truthy(db.getSetting('qr_enabled', true)),
+        'new_cards': [for (final r in db.q("SELECT code FROM tags WHERE kind='NEW' ORDER BY code")) r['code']],
+      })));
+
+  app.post('/api/admin/treasures', adminRequired((req) {
+    final b = req.body();
+    final (good, msg) = save(b['code'], b, create: true);
+    return good ? jsonResponse({'ok': true, 'message': msg}) : err(msg);
+  }));
+
+  app.post('/api/admin/treasures/settings', adminRequired((req) {
+    final b = req.body();
+    if (b.containsKey('in_ranking')) setInRanking(truthy(b['in_ranking']));
+    return jsonResponse({
+      'ok': true, 'in_ranking': inRanking(),
+      'message': '저장했습니다. 랭킹 점수가 바로 다시 계산됩니다(이미 받은 보물 코인 포함). 확정된 최종 순위는 [최종 순위 다시 계산] 때만 바뀝니다.',
+    });
+  }));
+
+  app.post('/api/admin/treasures/<code>', adminRequired((req) {
+    final (good, msg) = save(req.params['code'], req.body());
+    return good ? jsonResponse({'ok': true, 'message': msg}) : err(msg);
+  }));
 }

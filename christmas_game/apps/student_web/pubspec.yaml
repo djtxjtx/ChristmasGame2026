@@ -31,6 +31,8 @@ dependencies:
     path: ../../packages/games/snow_maze
   cg_game_spot_diff:
     path: ../../packages/games/spot_diff
+  cg_game_typing_magic:
+    path: ../../packages/games/typing_magic
   # END GENERATED GAME PACKAGES
   flutter:
     sdk: flutter

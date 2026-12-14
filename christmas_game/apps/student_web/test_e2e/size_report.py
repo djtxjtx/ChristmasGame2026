@@ -67,7 +67,7 @@ def main():
             results.append(report(build, rels_from_urls(d["urls"]), "실측 첫 접속: " + os.path.basename(f)))
     else:
         base = ["index.html", "flutter_bootstrap.js", "main.dart.js", "assets/FontManifest.json",
-                "assets/assets/fonts/CGKorean-Regular.otf", "assets/assets/fonts/CGKorean-Bold.otf",
+                "assets/assets/fonts/CGKorean-Regular.otf", "assets/assets/fonts/CGKorean-Bold.otf", "assets/assets/fonts/CGLatin-Regular.otf",
                 "assets/assets/emoji/emoji_index.json", "assets/assets/emoji/emoji_atlas.webp"]
         results.append(report(build, base + ["canvaskit/chromium/canvaskit.js", "canvaskit/chromium/canvaskit.wasm"], "Chromium 계열(CanvasKit chromium)"))
         results.append(report(build, base + ["canvaskit/canvaskit.js", "canvaskit/canvaskit.wasm"], "Safari·Firefox(CanvasKit 일반)"))

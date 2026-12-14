@@ -20,6 +20,8 @@ import 'games_registry.dart' as games_registry;
 import 'levels.dart' as levels;
 import 'promo.dart' as promo;
 import 'security.dart' as security;
+import 'test_hooks_v35.dart';
+import 'test_hooks_v36.dart';
 import 'web.dart';
 
 typedef RpcFn = Object? Function(List<Object?> args, Map<String, Object?> kw);
@@ -59,6 +61,10 @@ final Map<String, RpcFn> rpcFunctions = {
     security.resetKeyCache();
     return null;
   },
+  // v3.6~v3.8 (event_state, final_results, treasure, tag_setup, shop, bootstrap)
+  ...v36to38RpcFunctions,
+  // v3.4~v3.6 (roster, help_i18n, crowd, play, shop, pickup, supervisor, netinfo, app.url_map)
+  ...v34to36RpcFunctions,
 };
 
 /// 읽을 수 있는 상수 목록.
@@ -68,6 +74,7 @@ final Map<String, Object? Function()> rpcConstants = {
   'config.GAMES_DIR': () => Config.instance.gamesDir,
   'config.EXTRA_GAMES_DIRNAME': () => extraGamesDirname,
   'config.STATIC_DIR': () => Config.instance.staticDir,
+  ...v34to36RpcConstants,
 };
 
 /// JSON 으로 보낼 수 있게 바꾼다 (튜플 표시, DB 행 → dict, Set → list).
@@ -92,6 +99,7 @@ Object? decodeRpc(Object? v) {
 }
 
 void register(App app) {
+  currentApp = app; // app.url_map 대역(test_hooks_v35.dart)
   Handler guard(Handler h) => (req) {
         // 훅이 꺼져 있으면 존재하지 않는 경로처럼 404.
         if (!Config.instance.testHooks) return httpError(404);
@@ -110,7 +118,7 @@ void register(App app) {
     return jsonResponse({'ok': true, 'modules': mods.keys.toList()});
   }));
 
-  app.post('/__test/rpc', guard((req) {
+  app.post('/__test/rpc', guard((req) async {
     final b = req.body();
     try {
       if (b['get'] is String) {
@@ -122,7 +130,9 @@ void register(App app) {
       if (fn == null) return jsonResponse({'ok': false, 'error': 'unknown function ${b['fn']}'}, status: 404);
       final args = (decodeRpc(b['args'] ?? const []) as List).cast<Object?>();
       final kw = (decodeRpc(b['kwargs'] ?? const {}) as Map).cast<String, Object?>();
-      return jsonResponse({'ok': true, 'result': encodeRpc(fn(args, kw))});
+      var result = fn(args, kw);
+      if (result is Future) result = await result; // 비동기 함수(서버 감시 등)
+      return jsonResponse({'ok': true, 'result': encodeRpc(result)});
     } on PyValueError catch (e) {
       return jsonResponse({'ok': false, 'exc': 'ValueError', 'error': e.message}, status: 500);
     } catch (e, st) {

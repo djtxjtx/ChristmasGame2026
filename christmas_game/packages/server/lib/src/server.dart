@@ -15,13 +15,17 @@ import 'config.dart';
 import 'crowd.dart' as crowd;
 import 'db.dart' as db;
 import 'event_state.dart' as event_state;
+import 'final_results.dart' as final_results;
 import 'games_registry.dart' as games_registry;
 import 'help_i18n.dart' as help_i18n;
 import 'helpers.dart';
 import 'levels.dart' as levels;
+import 'notice_feed.dart' as notice_feed;
+import 'pickup.dart' as pickup;
 import 'play.dart' as play;
 import 'promo.dart' as promo;
 import 'rank_groups.dart' as rank_groups;
+import 'roster.dart' as roster;
 import 'security.dart' as security;
 import 'shop.dart' as shop;
 import 'supervisor.dart' as supervisor;
@@ -34,7 +38,14 @@ import 'web.dart';
 /// 새 모듈을 이식하면 여기에 한 줄 추가한다.
 final List<void Function(App)> registerModules = [
   admin_api.register,
-  // TODO(이식 예정): roster, help_i18n, rank_groups, pickup, final_results, notice_feed, treasure, tag_setup 라우트
+  roster.registerRoster, // v3.5 명단 일괄 등록·로그인 카드·바로 로그인 QR(/l/<token>)
+  help_i18n.register, // v3.4 도움말 번역 ru·zh + 내 정보(/me)
+  rank_groups.register, // v3.4 학년대별 랭킹
+  pickup.register, // v3.6 선물 교환 일괄 승인·수령 확인
+  final_results.register, // v3.6 최종 순위·시상·Excel·인증서·결과 백업
+  notice_feed.register, // v3.7 전체 공지·도와주세요 + 주기 조회 응답에 xnotice 덧붙이기
+  treasure.register, // v3.7 숨은 보물
+  tag_setup.register, // v3.8 휴대폰 한 대로 태그 등록
   test_hooks.register, // CG_TEST_HOOKS=1 일 때만 동작(아니면 404). 운영에서는 켜지 않는다.
 ];
 

@@ -107,8 +107,14 @@ async function run({ width, height, query, label, testPause, offline }) {
   const start = page.getByRole('button', { name: '▶ 시작하기' });
   await start.waitFor({ timeout: 15000 });
   // 하네스 아래쪽 로그 패널 때문에 320×568 에서는 시작 버튼이 접힌 아래에 있다 → 스크롤 후 잰다.
-  await start.scrollIntoViewIfNeeded();
-  await sleep(300);
+  await sleep(800);
+  const box0 = await start.boundingBox();
+  if (box0 && (box0.height < 48 || box0.y + box0.height > height - 80)) {
+    console.log(`   (참고) 시작 버튼이 첫 화면 아래로 걸침: 보이는 높이 ${box0.height.toFixed(0)}px → 소개 화면을 위로 밀어서 확인`);
+    await page.mouse.move(width / 2, height / 2);
+    await page.mouse.wheel(0, 600);
+    await sleep(500);
+  }
   const box = await start.boundingBox();
   check(box && box.height >= 48 && box.x >= 0 && box.x + box.width <= width + 0.5, `시작 버튼 48px 이상·화면 안 (h=${box && box.height.toFixed(0)})`);
   // 가로 넘침 확인

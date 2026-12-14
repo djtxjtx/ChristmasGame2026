@@ -15,8 +15,9 @@ import 'package:cg_game_memory_cards/memory_cards.dart' deferred as game_memory_
 import 'package:cg_game_santa_run/santa_run.dart' deferred as game_santa_run;
 import 'package:cg_game_snow_maze/snow_maze.dart' deferred as game_snow_maze;
 import 'package:cg_game_spot_diff/spot_diff.dart' deferred as game_spot_diff;
+import 'package:cg_game_typing_magic/typing_magic.dart' deferred as game_typing_magic;
 
-/// 이 앱에 들어 있는 게임 (모듈 → 지연 로더). 게임 10개.
+/// 이 앱에 들어 있는 게임 (모듈 → 지연 로더). 게임 11개.
 final GameRegistry gameRegistry = GameRegistry([
   GameRegistryEntry(
     module: '_template',
@@ -156,6 +157,20 @@ final GameRegistry gameRegistry = GameRegistry([
       'found': ResultField(type: 'int', min: 0, max: 8),
       'wrong': ResultField(type: 'int', min: 0, max: 1000),
       'hints': ResultField(type: 'int', min: 0, max: 5),
+    },
+  ),
+  GameRegistryEntry(
+    module: 'typing_magic',
+    packageName: 'cg_game_typing_magic',
+    load: () async {
+      await game_typing_magic.loadLibrary();
+      return game_typing_magic.createGame;
+    },
+    resultSchema: {
+      'score': ResultField(type: 'int', min: 0, max: 1000),
+      'correct': ResultField(type: 'int', min: 0, max: 15),
+      'answered': ResultField(type: 'int', min: 0, max: 15),
+      'accuracy': ResultField(type: 'int', min: 0, max: 100),
     },
   ),
 ]);

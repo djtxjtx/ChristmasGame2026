@@ -452,6 +452,12 @@ class App {
     _sorted = false;
   }
 
+  /// 등록된 규칙 목록 (Flask app.url_map.iter_rules() 대역 — 테스트 훅용): {rule, methods, arguments}
+  List<Map<String, Object?>> ruleList() => [
+        for (final r in _rules)
+          {'rule': r.pattern, 'methods': ([...r.methods, 'OPTIONS']..sort()), 'arguments': r.names}
+      ];
+
   void get(String pattern, Handler h) => route(pattern, h);
   void post(String pattern, Handler h) => route(pattern, h, methods: const ['POST']);
 

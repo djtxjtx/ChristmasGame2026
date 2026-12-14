@@ -38,7 +38,7 @@ class _Backend implements GameBackend {
   Future<Map<String, dynamic>> start(Map<String, dynamic> body) async {
     settings = applyMode(m, effectiveSettings(m, null, level), mode);
     startedAt = time.t;
-    return {'ok': true, 'session_id': 'S-$level', 'submit_key': 'K', 'settings': settings, 'difficulty': level, 'mode': mode};
+    return {'ok': true, 'session_id': 'S-$level-$mode', 'submit_key': 'K', 'settings': settings, 'difficulty': level, 'mode': mode};
   }
 
   @override

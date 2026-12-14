@@ -59,12 +59,12 @@ macOS `~/Library/Application Support/ChristmasGame2026`, Linux `~/.christmasgame
 | rank_groups.py | rank_groups.dart | **일부**: get_groups, group_for_grade, position, rank_up. 남음: register(학년대 랭킹 API·관리) |
 | help_i18n.py | help_i18n.dart | **일부**: norm_lang, student_lang. 남음: register(/me, 도움말 번역 API) |
 | pickup.py | pickup.dart | **일부**: ensure_schema, assign_code. 남음: register(일괄 승인·수령 확인 화면/API) |
-| event_state.py | event_state.dart | 함수 전체. 행사 종료/재개 라우트는 admin_api.dart 의 `/api/admin/event` |
-| final_results.py | final_results.dart | **일부**: ensure_schema, compute, latest, maybe_finalize, recalc, meta. 남음: register(시상·Excel·인증서·결과 백업) |
-| announce.py, helpreq.py | 같은 이름 | **스키마만**. 남음: 함수·register |
-| notice_feed.py | 없음 | **미이식** (after_request 로 xnotice 를 덧붙이는 훅 — 옮길 때 `app.afterRequest` 사용) |
-| treasure.py | treasure.dart | **일부**: 스키마, score_sql, score_of, config_of, claim, admin_rows, dashboard_rows, print_parts, handle_scan. 남음: register |
-| tag_setup.py | tag_setup.dart | **일부**: 스키마, status_of, ordered_tags, progress, mark_verified, helper_row, helper_scan, csv_safe. 남음: register(/setup 등록 도우미, 순서표, 업체 CSV) |
+| event_state.py | event_state.dart | 전체. 행사 종료/재개 라우트는 admin_api.dart 의 `/api/admin/event` (test_v36_event.py Dart 모드 통과) |
+| final_results.py | final_results.dart, xlsx.dart | 전체 (시상 순차 공개 `/api/board/awards`·`/api/admin/awards/*`, 시상 명단·인증서 인쇄, Excel 6개 시트 = xlsx.dart 의 OOXML 직접 쓰기, 결과 백업 zip = `VACUUM INTO` 복사본). test_v36_final.py 통과 |
+| announce.py, helpreq.py | 같은 이름 | 전체 (등록은 notice_feed.register 가 함께 한다 — Python 과 같음) |
+| notice_feed.py | notice_feed.dart | 전체. `app.afterRequest` 훅(=shelf 응답 후처리)으로 같은 규칙(200·JSON·/api/·preview 제외)에 xnotice 를 덧붙임. 키는 jsonify 처럼 정렬 |
+| treasure.py | treasure.dart | 전체 (`/treasure/<code>`, `/api/treasures/summary`, `/api/admin/treasures*`) |
+| tag_setup.py | tag_setup.dart | 전체 (`/setup/<token>` 도우미 쿠키, `/api/setup/*`, `/api/admin/tag_setup/*`, `/admin/print/tag_order`, `/api/admin/tags/order.csv`, rewrite_warning) |
 | supervisor.py | supervisor.dart | **일부**: note_tag_host, AutoBackup. 남음: IP 변경 경고·서버 재시작 감시(데스크톱 앱 쪽) |
 | qrcode (라이브러리) | qr_image.dart | qr 4.0.1 + image 로 PNG(ECC M, box/border 는 Python 과 같은 의미) |
 
@@ -94,6 +94,10 @@ Dart 모드 동작(`legacy_python/tests/conftest.py` 끝 + `tests/dart_shim/`):
   games_registry·levels·data_migrations·promo 는 `POST /__test/rpc` 로 Dart 함수를 부른다(`_rpc_module.py`, 튜플은 `{"__tuple__": [...]}`).
   새 테스트가 다른 모듈 함수를 쓰면: ① `test_hooks.dart` 의 `rpcFunctions`/`rpcConstants` 에 Python 이름으로 추가
   ② `dart_shim/app/<모듈>.py` 를 같은 3줄 모양으로 추가.
+- 테스트가 `monkeypatch.setattr(event_state, "_clock", clock)` 처럼 모듈 시계를 바꿔 끼우면, 대역 모듈에 그 이름(`_clock`, `_now`)을
+  빈 값으로 두기만 한다(event_state·announce·helpreq·tag_setup). Dart 서버의 시계는 하나이고 `clock.advance()` 가 이미 `/__test/clock` 으로
+  그 시계를 앞당기기 때문이다. Python 연결 객체를 받는 함수(`shop.available_coins(conn, sid)`)는 대역에서 conn 을 빼고 부른다.
+  v3.6~v3.8 RPC 함수 목록은 `test_hooks_v36.dart`.
 
 테스트 훅 (`CG_TEST_HOOKS=1` 일 때만, 아니면 404 — **운영에서는 절대 켜지 않는다**):
 `POST /__test/clock {"advance": 초}`, `POST /__test/reload_modules`, `POST /__test/rpc {"fn": "모듈.함수", "args": [], "kwargs": {}}`

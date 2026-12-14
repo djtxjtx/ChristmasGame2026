@@ -19,4 +19,5 @@ workspace:
   - packages/games/santa_run
   - packages/games/snow_maze
   - packages/games/spot_diff
+  - packages/games/typing_magic
   # END GENERATED GAME PACKAGES

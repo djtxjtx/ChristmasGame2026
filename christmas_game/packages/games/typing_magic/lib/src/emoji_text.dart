@@ -57,7 +57,15 @@ class EmojiImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final parts = splitEmoji(emoji);
     final key = parts.isNotEmpty ? parts.first.$2 : null;
-    if (key == null) return SizedBox(width: size, height: size, child: Center(child: Text(emoji, style: TextStyle(fontSize: size * 0.8))));
+    if (key == null) {
+      return SizedBox(
+        width: size,
+        height: size,
+        child: Center(
+          child: Text(emoji, style: TextStyle(fontSize: size * 0.8)),
+        ),
+      );
+    }
     return Image.asset(emojiAsset(key), width: size, height: size, filterQuality: FilterQuality.medium, gaplessPlayback: true);
   }
 }
@@ -74,16 +82,18 @@ class EmojiText extends StatelessWidget {
     final st = DefaultTextStyle.of(context).style.merge(style);
     final fs = st.fontSize ?? 14;
     return Text.rich(
-      TextSpan(children: [
-        for (final (t, key) in splitEmoji(text))
-          if (key == null)
-            TextSpan(text: t)
-          else
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: Image.asset(emojiAsset(key), width: fs * 1.15, height: fs * 1.15, gaplessPlayback: true),
-            ),
-      ]),
+      TextSpan(
+        children: [
+          for (final (t, key) in splitEmoji(text))
+            if (key == null)
+              TextSpan(text: t)
+            else
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: Image.asset(emojiAsset(key), width: fs * 1.15, height: fs * 1.15, gaplessPlayback: true),
+              ),
+        ],
+      ),
       style: st,
       textAlign: textAlign,
       maxLines: maxLines,

@@ -382,7 +382,9 @@ class TypingSim {
     bPos = 0;
     bMist = 0;
     bDone = false;
-    blockList = [for (final ch in _shuffle([...t, ...extrasFor(w, 2)])) TmBlock(ch)];
+    blockList = [
+      for (final ch in _shuffle([...t, ...extrasFor(w, 2)])) TmBlock(ch),
+    ];
     if (!keepTime) shownAt = now();
   }
 
@@ -492,9 +494,9 @@ class TypingSim {
   void end() => ended = true;
 
   Map<String, int> result() => {
-        'score': score,
-        'correct': correct,
-        'answered': answered,
-        'accuracy': answered > 0 ? _jsRound(100 * accSum / answered) : 0,
-      };
+    'score': score,
+    'correct': correct,
+    'answered': answered,
+    'accuracy': answered > 0 ? _jsRound(100 * accSum / answered) : 0,
+  };
 }

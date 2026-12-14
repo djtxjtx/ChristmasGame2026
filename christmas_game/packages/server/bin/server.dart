@@ -16,7 +16,6 @@ import 'package:cg_server/src/netinfo.dart' as netinfo;
 import 'package:cg_server/src/play.dart' as play;
 import 'package:cg_server/src/server.dart' as server;
 import 'package:cg_server/src/supervisor.dart' as supervisor;
-import 'package:shelf/shelf_io.dart' as shelf_io;
 
 const _usage = '''사용법: server [--port 8080] [--host 0.0.0.0] [--data-dir 경로] [--program-dir 경로]
   --port         접속 포트 (기본: 설정의 port, 없으면 8080)
@@ -67,10 +66,10 @@ Future<void> main(List<String> argv) async {
   port ??= int.tryParse('${db.getSetting('port', defaultPort)}') ?? defaultPort;
 
   final app = server.createApp();
-  final srv = await shelf_io.serve(app.call, host, port, shared: false, poweredByHeader: null);
-  srv.autoCompress = false;
-  srv.defaultResponseHeaders.clear(); // Python(waitress) 응답과 같은 헤더만 (X-XSS-Protection 등 기본 헤더 제거)
-  srv.serverHeader = appName;
+  // 서버가 멈추면 3초 안에 같은 포트로 자동 재시작 (Python supervisor.ServerSupervisor).
+  // 응답 헤더는 Python(waitress) 과 같게: 기본 헤더(X-XSS-Protection 등) 제거, Server 헤더만.
+  final sup = supervisor.ServerSupervisor(app.call, port, host: host, configure: (h) => h.serverHeader = appName);
+  await sup.start();
 
   // 1분마다: 오래 멈춘 게임 세션 정리, 행사 종료 후 최종 순위 확정, 네트워크 주소 갱신, 10분 자동 백업.
   final autoBackup = supervisor.AutoBackup();
@@ -85,14 +84,14 @@ Future<void> main(List<String> argv) async {
     }
   });
 
-  stdout.writeln('[$appName] 서버 시작: ${netinfo.baseUrl()}  (관리자: http://localhost:${srv.port}/admin)');
+  stdout.writeln('[$appName] 서버 시작: ${netinfo.baseUrl()}  (관리자: http://localhost:${sup.port}/admin)');
   stdout.writeln('데이터 폴더: ${cfg.dataDirPath}');
   if (cfg.testHooks) stdout.writeln('주의: 테스트 훅(CG_TEST_HOOKS=1)이 켜져 있습니다. 행사 운영에는 쓰지 마세요.');
-  stdout.writeln('LISTENING ${srv.address.address}:${srv.port}');
+  stdout.writeln('LISTENING ${sup.srv!.http.address.address}:${sup.port}');
 
   Future<void> shutdown(ProcessSignal sig) async {
     timer.cancel();
-    await srv.close(force: true);
+    await sup.stop();
     exit(0);
   }
 

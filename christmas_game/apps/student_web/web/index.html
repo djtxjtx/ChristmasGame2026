@@ -12,6 +12,9 @@
   <title>크리스마스 미션</title>
   <style>
     html, body { margin: 0; padding: 0; height: 100%; background: #0f2a45; }
+    /* Flutter 엔진은 body 에 touch-action:none 을 넣어 휴대폰 핀치 확대를 막는다 → 두 손가락 확대·이동만 브라우저에 돌려준다.
+       (한 손가락 끌기·누르기는 그대로 앱이 받는다. 게임 조작 영역의 터치 제한은 게임 쪽에서만 한다) */
+    body { touch-action: pinch-zoom !important; }
     #cg-loading {
       position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
       background: linear-gradient(180deg, #0f2a45 0%, #17406a 100%); color: #fff; z-index: 10;

@@ -410,6 +410,7 @@ class TestClient:
         finally:
             conn.close()
         self._store_cookies(raw_headers)
+        raise_pending()   # Dart 가 부른 Python 콜백(monkeypatch)이 던진 예외
         resp = Response(r.status, raw_headers, content)
         if follow_redirects and resp.status_code in (301, 302, 303, 307, 308) and resp.location:
             loc = urlsplit(resp.location)
@@ -439,15 +440,85 @@ class TestClient:
         return False
 
 
+class _Rule:
+    def __init__(self, d):
+        self.rule = d["rule"]
+        self.methods = set(d.get("methods") or [])
+        self.arguments = set(d.get("arguments") or [])
+
+
+class _UrlMap:
+    def iter_rules(self):
+        return iter([_Rule(d) for d in rpc("app.url_rules")])
+
+
 class DartApp:
-    """Flask app 대역: test_client() 와 config 만 있다."""
+    """Flask app 대역: test_client(), config, url_map(iter_rules → Dart 라우트 목록)."""
 
     def __init__(self, server):
         self.server = server
         self.config = {}
+        self.url_map = _UrlMap()
 
     def test_client(self):
         return TestClient(self.server)
+
+
+# ---------------------------------------------------------------- Python 콜백 (monkeypatch 된 함수를 Dart 가 부름)
+# 테스트가 monkeypatch 로 바꿔 끼운 Python 함수를 Dart 구현이 그 자리에서 부르게 한다.
+# Dart → POST {"name", "args"} → 이 프로세스의 작은 HTTP 서버가 등록된 함수를 실행한다.
+# 함수가 던진 예외는 보관했다가, 그 요청을 보낸 TestClient.open 이 끝날 때 다시 던진다
+# (Flask TESTING 모드에서 뷰 예외가 test_client 호출자에게 그대로 올라오는 것과 같은 모양).
+
+_callbacks = {}
+_pending_exc = []
+_cb_server = {}
+
+
+def register_callback(name, fn):
+    """name 으로 Python 함수를 등록하고 Dart 가 부를 URL 을 돌려준다."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    _callbacks[name] = fn
+    if "srv" not in _cb_server:
+        class H(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_POST(self):
+                n = int(self.headers.get("Content-Length") or 0)
+                req = json.loads(self.rfile.read(n).decode("utf-8"))
+                f = _callbacks.get(req.get("name"))
+                try:
+                    if f is None:
+                        raise RuntimeError("no callback " + str(req.get("name")))
+                    out = {"ok": True, "result": _encode(f(*req.get("args", [])))}
+                except Exception as e:  # noqa: BLE001 — 테스트 쪽 예외를 그대로 전달
+                    _pending_exc.append(e)
+                    out = {"ok": False, "exc": type(e).__name__, "error": str(e)}
+                body = json.dumps(out, ensure_ascii=False).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+        srv.daemon_threads = True
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        _cb_server["srv"] = srv
+    return f"http://127.0.0.1:{_cb_server['srv'].server_address[1]}/cb"
+
+
+def unregister_callback(name):
+    _callbacks.pop(name, None)
+
+
+def raise_pending():
+    if _pending_exc:
+        e = _pending_exc[0]
+        _pending_exc.clear()
+        raise e
 
 
 class Clock:

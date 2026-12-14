@@ -215,35 +215,42 @@ class CodeBreakerGame extends MiniGame {
   Widget build(BuildContext context) => ListenableBuilder(listenable: ctx.frame, builder: (context, _) => _view());
 
   Widget _view() {
-    return LayoutBuilder(builder: (context, cons) {
-      final big = ctx.bigTouch;
-      // legacy fitCard(): 화면이 작으면 cb-compact / cb-tight
-      final compact = cons.maxHeight < 600;
-      final tight = cons.maxHeight < 500;
-      final c = sim.cur;
-      if (c != null && sim.qi != _shownQi) _shownQi = sim.qi;
-      return Container(
-        key: _rootKey,
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(center: Alignment(0, -1), radius: 1.4, colors: [Color(0xFF3B1D6E), Color(0xFF160B33)], stops: [0, 0.7]),
-        ),
-        child: Stack(children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(big ? 8 : 12, compact ? 6 : 10, big ? 8 : 12, 12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Expanded(child: _card(c, compact, tight)),
-              SizedBox(height: compact ? 6 : 8),
-              if (c != null)
-                Opacity(
-                  opacity: sim.locked && !sim.ended ? 0.6 : 1,
-                  child: KeyedSubtree(key: ValueKey('ans${sim.qi}'), child: _answer(c, big, compact, tight)),
-                ),
-            ]),
+    return LayoutBuilder(
+      builder: (context, cons) {
+        final big = ctx.bigTouch;
+        // legacy fitCard(): 화면이 작으면 cb-compact / cb-tight
+        final compact = cons.maxHeight < 600;
+        final tight = cons.maxHeight < 500;
+        final c = sim.cur;
+        if (c != null && sim.qi != _shownQi) _shownQi = sim.qi;
+        return Container(
+          key: _rootKey,
+          decoration: const BoxDecoration(
+            gradient: RadialGradient(center: Alignment(0, -1), radius: 1.4, colors: [Color(0xFF3B1D6E), Color(0xFF160B33)], stops: [0, 0.7]),
           ),
-          if (sim.feedback != null) _feedback(cons),
-        ]),
-      );
-    });
+          child: Stack(
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(big ? 8 : 12, compact ? 6 : 10, big ? 8 : 12, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: _card(c, compact, tight)),
+                    SizedBox(height: compact ? 6 : 8),
+                    if (c != null)
+                      Opacity(
+                        opacity: sim.locked && !sim.ended ? 0.6 : 1,
+                        child: KeyedSubtree(key: ValueKey('ans${sim.qi}'), child: _answer(c, big, compact, tight)),
+                      ),
+                  ],
+                ),
+              ),
+              if (sim.feedback != null) _feedback(cons),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   Widget _card(CbQuestion? c, bool compact, bool tight) {
@@ -251,32 +258,59 @@ class CodeBreakerGame extends MiniGame {
     final lineFs = tight ? 17.0 : (compact ? 20.0 : 24.0);
     final textFs = tight ? 14.0 : (compact ? 15.0 : 17.0);
     final body = c == null
-        ? EmojiText('암호 문제를 준비하고 있어요…', style: TextStyle(fontSize: textFs, color: white), textAlign: TextAlign.start)
-        : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if (!tight)
-              Text('암호 ${sim.qi + 1} / ${sim.questions.length}',
-                  style: const TextStyle(fontSize: 13, color: Color(0xFFFFD978), fontWeight: FontWeight.w700)),
-            if (!tight) const SizedBox(height: 4),
-            EmojiText('🔐 ${c.title}',
-                style: TextStyle(fontSize: tight ? 15 : 18, fontWeight: FontWeight.w800, color: white), textAlign: TextAlign.start),
-            SizedBox(height: compact ? 4 : 6),
-            EmojiText(c.q, style: TextStyle(fontSize: textFs, height: compact ? 1.35 : 1.45, color: white), textAlign: TextAlign.start),
-            if (c.lines.isNotEmpty) ...[
-              SizedBox(height: compact ? 8 : 12),
-              Container(
-                padding: EdgeInsets.symmetric(vertical: tight ? 6 : 10, horizontal: tight ? 4 : 6),
-                decoration: BoxDecoration(color: const Color(0x47000000), borderRadius: BorderRadius.circular(12)),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  for (var i = 0; i < c.lines.length; i++) ...[
-                    if (i > 0) SizedBox(height: tight ? 3 : 6),
-                    EmojiText(c.lines[i],
-                        style: TextStyle(
-                            fontSize: lineFs, height: compact ? 1.25 : 1.3, fontWeight: FontWeight.w700, letterSpacing: 1, color: white)),
-                  ],
-                ]),
+        ? EmojiText(
+            '암호 문제를 준비하고 있어요…',
+            style: TextStyle(fontSize: textFs, color: white),
+            textAlign: TextAlign.start,
+          )
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!tight)
+                Text(
+                  '암호 ${sim.qi + 1} / ${sim.questions.length}',
+                  style: const TextStyle(fontSize: 13, color: Color(0xFFFFD978), fontWeight: FontWeight.w700),
+                ),
+              if (!tight) const SizedBox(height: 4),
+              EmojiText(
+                '🔐 ${c.title}',
+                style: TextStyle(fontSize: tight ? 15 : 18, fontWeight: FontWeight.w800, color: white),
+                textAlign: TextAlign.start,
               ),
+              SizedBox(height: compact ? 4 : 6),
+              EmojiText(
+                c.q,
+                style: TextStyle(fontSize: textFs, height: compact ? 1.35 : 1.45, color: white),
+                textAlign: TextAlign.start,
+              ),
+              if (c.lines.isNotEmpty) ...[
+                SizedBox(height: compact ? 8 : 12),
+                Container(
+                  padding: EdgeInsets.symmetric(vertical: tight ? 6 : 10, horizontal: tight ? 4 : 6),
+                  decoration: BoxDecoration(color: const Color(0x47000000), borderRadius: BorderRadius.circular(12)),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var i = 0; i < c.lines.length; i++) ...[
+                        if (i > 0) SizedBox(height: tight ? 3 : 6),
+                        EmojiText(
+                          c.lines[i],
+                          style: TextStyle(
+                            fontSize: lineFs,
+                            height: compact ? 1.25 : 1.3,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1,
+                            color: white,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
             ],
-          ]);
+          );
     return Container(
       padding: EdgeInsets.symmetric(vertical: compact ? 6 : 10, horizontal: compact ? 10 : 12),
       decoration: BoxDecoration(
@@ -306,35 +340,39 @@ class CodeBreakerGame extends MiniGame {
     final fs = big ? (tight ? 17.0 : 19.0) : (compact ? 16.0 : 18.0);
     final ch = c.choices!;
     Widget btn(int i) => Expanded(
-          child: _PressButton(
-            key: _choiceKeys[i],
-            minHeight: h,
-            radius: 14,
-            gradient: const [Color(0xFF2F8F5B), Color(0xFF1D6B40)],
-            shadow: const Color(0xFF11432A),
-            shadowY: 4,
-            label: ch[i],
-            onTap: () {
-              if (ctx.isPaused) return;
-              sim.pressChoice(i);
-              ctx.frame.tick();
-            },
-            child: Padding(
-              padding: const EdgeInsets.all(6),
-              child: EmojiText(ch[i], style: TextStyle(fontSize: fs, fontWeight: FontWeight.w700, color: const Color(0xFFFFFFFF))),
-            ),
+      child: _PressButton(
+        key: _choiceKeys[i],
+        minHeight: h,
+        radius: 14,
+        gradient: const [Color(0xFF2F8F5B), Color(0xFF1D6B40)],
+        shadow: const Color(0xFF11432A),
+        shadowY: 4,
+        label: ch[i],
+        onTap: () {
+          if (ctx.isPaused) return;
+          sim.pressChoice(i);
+          ctx.frame.tick();
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: EmojiText(
+            ch[i],
+            style: TextStyle(fontSize: fs, fontWeight: FontWeight.w700, color: const Color(0xFFFFFFFF)),
           ),
-        );
+        ),
+      ),
+    );
     final rows = <Widget>[];
     for (var i = 0; i < ch.length; i += 2) {
       if (i > 0) rows.add(const SizedBox(height: 8));
-      rows.add(IntrinsicHeight(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          btn(i),
-          const SizedBox(width: 8),
-          if (i + 1 < ch.length) btn(i + 1) else const Spacer(),
-        ]),
-      ));
+      rows.add(
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [btn(i), const SizedBox(width: 8), if (i + 1 < ch.length) btn(i + 1) else const Spacer()],
+          ),
+        ),
+      );
     }
     return Column(mainAxisSize: MainAxisSize.min, children: rows);
   }
@@ -360,103 +398,133 @@ class CodeBreakerGame extends MiniGame {
             sim.padKey(k);
             ctx.frame.tick();
           },
-          child: Text(k,
-              style: TextStyle(fontSize: ok ? 20 : keyFs, fontWeight: FontWeight.w800, color: const Color(0xFFFFFFFF), height: 1.1)),
+          child: Text(
+            k,
+            style: TextStyle(fontSize: ok ? 20 : keyFs, fontWeight: FontWeight.w800, color: const Color(0xFFFFFFFF), height: 1.1),
+          ),
         ),
       );
     }
 
-    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Semantics(
-        liveRegion: true,
-        child: Container(
-          height: dispH,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: const Color(0xFF0B0620),
-            border: Border.all(color: const Color(0xFFFFD978), width: 2),
-            borderRadius: BorderRadius.circular(12),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          liveRegion: true,
+          child: Container(
+            height: dispH,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: const Color(0xFF0B0620),
+              border: Border.all(color: const Color(0xFFFFD978), width: 2),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              sim.padValue,
+              style: TextStyle(fontSize: dispH * 0.6, fontWeight: FontWeight.w800, letterSpacing: 6, color: const Color(0xFFFFE9A8)),
+            ),
           ),
-          child: Text(sim.padValue,
-              style: TextStyle(fontSize: dispH * 0.6, fontWeight: FontWeight.w800, letterSpacing: 6, color: const Color(0xFFFFE9A8))),
         ),
-      ),
-      const SizedBox(height: 8),
-      for (var r = 0; r < 3; r++) ...[
-        if (r > 0) SizedBox(height: gap),
-        Row(children: [
-          for (var i = 0; i < 4; i++) ...[
-            if (i > 0) SizedBox(width: gap),
-            key(_padKeys[r * 4 + i]),
-          ],
-        ]),
+        const SizedBox(height: 8),
+        for (var r = 0; r < 3; r++) ...[
+          if (r > 0) SizedBox(height: gap),
+          Row(
+            children: [
+              for (var i = 0; i < 4; i++) ...[if (i > 0) SizedBox(width: gap), key(_padKeys[r * 4 + i])],
+            ],
+          ),
+        ],
       ],
-    ]);
+    );
   }
 
   Widget _textRow(CbQuestion c, bool big) {
     final h = big ? 64.0 : 54.0;
     final placeholder = c.hint != null ? '정답 (${c.hint})' : '정답을 써요';
     const ts = TextStyle(fontSize: 22, color: Color(0xFF222222), height: 1.2);
-    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: [
-        Expanded(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () {
-              if (!ctx.isPaused && !sim.ended) _fn.requestFocus();
-            },
-            child: Container(
-              key: _inputKey,
-              height: h,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              alignment: Alignment.centerLeft,
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFFFFF),
-                border: Border.all(color: const Color(0xFFFFD978), width: 2),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Stack(alignment: Alignment.centerLeft, children: [
-                if (_tc.text.isEmpty)
-                  IgnorePointer(child: Text(placeholder, style: ts.copyWith(color: const Color(0xFF8A8A8A)), maxLines: 1)),
-                EditableText(
-                  controller: _tc,
-                  focusNode: _fn,
-                  style: ts,
-                  cursorColor: const Color(0xFF7A3FD0),
-                  backgroundCursorColor: const Color(0xFFBBBBBB),
-                  keyboardType: TextInputType.text,
-                  textInputAction: TextInputAction.done,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  smartDashesType: SmartDashesType.disabled,
-                  smartQuotesType: SmartQuotesType.disabled,
-                  maxLines: 1,
-                  inputFormatters: [LengthLimitingTextInputFormatter(30)],
-                  onSubmitted: (_) => _requestTextJudge(),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  if (!ctx.isPaused && !sim.ended) _fn.requestFocus();
+                },
+                child: Container(
+                  key: _inputKey,
+                  height: h,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  alignment: Alignment.centerLeft,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFFFFF),
+                    border: Border.all(color: const Color(0xFFFFD978), width: 2),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Stack(
+                    alignment: Alignment.centerLeft,
+                    children: [
+                        // 자리표시 글자는 늘 같은 자리에 둔다 (없앴다 넣으면 입력칸 State 가 새로 만들어져 글자판 연결이 끊김)
+                        IgnorePointer(
+                          child: Text(_tc.text.isEmpty ? placeholder : '', style: ts.copyWith(color: const Color(0xFF8A8A8A)), maxLines: 1),
+                        ),
+                      // TextField 처럼 enabled 를 알려 준다 — 웹 접근성(semantics) 켜짐 때 입력 요소가 disabled 가 되지 않게
+                      Semantics(
+                        enabled: true,
+                        textField: true,
+                        label: placeholder,
+                        child: EditableText(
+                          controller: _tc,
+                          focusNode: _fn,
+                          style: ts,
+                          cursorColor: const Color(0xFF7A3FD0),
+                          backgroundCursorColor: const Color(0xFFBBBBBB),
+                          keyboardType: TextInputType.text,
+                          textInputAction: TextInputAction.done,
+                          autocorrect: false,
+                          enableSuggestions: false,
+                          smartDashesType: SmartDashesType.disabled,
+                          smartQuotesType: SmartQuotesType.disabled,
+                          maxLines: 1,
+                          inputFormatters: [LengthLimitingTextInputFormatter(30)],
+                          onSubmitted: (_) => _requestTextJudge(),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ]),
+              ),
             ),
-          ),
+            const SizedBox(width: 8),
+            _PressButton(
+              key: _okKey,
+              minHeight: h,
+              minWidth: 76,
+              radius: 12,
+              color: const Color(0xFFC0392B),
+              shadow: const Color(0xFF6E1D14),
+              shadowY: 3,
+              label: '확인',
+              onTap: _requestTextJudge,
+              child: const Text(
+                '확인',
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Color(0xFFFFFFFF)),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 8),
-        _PressButton(
-          key: _okKey,
-          minHeight: h,
-          minWidth: 76,
-          radius: 12,
-          color: const Color(0xFFC0392B),
-          shadow: const Color(0xFF6E1D14),
-          shadowY: 3,
-          label: '확인',
-          onTap: _requestTextJudge,
-          child: const Text('확인', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Color(0xFFFFFFFF))),
+        const SizedBox(height: 8),
+        const Text(
+          '입력칸을 눌러 글자를 쓰고 확인을 눌러요',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 13, color: Color(0xBFFFFFFF)),
         ),
-      ]),
-      const SizedBox(height: 8),
-      const Text('입력칸을 눌러 글자를 쓰고 확인을 눌러요',
-          textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: Color(0xBFFFFFFF))),
-    ]);
+      ],
+    );
   }
 
   Widget _feedback(BoxConstraints cons) {
@@ -480,12 +548,17 @@ class CodeBreakerGame extends MiniGame {
                 border: Border.all(color: fb.ok ? const Color(0xFF6FE39B) : const Color(0xFFFF8A80), width: 3),
                 borderRadius: BorderRadius.circular(18),
               ),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                EmojiImage(fb.ok ? '🔓' : '🔒', size: 52),
-                const SizedBox(height: 4),
-                EmojiText(fb.ok ? '정답! +${fb.gained}' : '아쉬워요! 정답: ${fb.shown}',
-                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Color(0xFFFFFFFF))),
-              ]),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  EmojiImage(fb.ok ? '🔓' : '🔒', size: 52),
+                  const SizedBox(height: 4),
+                  EmojiText(
+                    fb.ok ? '정답! +${fb.gained}' : '아쉬워요! 정답: ${fb.shown}',
+                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Color(0xFFFFFFFF)),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
