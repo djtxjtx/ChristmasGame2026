@@ -4,6 +4,7 @@
 (function () {
   'use strict';
   if (!window.XS) return;
+  if (/[?&]preview=1(&|$)/.test(location.search)) return;   // 관리자 테스트 플레이: 학생 세션 없음(401 반복 방지)
   var el = XS.el, btn = XS.btn;
   var bar = null, space = null, over = null, lastCalled = null, lastPre = null;
   var page = document.body.classList.contains('play-page') ? 'play' : (document.getElementById('board-zone') ? 'map' : 'other');

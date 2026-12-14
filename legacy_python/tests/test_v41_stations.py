@@ -640,3 +640,17 @@ def test_teacher_page_and_board_call_area(S):
     assert d["sound"] is True
     S.adm.post("/api/admin/stations/settings", json={"station_admin_sound": False})
     assert S.adm.get("/api/admin/stations/calls").get_json()["sound"] is False
+
+
+def test_teacher_board_lan_only(S):
+    """호출판 로그인·호출 조회는 사설/루프백 주소에서만(외부 주소는 403)."""
+    t = S.app.test_client()
+    t.environ_base["HTTP_X_CG"] = "1"
+    t.environ_base["REMOTE_ADDR"] = "8.8.8.8"
+    r = t.post("/api/teacher/login", json={"pin": "1234"})
+    assert r.status_code == 403 and "Set-Cookie" not in r.headers
+    assert t.get("/api/teacher/calls").status_code == 403
+    t.environ_base["REMOTE_ADDR"] = "192.168.0.23"
+    assert t.post("/api/teacher/login", json={"pin": "1234"}).get_json()["ok"]
+    t.environ_base["REMOTE_ADDR"] = "8.8.8.8"
+    assert t.get("/api/teacher/calls").status_code == 403     # 쿠키가 있어도 외부 주소면 거절
