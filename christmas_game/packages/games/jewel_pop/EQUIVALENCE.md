@@ -45,5 +45,23 @@ Dart 판은 그 자리에서 끝낸다(`_finish()`). 테스트는 이 시나리�
 - 🔄(섞기 안내) 이모지는 Twemoji PNG 1개.
 - 규칙·점수·결과는 위 버그 수정 말고 다른 점 없음.
 
+## 하네스 봇 (E2E, Chromium 터치 에뮬레이션)
+`tool/game_harness` release 빌드(`flutter build web --release --no-web-resources-cdn`)를 `e2e/bot_runner.mjs --module jewel_pop` 로 실행
+(봇: `packages/games/jewel_pop/e2e/bot.mjs`). 사람처럼 화면 좌표를 손가락으로 누르고(Playwright touchscreen / CDP touch), 게임마다
+중간에 백그라운드 일시정지(visibilitychange) 시험, 결과 화면·result_schema 키·manifest 검증 규칙(독립 JS)·하네스 가짜 서버 검증·제출 1번·가로 스크롤 없음을 확인.
+에뮬레이션이며 실기기 시험이 아니다.
+
+| 실행 | 화면 | 결과 | 활동 시간 |
+|---|---|---|---|
+| w320-lv3 | 320×568 | score 2240, moves 38, best_combo 4, pieces 219 | 64.8초 |
+| w430-lv1-assist | 430×932 | score 1680, moves 29, best_combo 5, pieces 164 | 87.5초 |
+| w320-lv6-challenge | 320×568 | score 1510, moves 36, best_combo 2, pieces 136 | 52.5초 |
+
+실패 0건.
+
+## deferred 조각 크기 (release, gzip -9)
+이 게임을 열 때 받는 deferred 조각 합계 **20.0 KB** (이 게임만 쓰는 조각 10.5 KB + 다른 게임과 같이 쓰는 조각 9.5 KB) — 한도 300 KB 이하.
+그림 assets 3.5 KB (PNG, 이미 압축됨; 처음 쓸 때 받음). main.dart.js 는 gzip 555.6 KB (모든 게임 공통, 이 게임 몫 아님).
+
 ## 실기기
 실제 휴대폰의 밀기 감도·두 손가락 무시: **미검증** (Chromium 터치 에뮬레이션·CDP 터치로만 확인).

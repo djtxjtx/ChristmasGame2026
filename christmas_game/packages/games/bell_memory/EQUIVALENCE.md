@@ -40,5 +40,23 @@
 - 종 격자 크기 계산은 legacy `layout()` 와 같은 규칙(2~3열, 최소 72px / 큰 터치 96px, 최대 150px)이지만 Flutter 위젯 배치라 px 단위로 아주 조금 다를 수 있음.
 - 규칙·점수·결과는 다른 점 없음.
 
+## 하네스 봇 (E2E, Chromium 터치 에뮬레이션)
+`tool/game_harness` release 빌드(`flutter build web --release --no-web-resources-cdn`)를 `e2e/bot_runner.mjs --module bell_memory` 로 실행
+(봇: `packages/games/bell_memory/e2e/bot.mjs`). 사람처럼 화면 좌표를 손가락으로 누르고(Playwright touchscreen / CDP touch), 게임마다
+중간에 백그라운드 일시정지(visibilitychange) 시험, 결과 화면·result_schema 키·manifest 검증 규칙(독립 JS)·하네스 가짜 서버 검증·제출 1번·가로 스크롤 없음을 확인.
+에뮬레이션이며 실기기 시험이 아니다.
+
+| 실행 | 화면 | 결과 | 활동 시간 |
+|---|---|---|---|
+| w320-lv3 | 320×568 | score 401, rounds 5, max_len 7, lives_left 2, success 1, mistakes 1 | 53.1초 |
+| w430-lv1-assist | 430×932 | score 355, rounds 4, max_len 5, lives_left 2, success 1, mistakes 1 | 44.6초 |
+| w320-lv6-challenge | 320×568 | score 568, rounds 7, max_len 10, lives_left 1, success 1, mistakes 1 | 68.6초 |
+
+실패 0건.
+
+## deferred 조각 크기 (release, gzip -9)
+이 게임을 열 때 받는 deferred 조각 합계 **15.4 KB** (이 게임만 쓰는 조각 7.1 KB + 다른 게임과 같이 쓰는 조각 8.3 KB) — 한도 300 KB 이하.
+그림 assets 63.4 KB (PNG, 이미 압축됨; 처음 쓸 때 받음). main.dart.js 는 gzip 555.6 KB (모든 게임 공통, 이 게임 몫 아님).
+
 ## 실기기
 실제 Android Chrome / Samsung Internet / iPhone Safari 에서 소리·터치·진동: **미검증** (Chromium 터치 에뮬레이션만 확인).

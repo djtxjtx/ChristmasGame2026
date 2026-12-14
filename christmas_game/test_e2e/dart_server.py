@@ -93,6 +93,7 @@ def flutter_build(wasm, out_name):
     args = [flutter(), "build", "web", "--release", "--no-web-resources-cdn", "--base-href", "/", "-o", os.path.join(APP, "build", out_name)]
     if wasm:
         args.append("--wasm")
+    shutil.rmtree(os.path.join(APP, "build", out_name), ignore_errors=True)  # 예전 지연 조각이 남지 않게
     subprocess.run(args, cwd=APP, check=True)
 
 

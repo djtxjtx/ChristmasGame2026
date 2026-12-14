@@ -112,23 +112,33 @@ def fingerprint(build, out):
     # 1) 지연 조각 (dart2js)
     part_re = re.compile(r"main\.dart\.js_(\d+)\.part\.js")
     parts = {}
+    stale = []
     for f in os.listdir(build):
         if part_re.fullmatch(f):
             data = read(os.path.join(build, f))
-            new = f[: -len(".js")] + "." + h(data) + ".js"
-            parts[f] = new
-            write(os.path.join(out, new), data)
-            mapping[f] = new
+            parts[f] = (f[: -len(".js")] + "." + h(data) + ".js", data)
 
     # 2) main.dart.js (조각 이름 바꾼 뒤 해시)
     builds_paths = {}
     mj = os.path.join(build, "main.dart.js")
     if os.path.exists(mj):
         text = read(mj).decode("utf-8")
-        missing = [p for p in parts if p not in text]
-        if missing:
-            raise SystemExit(f"main.dart.js 에 지연 조각 이름이 없습니다: {missing[:3]} (dart2js 형식이 바뀌었나요?)")
-        text = part_re.sub(lambda m: parts[m.group(0)], text)
+        # 예전 빌드에서 남은 조각(flutter build 는 출력 폴더를 비우지 않는다)은 main.dart.js 가 부르지 않으니 빼고,
+        # main.dart.js 가 부르는데 파일이 없는 조각은 오류.
+        stale = sorted(p for p in parts if p not in text)  # noqa: F841 (아래 handled 에서 씀)
+        if stale:
+            print(f"  (예전 빌드에서 남은 조각 {len(stale)}개 제외: {stale[:5]})")
+            for p in stale:
+                del parts[p]
+        absent = sorted({m.group(0) for m in part_re.finditer(text)} - set(parts))
+        if absent:
+            raise SystemExit(f"main.dart.js 가 부르는 지연 조각 파일이 없습니다: {absent[:3]}")
+        if parts and not part_re.search(text):
+            raise SystemExit("main.dart.js 에 지연 조각 이름이 없습니다 (dart2js 형식이 바뀌었나요?)")
+        for f, (new, pdata) in parts.items():
+            write(os.path.join(out, new), pdata)
+            mapping[f] = new
+        text = part_re.sub(lambda m: parts[m.group(0)][0], text)
         data = text.encode("utf-8")
         new = "main.dart." + h(data) + ".js"
         write(os.path.join(out, new), data)
@@ -198,7 +208,7 @@ def fingerprint(build, out):
     write(os.path.join(out, "index.html"), idx.encode("utf-8"))
 
     # 7) 나머지(이름 그대로, 짧은 캐시): version.json, flutter_service_worker.js 등
-    handled = set(parts) | {"main.dart.js", "main.dart.wasm", "main.dart.mjs", "flutter_bootstrap.js", "favicon.png", "index.html"}
+    handled = set(parts) | set(stale) | {"main.dart.js", "main.dart.wasm", "main.dart.mjs", "flutter_bootstrap.js", "favicon.png", "index.html"}
     for rel in tree_files(build):
         top = rel.split("/")[0]
         if top in ("canvaskit", "assets") or rel in handled or rel in SKIP_NAMES:

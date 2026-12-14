@@ -39,7 +39,8 @@
 ## 한글 입력(IME) — 구현과 확인
 
 - **입력칸**: Flutter `EditableText` (휴대폰 글자판). Material `TextField` 는 하네스(WidgetsApp, Material 없음)에서 쓸 수 없어
-  `EditableText` 를 직접 쓰고, `Semantics(enabled: true, textField: true)` 로 감쌌다 — 웹에서 접근성(semantics)이 켜져 있으면
+  `EditableText` 를 직접 쓰고, `Semantics(enabled: true)` 로만 바로 감쌌다(EditableText 의 semantics 노드에 합쳐짐 — `textField`·`label`
+  을 더 주면 따로 노드가 생겨 소용없음) — 웹에서 접근성(semantics)이 켜져 있으면
   (하네스·E2E·화면 낭독기) Flutter 웹 엔진은 `enabled` 표시가 없는 글자 칸의 `<input>` 을 `disabled` 로 만들어 포커스가 들어가지
   않는다(`TextField` 는 이 표시를 스스로 붙임). 이것은 봇이 처음에 찾아낸 문제다.
 - `apps/student_web` 에는 다시 쓸 만한 IME 안전 입력 위젯이 없다(로그인 화면 `TextField` + composing 확인뿐) → 게임 안에서 처리.
@@ -51,6 +52,15 @@
   (접근성이 꺼진 보통 휴대폰의 `DefaultTextEditingStrategy` 는 알려 줌). 그대로 두면 조합 중인 글자로 자동 판정하고 입력칸을 지워
   IME 가 글자를 되살릴 수 있다. 그래서 `lib/src/web_bridge_web.dart` 가 문서에서 composition 이벤트를 직접 듣고(캡처 단계,
   composition 이벤트는 shadow DOM 밖까지 전달됨) 두 정보를 합쳐 쓴다. compositionend 가 오면 legacy 처럼 기다리던 판정을 한다.
+- **설정을 바꾸지 않는다**: 처음에는 시작 전 `readOnly: !enabled` 였는데, [마법 시작]에서 포커스 요청과 같은 프레임에 `readOnly`
+  가 바뀌면 엔진이 semantics `<input>` 이 붙기 전에 `TextInput.updateConfig` 를 처리하다 null 오류
+  (`SemanticsTextEditingStrategy.applyConfiguration`)를 내고 글자가 들어가지 않았다(봇이 찾음). 지금은 `readOnly`·`enabled` 를 고정하고
+  시작 전에는 `IgnorePointer` + 포커스를 주지 않는 것으로 막는다.
+- **브라우저 포커스와 FocusNode 맞추기**: 접근성이 켜져 있으면 [확인] 같은 버튼을 누를 때 `<input>` 의 DOM 포커스는 빠지는데
+  Flutter `FocusNode` 는 포커스로 남는다 → 그 뒤로 입력칸을 눌러도 `requestFocus` 가 아무 일도 안 해 글자가 영영 안 들어갔다(봇이 찾음).
+  `web_bridge_web.dart` 가 입력 요소의 `focusout` 을 알려 주면, DOM 포커스가 정말 빠졌을 때 `FocusNode` 를 풀고 100ms 뒤 다시 포커스
+  (legacy 처럼 [확인] 뒤에도 글자판 유지). 같은/바로 다음 프레임에 다시 포커스하면 엔진이 `<input>` 을 다시 붙이지 않아서 100ms 를 둔다
+  (판정 뒤 조합 중이던 연결을 끊고 다시 포커스하는 것도 같은 100ms 타이머).
 - HtmlElementView 진짜 `<input>` 으로 바꿀 필요는 없었다: 아래 CDP 시험에서 글자 빠짐·중복이 나오지 않았다.
 
 ### 확인한 것 (Chromium, CDP)
@@ -68,7 +78,8 @@
 - 조합 중에는 자동 판정(autoCheck) 안 함. 조합이 끝난 값(또는 조합 아닌 입력)이 낱말과 똑같으면 바로 판정.
 - [확인] 버튼 → **곧바로** 판정, 값에는 조합 중 글자도 들어 있다 (legacy `onOkClick` 이 그렇다).
   게임 영역을 눌러도 글자판을 닫지 않는다(`onTapOutside` 무시 — legacy 는 pointerdown preventDefault).
-- 완료 키(Enter) → 조합 중이면 `pendingSubmit` → 조합이 끝나면 판정(legacy `setTimeout(submitWord, 0)` 처럼 `Timer.run`).
+- 완료 키(Enter) → 조합 중이면 `pendingSubmit`. (Chromium 은 CDP 로 조합 중 Enter 를 보내면 조합을 먼저 확정하므로 봇은 그 뒤에도
+  조합 중일 때만 확정 글자를 더 보낸다.) → 조합이 끝나면 판정(legacy `setTimeout(submitWord, 0)` 처럼 `Timer.run`).
   `onEditingComplete` 를 비워 두어 Flutter 가 완료 키에서 조합을 지우고 글자판을 닫는 기본 동작을 막았다(legacy 도 글자판 유지).
   legacy 에 없는 400ms 대비 타이머를 하나 더했다(조합 끝 알림이 오지 않는 글자판 대비).
 - 판정 뒤 조합 중이었으면 포커스를 뺐다가(연결 끊기) 지우고 다시 포커스 — legacy `clearInput()` 과 같은 이유(일부 안드로이드
@@ -82,3 +93,25 @@
 - `norm()` NFC 는 한글 첫가끝 → 완성형만 직접 구현.
 - 이모지(낱말 그림 30개·🪄✨⚡✍️🎄🧩👆⭐❄️🎁)는 Twemoji PNG 34개(128px).
 - 규칙·점수·결과는 다른 점 없음.
+
+## 하네스 봇 (E2E, Chromium 터치 에뮬레이션)
+`tool/game_harness` release 빌드(`flutter build web --release --no-web-resources-cdn`)를 `e2e/bot_runner.mjs --module typing_magic` 로 실행
+(봇: `packages/games/typing_magic/e2e/bot.mjs`). 사람처럼 화면 좌표를 손가락으로 누르고(Playwright touchscreen / CDP touch), 게임마다
+중간에 백그라운드 일시정지(visibilitychange) 시험, 결과 화면·result_schema 키·manifest 검증 규칙(독립 JS)·하네스 가짜 서버 검증·제출 1번·가로 스크롤 없음을 확인.
+에뮬레이션이며 실기기 시험이 아니다.
+
+| 실행 | 화면 | 결과 | 활동 시간 |
+|---|---|---|---|
+| w430-lv1 (글자 블록, 일부러 1번 틀림) | 430×932 | score 897, correct 3, answered 4, accuracy 95 | 15.3초 |
+| w320-lv2-switch (첫 낱말 뒤 글자 블록으로) | 320×568 | score 950, correct 4, answered 4, accuracy 100 | 17.2초 |
+| w320-lv4 (IME a·b·c) | 320×568 | score 885, correct 4, answered 5, accuracy 98 | 42.8초 |
+| w430-lv6-challenge (IME a·b·c) | 430×932 | score 877, correct 5, answered 6, accuracy 99 | 74.1초 |
+| w320-lv3-assist (블록으로 바꿈) | 320×568 | score 941, correct 5, answered 5, accuracy 100 | 27.8초 |
+
+실패 0건.
+
+IME 확인(키보드 모드): 낱말마다 (a) 끝까지 확정 → 자동 판정 / (b) 마지막 글자 조합 중 [확인] / (c) 조합 중 완료 키 를 돌려 가며, 입력칸 글자 = 친 글자, 판정 한 번, 판정 0.5초 뒤 입력칸 빈 채(IME 가 되살리지 않음). 두 번째 낱말은 일부러 한 글자 틀림. [마법 시작] 64/72px, [글자 블록으로 하기] 48/64px, 블록 크기, 그림이 있는 낱말의 그림, 블록 모드에서 입력칸 포커스 없음 확인.
+
+## deferred 조각 크기 (release, gzip -9)
+이 게임을 열 때 받는 deferred 조각 합계 **61.1 KB** (이 게임만 쓰는 조각 15.7 KB + 다른 게임과 같이 쓰는 조각 45.4 KB) — 한도 300 KB 이하.
+그림 assets 171.3 KB (PNG, 이미 압축됨; 처음 쓸 때 받음). main.dart.js 는 gzip 555.6 KB (모든 게임 공통, 이 게임 몫 아님).

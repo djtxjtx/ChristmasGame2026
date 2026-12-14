@@ -40,5 +40,23 @@
 - 슬라이딩 버튼은 canvas 밖 DOM 버튼이던 legacy 와 같이 위젯 버튼(같은 크기, 장애물이 가까우면 깜빡임).
 - 규칙·물리·점수·결과는 다른 점 없음.
 
+## 하네스 봇 (E2E, Chromium 터치 에뮬레이션)
+`tool/game_harness` release 빌드(`flutter build web --release --no-web-resources-cdn`)를 `e2e/bot_runner.mjs --module santa_run` 로 실행
+(봇: `packages/games/santa_run/e2e/bot.mjs`). 사람처럼 화면 좌표를 손가락으로 누르고(Playwright touchscreen / CDP touch), 게임마다
+중간에 백그라운드 일시정지(visibilitychange) 시험, 결과 화면·result_schema 키·manifest 검증 규칙(독립 JS)·하네스 가짜 서버 검증·제출 1번·가로 스크롤 없음을 확인.
+에뮬레이션이며 실기기 시험이 아니다.
+
+| 실행 | 화면 | 결과 | 활동 시간 |
+|---|---|---|---|
+| w320-lv3 | 320×568 | score 356, distance 286, gifts 7, hits 1 | 51.2초 |
+| w430-lv1-assist | 430×932 | score 305, distance 185, gifts 12, hits 3 | 58.4초 |
+| w320-lv6-challenge | 320×568 | score 522, distance 462, gifts 6, hits 1 | 44.7초 |
+
+실패 0건.
+
+## deferred 조각 크기 (release, gzip -9)
+이 게임을 열 때 받는 deferred 조각 합계 **18.1 KB** (이 게임만 쓰는 조각 9.4 KB + 다른 게임과 같이 쓰는 조각 8.7 KB) — 한도 300 KB 이하.
+그림 assets 7.2 KB (PNG, 이미 압축됨; 처음 쓸 때 받음). main.dart.js 는 gzip 555.6 KB (모든 게임 공통, 이 게임 몫 아님).
+
 ## 실기기
 실제 휴대폰의 터치 반응 속도·프레임 속도: **미검증**.

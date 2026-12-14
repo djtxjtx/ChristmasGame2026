@@ -22,3 +22,8 @@ workspace:
   - packages/games/spot_diff
   - packages/games/typing_magic
   # END GENERATED GAME PACKAGES
+
+# pdf → barcode 2.2.9 는 qr ^3 만 받는다. qr 4 로 고친 사본을 쓴다 (third_party/README.md).
+dependency_overrides:
+  barcode:
+    path: third_party/barcode

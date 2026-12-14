@@ -21,6 +21,7 @@ const dbg = async (h) => {
   if (d) lastDbg = d;
   return d || lastDbg;
 };
+const gone = async (h) => !(await h.page.evaluate(() => !!window.__typingDebug));
 const center = (r) => [r[0] + r[2] / 2, r[1] + r[3] / 2];
 const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const L = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
@@ -50,7 +51,7 @@ async function imeType(h, text, lastComposing, gap) {
 }
 
 async function playBlocks(h, st) {
-  let wrongDone = false, lastKey = '', words = 0, picSeen = 0;
+  let wrongDone = false, lastKey = '', words = 0, picSeen = 0, picWords = 0;
   const end = Date.now() + 200000;
   while (Date.now() < end && (await h.playing())) {
     if (await h.tick()) continue;
@@ -61,7 +62,7 @@ async function playBlocks(h, st) {
     const key = d.idx + ':' + d.blocks.map((b) => b.t).join('');
     if (key !== lastKey) {
       lastKey = key; words++;
-      if (d.picture && d.pic && d.picRect && d.picRect[3] > 30) picSeen++;
+      if (d.picture && d.pic) { picWords++; if (d.picRect && d.picRect[3] > 30) picSeen++; }
       for (const b of d.blocks) if (b.r) st.minBlock = Math.min(st.minBlock, b.r[2], b.r[3]);
     }
     const want = Array.from(compact(d.word))[d.pos];
@@ -79,7 +80,7 @@ async function playBlocks(h, st) {
       h.check(d2.mistakes === 1 && /다시 보고|반짝/.test(d2.fb), `틀린 블록 → 실수 1·안내 (${d2.fb})`);
     }
   }
-  st.blockWords = words; st.picSeen = picSeen;
+  st.blockWords = words; st.picSeen = picSeen; st.picWords = picWords;
 }
 
 export async function play(h) {
@@ -127,6 +128,7 @@ export async function play(h) {
       const a0 = d.answered, c0 = d.correct;
       await imeType(h, typed, how !== 'auto', gapMs);
       await h.sleep(150);
+      if (await gone(h)) { st.ime[how]++; break; }          // 마지막 낱말 → 결과 화면 (결과는 expect 에서 확인)
       let d1 = await dbg(h);
       if (how === 'auto' && !wrong) {
         // 마지막 글자 확정 순간 자동 판정 → 이미 다음 낱말
@@ -139,10 +141,11 @@ export async function play(h) {
         else {
           // 완료 키: 글자판이 조합을 확정하면(Chrome 은 Enter 로 확정) 그대로, 아직 조합 중이면 확정을 보낸다
           await h.page.keyboard.press('Enter'); await h.sleep(200);
-          if ((await dbg(h)).composing) await h.cdp.send('Input.insertText', { text: Array.from(typed).pop() });
+          if (!(await gone(h)) && (await dbg(h)).composing) await h.cdp.send('Input.insertText', { text: Array.from(typed).pop() });
           st.ime.enter++;
         }
         await h.sleep(250);
+        if (await gone(h)) break;                            // 마지막 낱말 → 결과 화면
         d1 = await dbg(h);
         h.check(d1.answered === a0 + 1 && d1.correct === c0 + (wrong ? 0 : 1), `(${how === 'ok' ? 'b) 조합 중 [확인]' : 'c) 조합 중 완료 키'}) 한 번 판정 "${typed}" (answered ${d1.answered}, correct ${d1.correct})`);
       }
@@ -159,9 +162,9 @@ export async function play(h) {
   if (st.blockWords) {
     h.check(!st.focusedInBlocks && !(await activeIsInput(h)), '블록 모드 동안 입력칸 포커스 없음');
     h.check(st.minBlock >= (big ? 64 : 48), `블록 크기 ${st.minBlock.toFixed(1)}px ≥ ${big ? 64 : 48}px`);
-    if (d.picture) h.check(st.picSeen === st.blockWords, `낱말 그림 (${st.picSeen}/${st.blockWords})`);
+    if (d.picture) h.check(st.picSeen === st.picWords, `그림이 있는 낱말마다 그림 보임 (${st.picSeen}/${st.picWords}, 블록 낱말 ${st.blockWords})`);
   }
-  if (st.ime.auto + st.ime.ok + st.ime.enter > 0) h.check(st.ime.ok >= 1 || st.ime.enter >= 1 || d.K < 3, `IME 경로 ${JSON.stringify(st.ime)}`);
+  if (!d.switched && st.ime.auto + st.ime.ok + st.ime.enter > 0) h.check(st.ime.ok >= 1 || st.ime.enter >= 1 || d.K < 3, `IME 경로 ${JSON.stringify(st.ime)}`);
   return { mistakeWords: st.mistakeWords, wrongWords: st.wrongWords, ime: st.ime, switched: d.switched };
 }
 

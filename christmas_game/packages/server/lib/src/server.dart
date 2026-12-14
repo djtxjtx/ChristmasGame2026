@@ -21,7 +21,9 @@ import 'help_i18n.dart' as help_i18n;
 import 'helpers.dart';
 import 'levels.dart' as levels;
 import 'notice_feed.dart' as notice_feed;
+import 'phone_preview.dart' as phone_preview;
 import 'pickup.dart' as pickup;
+import 'print_data.dart' as print_data;
 import 'play.dart' as play;
 import 'promo.dart' as promo;
 import 'rank_groups.dart' as rank_groups;
@@ -47,6 +49,8 @@ final List<void Function(App)> registerModules = [
   notice_feed.register, // v3.7 전체 공지·도와주세요 + 주기 조회 응답에 xnotice 덧붙이기
   treasure.register, // v3.7 숨은 보물
   tag_setup.register, // v3.8 휴대폰 한 대로 태그 등록
+  print_data.register, // v4.0 데스크톱 앱 PDF 인쇄용 데이터 (/api/admin/print_data/<종류>)
+  phone_preview.register, // v4.0 휴대폰 화면 미리보기(320·375·430px, 관리자 전용)
   test_hooks.register, // CG_TEST_HOOKS=1 일 때만 동작(아니면 404). 운영에서는 켜지 않는다.
 ];
 

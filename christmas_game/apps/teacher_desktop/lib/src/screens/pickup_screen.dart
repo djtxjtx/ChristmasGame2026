@@ -1,35 +1,67 @@
-/// 선물 수령 확인 — **TODO: 아직 placeholder**. 구현하는 사람은 이 파일만 바꾸면 된다(다른 화면과 충돌 없음).
-///
-/// 옮길 기능 (legacy):
-///   - 5자리 수령 번호 입력 → 학생 이름·학년·선물 목록 표시(선생님이 얼굴 확인)
-///   - [수령 완료] (추가 차감 없음)
-///   - 웹캠 QR 읽기(legacy jsQR)는 데스크톱에서 선택 사항 — 카메라 플러그인 필요 시 README 에 적기
-///   - 선생님 휴대폰용 /admin/pickup 웹 화면은 서버에 그대로 있음(원격 관리 정책)
-///
-/// 패턴: ConsumerStatefulWidget + `ref.read(apiClientProvider)` (ApiClient) + PollingMixin(필요하면) +
-/// widgets/ (CgTable, confirmDialog(typeToConfirm:), showToast/showResult, ImageUploadButton, LimitedTextField) +
-/// util/ko_format.dart (fmtT·hhmm). 자세한 규칙: apps/teacher_desktop/SCREENS.md
+/// 선물 수령 (legacy static/admin/pickup.html 단독 화면 + pickup.js).
+/// - 수령 번호(5자리) 또는 `#주문번호` 입력 → 학생 이름·학년·선물·수량 확인 → [✅ 수령 완료] (추가 차감 없음) — PickupPanel
+/// - USB 바코드·QR 스캐너(키보드 웨지)는 입력 칸에 그대로. 웹캠은 브라우저 /admin/pickup(localhost) 로 연다(README 참고).
+/// - "미수령 선물이 n건 남았습니다" + 미수령 목록·인쇄 (15초마다 새로 고침, legacy 와 같음)
+/// - 선생님 휴대폰·다른 컴퓨터용 /admin/pickup 웹 화면은 서버에 그대로 있다(원격 관리 정책).
 library;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../widgets/placeholder_screen.dart';
+import '../panels/pickup_panel.dart';
+import '../panels/unpicked_panel.dart';
+import '../print/print_service.dart';
+import '../widgets/panel.dart';
 
-const pickupScreenSpec = ScreenSpec(
-  title: "선물 수령 확인",
-  legacyFiles: ["legacy_python/static/admin/pickup.html · pickup.js · pickup.css", "legacy_python/app/pickup.py"],
-  endpoints: ["GET  /api/admin/pickup/lookup?code=<5자리>", "POST /api/admin/pickup/complete {order_ids}", "GET  /api/admin/pickup/unpicked"],
-  todos: [
-    "5자리 수령 번호 입력 → 학생 이름·학년·선물 목록 표시(선생님이 얼굴 확인)",
-    "[수령 완료] (추가 차감 없음)",
-    "웹캠 QR 읽기(legacy jsQR)는 데스크톱에서 선택 사항 — 카메라 플러그인 필요 시 README 에 적기",
-    "선생님 휴대폰용 /admin/pickup 웹 화면은 서버에 그대로 있음(원격 관리 정책)",
-  ],
-);
-
-class PickupScreen extends StatelessWidget {
+class PickupScreen extends ConsumerStatefulWidget {
   const PickupScreen({super.key});
+  @override
+  ConsumerState<PickupScreen> createState() => _PickupScreenState();
+}
+
+class _PickupScreenState extends ConsumerState<PickupScreen> {
+  int? _left;
+  int _reload = 0;
 
   @override
-  Widget build(BuildContext context) => const PlaceholderScreen(spec: pickupScreenSpec);
+  Widget build(BuildContext context) {
+    return ListView(
+      key: const Key('pickup-screen'),
+      padding: const EdgeInsets.all(18),
+      children: [
+        const ScreenTitle('🎁 선물 수령 처리'),
+        PickupPanel(
+          onChange: (n) => setState(() {
+            _left = n;
+            _reload++;
+          }),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: RowWrap(
+            children: [
+              Text.rich(
+                key: const Key('pk-left'),
+                TextSpan(
+                  children: [
+                    const TextSpan(text: '미수령 선물이 '),
+                    TextSpan(text: _left == null ? '-' : '$_left', style: const TextStyle(fontWeight: FontWeight.bold)),
+                    const TextSpan(text: '건 남았습니다.'),
+                  ],
+                ),
+              ),
+              TextButton(onPressed: () => printPdf(context, ref, (ps) => ps.unpickedList()), child: const Text('미수령 목록 인쇄')),
+            ],
+          ),
+        ),
+        UnpickedPanel(
+          every: const Duration(seconds: 15),
+          reloadToken: _reload,
+          onCount: (n) {
+            if (n != _left) setState(() => _left = n);
+          },
+        ),
+      ],
+    );
+  }
 }

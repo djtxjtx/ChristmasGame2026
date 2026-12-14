@@ -42,6 +42,7 @@ if [[ $SKIP_BUILD == 0 ]]; then
   echo "== 2) flutter build web ($([[ $WASM == 1 ]] && echo 'Wasm + JS 대체' || echo 'JS'))"
   ARGS=(build web --release --no-web-resources-cdn --base-href / -o "$BUILD")
   [[ $WASM == 1 ]] && ARGS+=(--wasm)
+  rm -rf "$BUILD"   # flutter build 는 출력 폴더를 비우지 않아 예전 지연 조각이 남는다
   (cd "$APP" && "$FLUTTER" "${ARGS[@]}")
 fi
 
