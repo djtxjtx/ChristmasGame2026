@@ -1,0 +1,24 @@
+/* v4.3.1~v4.3.2 관리자 코인 차감 창 */
+.dd-box { width:min(720px,100%); max-width:100%; }
+.dd-head { font-size:24px; margin:0 0 12px; overflow-wrap:anywhere; }
+.dd-amount-label { display:block; font-weight:bold; margin-bottom:4px; }
+input.dd-amount { width:100%; font-size:44px; font-weight:bold; padding:10px 14px; text-align:right; border:3px solid #0f2a45; border-radius:12px; font-variant-numeric:tabular-nums; }
+.dd-quick { margin:6px 0; }
+.dd-quick .small-btn { padding:4px 12px; font-size:13px; }
+.dd-preview { font-size:22px; font-weight:bold; margin:8px 0 2px; }
+.dd-warn, .dd-warn-inline { color:#b00020; font-weight:bold; }
+.dd-warn { font-size:18px; margin:4px 0; }
+.dd-kinds { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.dd-kind { text-align:left; display:flex; flex-direction:column; gap:4px; padding:10px; }
+.dd-kind.on { border:3px solid #0f2a45; background:#eef4fb; }
+.dd-reasons { margin-bottom:6px; }
+.dd-reasons.need { outline:3px solid #b00020; border-radius:8px; }
+.dd-reason.on { background:#0f2a45; color:#fff; border-color:#0f2a45; }
+.dd-reason-inp { width:100%; font-size:16px; padding:8px; }
+.dd-opts { margin:12px 0; gap:18px; }
+.dd-actions .dd-go { font-size:18px; padding:10px 22px; }
+.dd-confirm-text { font-size:20px; font-weight:bold; line-height:1.5; overflow-wrap:anywhere; }
+.dd-row-amt { width:100px; font-size:18px; text-align:right; }
+.dd-result-list li { margin:4px 0; }
+.kpi-line { font-weight:bold; }
+@media (max-width:560px) { .dd-kinds { grid-template-columns:1fr; } input.dd-amount { font-size:34px; } }

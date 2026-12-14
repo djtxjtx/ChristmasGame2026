@@ -84,6 +84,10 @@ def _candidates(c, st, since, t):
         else:
             icon, text = "📝", f"선생님이 '{r['activity'] or ''}' 활동 기록을 조정했어요: " + " · ".join(parts) + memo
         out.append(("award", f"ledger:{r['id']}", icon, text, "/me", r["created_at"] or t))
+    # v4.3.1 관리자 코인 차감(알림 켬일 때만 student_seen=0 + notice_text)
+    for r in c.execute("SELECT id, notice_text, created_at FROM coin_ledger WHERE student_id=? AND kind IN ('deduct','recover') "
+                       "AND student_seen=0 AND notice_text IS NOT NULL", (sid,)).fetchall():
+        out.append(("deduct", f"ledger:{r['id']}", "🪙", r["notice_text"], "/me", r["created_at"] or t))
     # 상품 교환 승인·거절(상점을 끈 동안에는 새 알림을 만들지 않음 — 지난 알림은 알림함에 남음)
     if _shop_on():
         for r in c.execute("SELECT o.id, o.status, o.reject_reason, o.decided_at, p.name FROM orders o JOIN products p ON p.id=o.product_id "

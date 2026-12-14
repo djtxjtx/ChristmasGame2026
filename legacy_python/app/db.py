@@ -252,6 +252,7 @@ ADDED_COLUMNS = [
     ("students", "login_token", "login_token TEXT"),                      # v3.5: 로그인 카드 바로 로그인 QR 토큰(/l/<token>)
     ("orders", "pickup_code", "pickup_code TEXT"),                        # v3.6: 수령 번호(5자리, 승인 시 부여, app/pickup.py)
     ("orders", "approve_fail", "approve_fail TEXT"),                      # v3.6: 일괄 승인 실패 사유(대기 유지)
+    ("coin_ledger", "notice_text", "notice_text TEXT"),                   # v4.3.1: 관리자 차감 학생 알림 문장(NULL = 알림 없음)
 ]
 
 SCHEMA_VERSION = 3
@@ -351,10 +352,28 @@ def backup_db(reason="startup", keep=15):
 def init_db():
     conn = connect()
     conn.executescript(SCHEMA)
-    for table, col, ddl in ADDED_COLUMNS:
+    ensure_columns(ADDED_COLUMNS, "columns")
+    _schema_version()
+
+
+def ensure_columns(items, reason):
+    """(table, column, ddl) 목록 중 없는 열만 ADD COLUMN. 하나라도 추가하기 전에 DB 를 자동 백업한다(v4.3.1~)."""
+    conn = connect()
+    missing = []
+    for table, col, ddl in items:
         cols = [r["name"] for r in conn.execute(f"PRAGMA table_info({table})")]
-        if col not in cols:
-            conn.execute(f"ALTER TABLE {table} ADD COLUMN {ddl}")
+        if cols and col not in cols:
+            missing.append((table, ddl))
+    if not missing:
+        return 0
+    backup_db("before_" + reason)
+    for table, ddl in missing:
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {ddl}")
+    return len(missing)
+
+
+def _schema_version():
+    conn = connect()
     row = conn.execute("SELECT version FROM schema_info").fetchone()
     if row is None:
         conn.execute("INSERT INTO schema_info(version) VALUES (?)", (SCHEMA_VERSION,))

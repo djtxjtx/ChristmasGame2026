@@ -120,6 +120,7 @@
     ['promo', '협찬·홍보 관리', promoTab], ['settings', '네트워크·설정', settings]
   ];
   if (window.XStations) TABS.splice(5, 0, ['stations', '현장 게임 관리', function () { XStations.tab(main, every); }]);   // v4.1 현장 보드게임 (admin_stations.js)
+  if (window.XCoins) TABS.splice(4, 0, ['coinlog', '코인 조정 기록', function () { XCoins.tab(main); }]);   // v4.3.1 (admin_coins.js)
   if (window.XMarket) TABS.splice(TABS.length - 2, 0, ['market', '🎅 산타 마켓', function () { XMarket.tab(main, every); }]);   // v4.2 산타 마켓 (admin_market.js)
   // v4.1.10 선물 상점 끔(서버가 <html data-shop> 하나로 알려 줌): [상품]·[교환 승인] 메뉴를 숨긴다.
   // 화면 자체는 남겨 [설정]의 '상점 데이터 보기(읽기 전용)'로 열 수 있다(쓰기는 서버가 403).
@@ -178,7 +179,8 @@
           kpi(d.mission_total, '활성 미션 수'), kpi(d.completion_rate + '%', '전체 미션 완료율'),
           kpi(d.all_complete_students, '전체 완료 학생'), d.shop_enabled === false ? null : kpi(d.pending_orders, '승인 대기 교환'),
           d.unpicked_orders === undefined || (d.shop_enabled === false && !d.unpicked_orders) ? null : h('div', { cls: 'kpi' + (d.unpicked_alert ? ' kpi-alert' : ''), id: 'kpi-unpicked' }, h('b', {}, String(d.unpicked_orders)), h('span', {}, d.unpicked_alert ? '⚠️ 미수령 선물(행사 종료됨)' : '미수령 선물')),   // v3.6
-          kpi(d.mode_label, '운영 모드')));
+          kpi(d.mode_label, '운영 모드'),
+          d.deduct_today ? h('div', { cls: 'kpi', id: 'kpi-deduct' }, h('b', {}, d.deduct_today.count + '건'), h('span', {}, '오늘 관리자 차감 ' + d.deduct_today.count + '건 · 합계 ' + d.deduct_today.sum + '코인')) : null));
         if (d.shop_enabled === false && d.unpicked_orders) {   // v4.1.10 상점 끔: 승인됐지만 아직 안 받은 선물은 선생님이 직접 처리
           add(box, h('div', { cls: 'note row', id: 'shop-off-unpicked' }, h('span', { style: 'flex:1' }, '🎁 선물 상점은 꺼져 있습니다. 승인됐지만 아직 받지 않은 선물 ' + d.unpicked_orders + '건이 남아 있습니다.'),
             h('button', { onclick: function () { try { sessionStorage.setItem('xmas_ord_sub', 'unpicked'); } catch (e) { } go('orders'); } }, '미수령 목록')));
@@ -266,7 +268,7 @@
     main.appendChild(h('div', { cls: 'row panel' }, q, bandF ? bandF.el : null, h('span', { cls: 'muted small' }, '잠시 막으려면 "사용 중지", 완전히 지우려면 "삭제"(이름 확인 + 자동 백업)를 쓰세요. 스마트폰을 바꿔도 같은 이름·비밀번호로 로그인하면 기록이 유지됩니다.')));
     main.appendChild(h('div', { id: 'roster-slot' }));   // v3.5 명단 등록·로그인 카드 (admin_roster.js 가 채움)
     main.appendChild(box);
-    var data = null;
+    var data = null, picked = {};
     q.oninput = render;
     // 학년 바꾸기(초1~고3). '학년 확인 필요' 학생은 여기서 고1~고3 등으로 바꾸면 표시가 사라진다.
     function gradeCell(s) {
@@ -284,9 +286,18 @@
       if (!data) return;
       if (!data.can_view_pin) add(box, h('div', { cls: 'note' }, '학생 비밀번호 "확인"은 보안을 위해 서버 컴퓨터(localhost)에서 접속했을 때만 가능합니다. 재설정은 어디서나 가능합니다. (학원 Wi-Fi의 HTTP 통신은 암호화되지 않습니다)'));
       var tb = h('tbody');
+      // v4.3.1 여러 명 체크 → [선택 학생 코인 차감]
+      var bulkBtn = h('button', { cls: 'dd-bulk', id: 'dd-bulk', disabled: true, onclick: function () {
+        var list = data.students.filter(function (s) { return picked[s.id]; });
+        if (list.length && window.XCoins) XCoins.open(list, function () { load(); });
+      } }, '🪙 선택 학생 코인 차감');
+      function updBulk() { var n = Object.keys(picked).filter(function (k) { return picked[k]; }).length; bulkBtn.disabled = !n; bulkBtn.textContent = '🪙 선택 학생 코인 차감' + (n ? ' (' + n + '명)' : ''); }
+      add(box, h('div', { cls: 'row panel' }, bulkBtn, h('span', { cls: 'small muted' }, '왼쪽 칸을 체크한 학생들의 코인을 한 번에 차감합니다(미리보기 후 처리).')));
       data.students.filter(function (s) { return (!q.value || s.name.indexOf(q.value) >= 0) && (!bandF || bandF.match(s)); }).forEach(function (s) {
         var pinCell = h('span', { cls: 'muted' }, '••••');
-        tb.appendChild(h('tr', {},
+        var pick = h('input', { type: 'checkbox', cls: 'dd-pick', 'data-sid': s.id, 'aria-label': s.name + ' 선택', checked: !!picked[s.id], onchange: function () { picked[s.id] = pick.checked; updBulk(); } });
+        tb.appendChild(h('tr', { 'data-sid': s.id },
+          h('td', {}, pick),
           h('td', {}, s.name, s.disabled ? h('span', { cls: 'tag off' }, '사용 중지') : null, s.locked ? h('span', { cls: 'tag warn' }, '잠김') : null),
           h('td', {}, gradeCell(s), s.grade_check ? h('div', { cls: 'tag warn' }, '학년 확인 필요') : null, h('div', { cls: 'small muted' }, (s.level || '').toUpperCase() + ' ' + (s.level_name || ''))),
           h('td', { cls: 'num' }, String(s.coins_earned)), h('td', { cls: 'num' }, String(s.coins_balance)),
@@ -299,6 +310,7 @@
             ' ', h('span', { cls: 'roster-row', 'data-sid': s.id, 'data-name': s.name })),
           h('td', {}, h('button', { onclick: function () { api('POST', '/api/admin/students/' + s.id, { disabled: !s.disabled }).then(function (r) { result(r); load(); }); } }, s.disabled ? '사용 재개' : '사용 중지'), ' ',
             h('button', { onclick: function () { showLedger(s); } }, '내역·지급'), ' ',
+            h('button', { cls: 'dd-open', onclick: function () { if (window.XCoins) XCoins.open([s], function () { load(); }); } }, '🪙 코인 차감'), ' ',
             h('button', { cls: 'danger', onclick: function () {
               var typed = prompt('⚠️ [' + s.name + '] 학생 계정을 삭제합니다.\n이 학생의 게임 기록·별·코인·교환 신청이 모두 삭제되고 랭킹에서도 빠집니다.\n(삭제 직전 자동 백업됩니다)\n\n계속하려면 학생 이름을 그대로 입력하세요:');
               if (typed === null) return;
@@ -307,7 +319,7 @@
             } }, '삭제'))));
       });
       add(box, h('div', { cls: 'panel tbl-wrap' }, h('p', { cls: 'muted small' }, '총 ' + data.students.length + '명 · "완료"는 현재 활성 미션 기준'),
-        h('table', {}, h('thead', {}, h('tr', {}, ['이름(아이디)', '학년 · 단계', '누적 획득', '보유', '예약', '별', '미션 완료', '최근 접속', '비밀번호', '상태'].map(function (x) { return h('th', {}, x); }))), tb)));
+        h('table', {}, h('thead', {}, h('tr', {}, ['', '이름(아이디)', '학년 · 단계', '누적 획득', '보유', '예약', '별', '미션 완료', '최근 접속', '비밀번호', '상태'].map(function (x) { return h('th', {}, x); }))), tb)));
     }
     function load() { api('GET', '/api/admin/students').then(function (d) { data = d; render(); }); }
     load();
@@ -418,12 +430,17 @@
       var tb = h('tbody');
       if (!d.ledger.length) tb.appendChild(h('tr', {}, h('td', { colspan: 4, cls: 'muted' }, '기록이 없습니다.')));
       d.ledger.forEach(function (x) {
-        tb.appendChild(h('tr', { style: x.cancelled ? 'color:#999' : '' }, h('td', {}, fmtT(x.at)), h('td', {}, x.what + (x.cancelled ? ' (취소됨)' : '')),
-          h('td', { cls: 'num' }, (x.coins > 0 ? '+' : '') + x.coins), h('td', { cls: 'num' }, x.stars ? ((x.stars > 0 ? '+' : '') + x.stars) : '')));
+        tb.appendChild(h('tr', { style: x.cancelled ? 'color:#999' : '' }, h('td', {}, fmtT(x.at)), h('td', {}, x.what + (x.cancelled ? (x.deduct_kind ? ' (되돌림)' : ' (취소됨)') : '')),
+          h('td', { cls: 'num' }, (x.coins > 0 ? '+' : '') + x.coins), h('td', { cls: 'num' }, x.stars ? ((x.stars > 0 ? '+' : '') + x.stars) : ''),
+          h('td', {}, x.can_undo ? h('button', { cls: 'dd-undo', onclick: function () {   // v4.3.1 30분 안 차감 되돌리기
+            if (!confirm(s.name + ' 학생의 차감 ' + (-x.coins) + '코인을 되돌릴까요?')) return;
+            api('POST', '/api/admin/coins/deduct/' + x.id + '/undo', {}).then(function (r) { result(r); showLedger(s); });
+          } }, '되돌리기') : '')));
       });
       modal([h('h3', {}, s.name + ' 학생의 코인·별 내역'), h('p', { cls: 'small muted' }, '게임 별은 게임별 최고 기록으로 계산되어 여기에는 선생님 지급 별만 표시됩니다.'),
-        h('div', { cls: 'tbl-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, ['시각', '내용', '코인', '별'].map(function (x) { return h('th', {}, x); }))), tb)),
-        h('p', {}, h('button', { cls: 'primary', onclick: function () { closeModal(); awardPreselect = [s.id]; go('awards'); } }, '이 학생에게 코인·별 지급'), ' ', h('button', { onclick: closeModal }, '닫기'))]);
+        h('div', { cls: 'tbl-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, ['시각', '내용', '코인', '별', ''].map(function (x) { return h('th', {}, x); }))), tb)),
+        h('p', {}, h('button', { cls: 'primary', onclick: function () { closeModal(); awardPreselect = [s.id]; go('awards'); } }, '이 학생에게 코인·별 지급'), ' ',
+          h('button', { cls: 'dd-open', onclick: function () { closeModal(); if (window.XCoins) XCoins.open([s]); } }, '🪙 코인 차감'), ' ', h('button', { onclick: closeModal }, '닫기'))]);
     });
   }
 

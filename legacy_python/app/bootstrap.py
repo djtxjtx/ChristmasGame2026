@@ -158,3 +158,5 @@ def init_all(backup=True):
     shopflag.ensure()   # v4.1.10 선물 상점 사용(shop_enabled) 처음 1회 '끔' — 변경 직전 백업, 대기 신청만 취소(데이터 삭제 없음)    # v4.1~v4.1.8 현장 보드게임(stations 등 표 추가 + 초기 구성안·기본값 갱신, 멱등) — 추가만, 시작 백업 뒤
     from . import market
     market.ensure()   # v4.2.0~v4.2.2 산타 마켓 표(CREATE IF NOT EXISTS)·기본 설정·'전달 대기'→'완료' — 바꾸기 전 자동 백업
+    from . import coinadj
+    coinadj.ensure()   # v4.3.1 관리자 코인 차감: 빠른 사유 목록·되돌리기 시간 기본값(없을 때만)

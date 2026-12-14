@@ -745,5 +745,15 @@ def register(app):
                                        "student_required": student_required, "current_student": current_student,
                                        "page": page, "message_page": message_page})
     # v4.1.9 학생 알림 상자·알림함 (app/student_notices.py)
+    from . import coinadj as _coinadj   # v4.3.1~v4.3.2 관리자 코인 차감·되돌리기·코인 조정 기록
+    _coinadj.register(app, helpers={"err": err, "body": body, "admin_required": admin_required})
+
+    @app.route("/api/me/ledger")
+    @student_required
+    def api_me_ledger(st):   # v4.3.1 학생 [내 정보] 코인 내역(지급·사용·차감·되돌리기)
+        from . import awards
+        return jsonify({"ok": True, "ledger": [{"what": x["what"], "coins": x["coins"], "at": x["at"], "cancelled": x["cancelled"]}
+                                               for x in awards.student_ledger(st["id"], 50)]})
+
     from . import student_notices as _student_notices
     _student_notices.register(app, helpers={"student_required": student_required, "body": body})

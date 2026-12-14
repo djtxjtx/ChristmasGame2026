@@ -159,6 +159,8 @@ def history(student_id=None, limit=300):
 def student_ledger(student_id, limit=200):
     """학생별 전체 코인 내역(게임·보너스·선생님 지급·상품 교환)."""
     games = {g["id"]: g["name"] for g in db.q("SELECT id, name FROM games")}
+    from . import coinadj
+    lim, t = coinadj.undo_sec(), coinadj.now()
     out = []
     for r in db.q("SELECT * FROM coin_ledger WHERE student_id=? ORDER BY id DESC LIMIT ?", (student_id, limit)):
         kind = r["kind"]
@@ -168,10 +170,21 @@ def student_ledger(student_id, limit=200):
             what = "전체 미션 완료 보너스"
         elif kind == "spend":
             what = "상품 교환"
+        elif kind in ("deduct", "recover", "deduct_undo", "recover_undo"):   # v4.3.1 관리자 차감·되돌리기
+            from . import coinadj
+            what = coinadj.student_label(kind, r)
+        elif kind in ("market", "market_refund"):
+            what = (r["memo"] or ("산타 마켓" if kind == "market" else "산타 마켓 환불"))
+        elif kind == "station":
+            what = "현장 게임: " + (r["activity"] or "")
+        elif kind == "treasure":
+            what = "보물: " + (r["activity"] or r["memo"] or "")
         elif kind == "duel":
             what = (r["activity"] or "코인 대결") + (f" ({r['memo']})" if r["memo"] else "")
         else:
             what = "선생님: " + (r["activity"] or "") + (f" ({r['memo']})" if r["memo"] else "")
         out.append({"id": r["id"], "kind": kind, "what": what, "coins": r["delta"], "stars": r["stars"],
-                    "at": r["created_at"], "cancelled": bool(r["cancelled"])})
+                    "at": r["created_at"], "cancelled": bool(r["cancelled"]), "reason": r["activity"] or "",
+                    "deduct_kind": kind if kind in ("deduct", "recover") else None,
+                    "can_undo": kind in ("deduct", "recover") and not r["cancelled"] and t - (r["created_at"] or 0) <= lim})
     return out

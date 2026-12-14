@@ -27,5 +27,17 @@
       box.appendChild(r);
     });
   }).catch(function () {});
+  /* v4.3.1 코인 내역: 최근 50건(관리자 차감·되돌리기 포함), 글자는 textContent 로만 */
+  XC.api('GET', '/api/me/ledger').then(function (d) {
+    if (!d.ok || !(d.ledger || []).length) return;
+    $('me-ledger').hidden = false;
+    var box = $('me-ledger-list'); box.textContent = '';
+    d.ledger.forEach(function (x) {
+      var r = XC.el('div', 'mk-o led-row' + (x.coins < 0 ? ' minus' : ''));
+      r.appendChild(XC.el('span', 'it', x.what + (x.cancelled ? ' (되돌림)' : '')));
+      r.appendChild(XC.el('b', '', (x.coins > 0 ? '+' : '') + x.coins));
+      box.appendChild(r);
+    });
+  }).catch(function () {});
   $('logout').onclick = function () { if (confirm('로그아웃할까요?')) XC.api('POST', '/api/logout', {}).then(function () { location.href = '/login'; }); };
 })();

@@ -13,6 +13,7 @@ from flask import Response, jsonify, redirect, request, send_file, session
 
 from . import awards, config, duels, levels, db, games_registry, netinfo, play, promo, security, shop
 from . import event_state
+from . import coinadj   # v4.3.1 관리자 코인 차감 통계(대시보드)
 from . import tag_setup as _tag_setup   # v3.8 휴대폰 한 대로 태그 등록
 from . import shopflag as _shopflag   # v4.1.10 선물 상점 켜기·끄기(한 곳에서 판단)
 
@@ -158,6 +159,7 @@ def register_admin(app, helpers):
             unpicked_orders=db.q1("SELECT COUNT(*) AS c FROM orders WHERE status='approved'")["c"],   # v3.6 승인됨·미수령(수령 시 차감 없음)
             unpicked_alert=_unpicked_alert(),
             event=event_state.status(), final=_final_meta(),
+            deduct_today=coinadj.today_stats(),   # v4.3.1 "오늘 관리자 차감 N건 · 합계 M코인"
             mode=db.get_setting("mode", "tour"), mode_label=helpers["mode_label"](db.get_setting("mode", "tour")),
             promo={"active_sponsors": len(sponsors), "global_off": bool(db.get_setting("promo_global_off", False)),
                    "default_mode": promo.DEFAULT_MODES.get(db.get_setting("promo_default_mode", "hidden")),
