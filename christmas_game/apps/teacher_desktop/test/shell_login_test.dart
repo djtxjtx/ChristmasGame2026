@@ -99,11 +99,12 @@ void main() {
     expect(find.byKey(const Key('admin-shell')), findsOneWidget);
     // 승인 대기 배지
     expect(find.byKey(const Key('badge-orders')), findsOneWidget);
-    // placeholder 화면
+    // 협찬·홍보 화면(이전 placeholder → 구현 완료)
     await t.tap(find.byKey(const Key('nav-promo')));
     await t.pump();
-    expect(find.byKey(const Key('placeholder-screen')), findsOneWidget);
-    expect(find.textContaining('TODO'), findsWidgets);
+    await t.pump(const Duration(milliseconds: 50));
+    expect(find.byKey(const Key('promo-screen')), findsOneWidget);
+    expect(find.byKey(const Key('placeholder-screen')), findsNothing);
     // 구현된 화면
     await t.tap(find.byKey(const Key('nav-event')));
     await t.pump();

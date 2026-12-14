@@ -307,7 +307,7 @@ void main() {
     // URL CSV 저장 (저장 창 대신)
     pickers.saveTo = p.join(tmp.path, 'urls.csv');
     await _tap(t, find.byKey(const Key('tags-csv')));
-    await _untilAsync(t, () async => File(pickers.saveTo!).existsSync(), what: 'URL CSV 저장');
+    await _untilAsync(t, () async => File(pickers.saveTo!).existsSync() && File(pickers.saveTo!).readAsStringSync().contains('ITTAG1'), what: 'URL CSV 저장');
     expect(File(pickers.saveTo!).readAsStringSync(), contains('ITTAG1'));
     await _shot(t, '25_tags_table');
 

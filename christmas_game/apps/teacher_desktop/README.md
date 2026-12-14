@@ -129,6 +129,9 @@ xvfb-run -a flutter test integration_test/app_test.dart -d linux
 xvfb-run -a flutter test integration_test/admin_flows_test.dart -d linux
 #   실제 서버: 학생 내역 → 코인 지급(UI) → 학생 교환 신청(HTTP) → [교환 승인] 선택 승인 확인 창 → 승인 → [선물 수령] 번호 → 수령 완료
 #   → [학생] 명단 CSV 미리보기·고치기·다시 검사·등록 → PIN 확인
+xvfb-run -a flutter test integration_test/settings_screens_test.dart -d linux
+#   실제 서버: [협찬·홍보] 협찬사 추가(로고 업로드·슬롯)·zip 내보내기/가져오기·휴대폰 미리보기 페이지 → [랭킹 학년대] 변경
+#   → [도움말 번역] 수정 → [운영 설정] Wi-Fi QR
 flutter build linux
 ```
 

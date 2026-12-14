@@ -170,6 +170,13 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
     );
   }
 
+  static final _sm = ButtonStyle(
+    visualDensity: VisualDensity.compact,
+    padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 10)),
+    minimumSize: const WidgetStatePropertyAll(Size(0, 32)),
+    textStyle: const WidgetStatePropertyAll(TextStyle(fontSize: 12.5)),
+  );
+
   Widget _icon(Json g, {double size = 26}) {
     final url = g['icon_url'] as String?;
     if (url != null && url.isNotEmpty) {
@@ -254,7 +261,7 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
               child: const Text('보관 해제'),
             )
           : SizedBox(
-              width: 440,
+              width: 250,
               child: Wrap(
                 spacing: 6,
                 runSpacing: 4,
@@ -262,20 +269,23 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
                 children: [
                   active_
                       ? OutlinedButton(
+                          style: _sm,
                           key: Key('game-toggle-$id'),
                           onPressed: () => _post('/api/admin/games/$id/state', {'active': false}),
                           child: const Text('끄기'),
                         )
                       : FilledButton(
+                          style: _sm,
                           key: Key('game-toggle-$id'),
                           onPressed: () => _post('/api/admin/games/$id/state', {'active': true}),
                           child: const Text('켜기'),
                         ),
-                  OutlinedButton(key: Key('game-edit-$id'), onPressed: () => _edit(g), child: const Text('수정')),
-                  OutlinedButton(key: Key('game-preview-$id'), onPressed: () => _preview(g), child: const Text('테스트 플레이')),
+                  OutlinedButton(style: _sm, key: Key('game-edit-$id'), onPressed: () => _edit(g), child: const Text('수정')),
+                  OutlinedButton(style: _sm, key: Key('game-preview-$id'), onPressed: () => _preview(g), child: const Text('테스트 플레이')),
                   Tooltip(
                     message: '관리자가 바꿔 둔 난이도 값을 지우고 게임의 새 기본 난이도를 씁니다',
                     child: OutlinedButton(
+                      style: _sm,
                       key: Key('game-reset-$id'),
                       onPressed: () async {
                         final ok = await confirmDialog(
@@ -289,6 +299,7 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
                   ),
                   if (g['has_custom_settings'] == true) const StatusTag('난이도 수정됨', kind: StatusTagKind.warn),
                   OutlinedButton(
+                    style: _sm,
                     key: Key('game-archive-$id'),
                     onPressed: () async {
                       final ok = await confirmDialog(context, message: '보관하면 학생 화면에서 사라집니다. 이미 받은 별·코인·기록은 유지됩니다. 보관할까요?');
