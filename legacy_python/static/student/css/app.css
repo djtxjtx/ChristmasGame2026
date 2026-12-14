@@ -170,6 +170,8 @@ body.board .promo-logo { max-width: 22%; }
 
 .bottom-nav { position: sticky; bottom: 0; display: flex; gap: 8px; padding: 8px 0 calc(8px + var(--sab)); background: linear-gradient(180deg, rgba(23,64,107,0) 0%, rgba(23,64,107,.95) 30%); }
 .bottom-nav .btn { flex: 1; min-height: 54px; }
+/* v4.1.10 선물 상점 끔: 서버가 <html data-shop="off"> 를 붙이면 상점 전용 요소를 숨긴다(남은 버튼이 전체 너비) */
+html[data-shop="off"] .shop-only { display: none !important; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 

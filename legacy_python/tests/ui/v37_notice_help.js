@@ -12,6 +12,7 @@ const A3 = '<i>게임 중</i> 새 공지';
     const adm = await request.newContext({ baseURL: BASE, extraHTTPHeaders: { 'X-CG': '1' } });
     await adm.post('/api/admin/setup', { data: { password: PW } });
     await adm.post('/api/admin/login', { data: { password: PW } });
+    await adm.post('/api/admin/shop', { data: { enabled: true } });   // v4.1.10: 상점 기본 끔 → 이 검사는 '상점 켬'에서 그대로
     await adm.post('/api/admin/settings', { data: { mode: 'free' } });
     let r = await (await adm.post('/api/admin/games/g_sample/state', { data: { active: true, confirm: true } })).json();
     if (!r.ok) out.errors.push('enable ' + JSON.stringify(r));
@@ -48,7 +49,7 @@ const A3 = '<i>게임 중</i> 새 공지';
     await sp.reload(); await sp.waitForTimeout(1200);
     C.closedAfterReload = await sp.evaluate(() => [...document.querySelectorAll('.xn-banner')].every(x => x.hidden));
     const long = '가'.repeat(30) + 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123';   // 60자, 띄어쓰기 없음
-    await send({ text: long, target: 'all', duration: 300, important: false });
+    await send({ text: long, target: 'all', duration: 0, important: false });   // v4.1.9: 띠는 고정('내릴 때까지') 공지만. 시간 공지는 알림 상자(ui_v419_notify)
     await sp.reload();
     await sp.waitForSelector('.xn-banner:not([hidden])', { timeout: 15000 });
     C.newShown = await sp.evaluate(() => document.querySelector('.xn-banner:not([hidden]) .xn-text').textContent);

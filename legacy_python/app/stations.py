@@ -868,7 +868,7 @@ def _require_open(s, c=None):
     if not s or s["archived"] or not s["active"]:
         raise StationError("현재 운영하지 않는 현장 게임이에요.", 404)
     if event_state.is_ended():
-        raise StationError(event_state.ENDED_MSG, 403, event_ended=True)
+        raise StationError(event_state.ended_msg(), 403, event_ended=True)
 
 
 def _tour_check(c, s, student_id):
@@ -1052,7 +1052,7 @@ def start(st, sid, device_id=None, with_timer=False):
         if m["status"] == "gather":
             from . import event_state
             if event_state.is_ended():
-                raise StationError(event_state.ENDED_MSG, 403, event_ended=True)
+                raise StationError(event_state.ended_msg(), 403, event_ended=True)
             n = len(_participants(c, m["id"], ("arrived",)))
             if n < s["min_players"]:
                 raise StationError(f"참가자가 {s['min_players']}명 이상 필요해요.", 409)

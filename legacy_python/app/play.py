@@ -58,7 +58,8 @@ def progress(student_id):
 
 
 def student_summary(st):
-    from . import shop
+    from . import shop, shopflag
+    shop_on = shopflag.enabled()
     reserved = shop.reserved_coins(db.connect(), st["id"])
     balance = st["coins_earned"] - st["coins_spent"]
     return {
@@ -70,6 +71,10 @@ def student_summary(st):
         "coins_reserved": reserved,
         "coins_available": balance - reserved,
         "stars": st["stars"],
+        # v4.1.10: 화면에 보일 코인 — 상점 켬 = 사용 가능 코인, 상점 끔 = 누적 코인(랭킹 점수) + "코인 · 랭킹에 반영돼요"
+        "shop_enabled": shop_on,
+        "coins_shown": (balance - reserved) if shop_on else st["coins_earned"],
+        "coin_suffix": shopflag.text("coin_suffix", shop_on),
     }
 
 
@@ -218,7 +223,8 @@ def expire_idle_sessions():
 def next_hint(student_id):
     prog = progress(student_id)
     if prog["all_complete"]:
-        return "모든 미션을 완료했어요! 선물 상점에 가 보세요."
+        from . import shopflag   # v4.1.10: 상점 켬/끔 문구(seed/shop_texts.json)
+        return shopflag.text("play_all_complete")
     mode = db.get_setting("mode", "tour")
     if mode != "ordered":   # 붐비지 않는 미션 안내 (app/crowd.py) — 지정 순서 모드는 순서 우선
         from . import crowd
@@ -276,7 +282,7 @@ def submit_result(sid, submit_key, result, owner_ok):
         if not s["preview"] and s["student_id"] is not None and not event_state.reward_allowed(s["started_at"], now):
             # v3.6: 행사 종료 후 보상 유예 시간이 지난 제출 — 기록·보상 없이 안내만
             unit = mod["manifest"].get("score_unit", "점")
-            resp = {"ok": True, "preview": False, "event_ended": True, "event_msg": event_state.ENDED_MSG,
+            resp = {"ok": True, "preview": False, "event_ended": True, "event_msg": event_state.ended_msg(),
                     "result": {"score": score, "score_text": f"{score}{unit}", "stars": stars, "coins": 0,
                                "coin_note": "행사가 끝나 보상이 지급되지 않았어요.", "completed": False}}
             c.execute(

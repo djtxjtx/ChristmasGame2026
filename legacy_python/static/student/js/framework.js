@@ -412,7 +412,7 @@
     stars.setAttribute('aria-label', '별 ' + r.stars + '개');
     $('res-coins').textContent = (r.coins > 0 ? '+' + r.coins : '0');
     $('res-coin-note').textContent = r.coin_note || '';
-    $('res-balance').textContent = d.me ? d.me.coins_available : '-';
+    $('res-balance').textContent = d.me ? XC.coinText(d.me) : '-';
     $('res-done').textContent = d.progress ? d.progress.completed + ' / ' + d.progress.total : '-';
     $('res-left').textContent = d.progress ? d.progress.remaining : '-';
     $('res-next').textContent = d.next_hint || '';

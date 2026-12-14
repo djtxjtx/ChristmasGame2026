@@ -30,6 +30,21 @@
     });
   };
 
+  /* v4.1.10 선물 상점 켬/끔: 서버가 모든 화면에 붙이는 플래그 하나(<html data-shop>)만 본다. */
+  XC.shopOn = document.documentElement.getAttribute('data-shop') !== 'off';
+  /* 화면에 보일 코인: 상점 켬 = 사용 가능 코인, 끔 = 누적 코인(랭킹 점수). long=true 면 "60 코인 · 랭킹에 반영돼요" (문구는 서버 데이터) */
+  XC.coinText = function (me, long) {
+    if (!me) return '-';
+    var v = me.coins_shown !== undefined ? me.coins_shown : me.coins_available;
+    return String(v) + (long && me.coin_suffix ? me.coin_suffix : '');
+  };
+
+  /* 안내 화면(message.html): data-auto-go 초 뒤 버튼 주소로 자동 이동(v4.1.10 상점 끔 안내 → 미션 지도) */
+  (function () {
+    var sec = +(document.body && document.body.getAttribute('data-auto-go')) || 0, a = document.getElementById('msg-link');
+    if (sec > 0 && a) setTimeout(function () { location.href = a.getAttribute('href'); }, sec * 1000);
+  })();
+
   XC.qs = function (name) {
     var m = new RegExp('[?&]' + name + '=([^&]*)').exec(location.search);
     return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : null;

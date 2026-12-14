@@ -429,7 +429,7 @@
     (S.allTags || []).forEach(function (t) {
       var li = el('li');
       li.appendChild(el('b', '', t.code));
-      li.appendChild(el('span', t.kind === 'NEW' ? 'wait-tag' : '', kinds[t.kind] + (t.game_name ? ' · ' + t.game_name : '') + (t.kind === 'NEW' ? ' (컴퓨터에서 지정 필요)' : '')));
+      li.appendChild(el('span', t.kind === 'NEW' ? 'wait-tag' : '', kinds[t.kind] + (t.shop_off ? ' (꺼짐 — 상점 사용 꺼짐)' : '') + (t.game_name ? ' · ' + t.game_name : '') + (t.kind === 'NEW' ? ' (컴퓨터에서 지정 필요)' : '')));
       li.appendChild(el('span', t.verified_at ? 'ok-tag' : 'muted', t.verified_at ? '✅ ' + fmtT(t.verified_at) : '폰 확인 전'));
       ul.appendChild(li);
     });

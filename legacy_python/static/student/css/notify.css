@@ -1,0 +1,40 @@
+/* v4.1.9 학생 알림 상자(공통) — 화면 위 고정, 내용을 밀지 않음. 노치(safe-area) 아래부터. */
+.xt-stack { position: fixed; left: 0; right: 0; top: 0; z-index: 2000; pointer-events: none;
+  padding: calc(6px + env(safe-area-inset-top, 0px)) calc(8px + env(safe-area-inset-right, 0px)) 0 calc(8px + env(safe-area-inset-left, 0px));
+  display: flex; flex-direction: column; align-items: center; gap: 6px; box-sizing: border-box; }
+.xt-toast { pointer-events: auto; position: relative; width: 100%; max-width: 464px; box-sizing: border-box; background: #fff; color: #10233a;
+  border-radius: 14px; box-shadow: 0 8px 24px rgba(5, 15, 30, .35); border-left: 6px solid #2e8b57; overflow: hidden;
+  transform: translateY(calc(-120% - 20px)); opacity: 0; transition: transform .25s ease-out, opacity .25s; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.xt-toast.in { transform: translateY(0); opacity: 1; }
+.xt-toast.out { transform: translateY(calc(-120% - 20px)); opacity: 0; }
+.xt-toast.xt-k-order, .xt-toast.xt-k-pre, .xt-toast.xt-k-queue { border-left-color: #e0a100; }
+.xt-toast.xt-k-announce { border-left-color: #c0392b; }
+.xt-row { display: flex; align-items: center; gap: 8px; padding: 10px 4px 10px 12px; min-height: 48px; }
+.xt-ico { font-size: 1.4rem; flex: 0 0 auto; }
+.xt-text { flex: 1 1 auto; min-width: 0; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; word-break: keep-all; }
+.xt-x { flex: 0 0 48px; width: 48px; height: 48px; border: 0; background: transparent; font-size: 1.1rem; color: #5b6b7d; border-radius: 10px; }
+.xt-bar { height: 4px; background: #e6ebf1; }
+.xt-bar i { display: block; height: 100%; width: 100%; background: #2e8b57; transform-origin: left; animation: xt-prog linear forwards; }
+.xt-toast.hold .xt-bar i { animation-play-state: paused; }
+@keyframes xt-prog { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.xt-more { pointer-events: auto; background: #0f2a45; color: #fff; font-weight: 800; border-radius: 999px; padding: 2px 12px; font-size: .9rem; }
+.xt-unlock { pointer-events: auto; min-height: 48px; border: 0; border-radius: 999px; background: #ffd34d; color: #10233a; font-weight: 800; padding: 0 18px; box-shadow: 0 4px 14px rgba(5, 15, 30, .3); }
+/* 🔔 알림함 버튼 + 빨간 배지 */
+.xt-bell { position: relative; min-width: 48px; min-height: 48px; border: 0; background: transparent; font-size: 1.3rem; padding: 0 6px; flex: 0 0 auto; }
+.xt-bell-float { position: fixed; top: calc(6px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); z-index: 30;
+  background: rgba(255, 255, 255, .92); border-radius: 50%; box-shadow: 0 2px 8px rgba(5, 15, 30, .3); }
+.xt-badge { position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; border-radius: 9px; background: #e02424; color: #fff;
+  font-size: .7rem; font-weight: 800; line-height: 18px; text-align: center; padding: 0 4px; box-sizing: border-box; }
+.xt-box-back { position: fixed; inset: 0; z-index: 1900; background: rgba(5, 15, 30, .55); display: flex; align-items: flex-end; justify-content: center; }
+.xt-box { width: 100%; max-width: 480px; max-height: 80vh; overflow: auto; background: #fff; color: #10233a; border-radius: 18px 18px 0 0;
+  padding: 12px 14px calc(14px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
+.xt-box-head { display: flex; align-items: center; justify-content: space-between; }
+.xt-box-head h2 { margin: 6px 0; font-size: 1.15rem; }
+.xt-box-x { width: 48px; height: 48px; border: 0; background: transparent; font-size: 1.1rem; }
+.xt-list { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 10px; }
+.xt-item { display: flex; gap: 8px; align-items: flex-start; padding: 10px; min-height: 48px; box-sizing: border-box; border-radius: 12px; background: #f3f6fa; color: inherit; text-decoration: none; }
+.xt-item.unread { background: #fff6dc; }
+.xt-item-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.xt-item-text small { display: block; margin-top: 2px; }
+.xt-me .xt-switch { display: flex; align-items: center; gap: 6px; min-height: 48px; font-weight: 700; }
+.xt-me .xt-switch input { width: 28px; height: 28px; }

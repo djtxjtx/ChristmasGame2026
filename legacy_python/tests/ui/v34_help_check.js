@@ -13,6 +13,7 @@ async function adminCtx(b, vp, lang) {
   await p.request.post(BASE + '/api/admin/setup', { data: { password: PW } });
   const r = await (await p.request.post(BASE + '/api/admin/login', { data: { password: PW } })).json();
   if (!r.ok) throw new Error('admin login');
+  await p.request.post(BASE + '/api/admin/shop', { headers: { 'X-CG': '1' }, data: { enabled: true } });   // v4.1.10: 상점 기본 끔 → 이 검사는 '상점 켬'에서 그대로
   return { ctx, p };
 }
 

@@ -14,6 +14,7 @@ from flask import Response, jsonify, redirect, request, send_file, session
 from . import awards, config, duels, levels, db, games_registry, netinfo, play, promo, security, shop
 from . import event_state
 from . import tag_setup as _tag_setup   # v3.8 휴대폰 한 대로 태그 등록
+from . import shopflag as _shopflag   # v4.1.10 선물 상점 켜기·끄기(한 곳에서 판단)
 
 GAME_FIELDS_TEXT = {"name": 30, "description": 300, "howto": 300, "hint": 60, "icon_emoji": 8}
 IMPACT_MSG = "이미 진행한 학생 기록과 랭킹에 영향이 있을 수 있습니다. 계속할까요?"
@@ -135,8 +136,11 @@ def register_admin(app, helpers):
         slot_summary = []
         for s in db.q("SELECT * FROM promo_slots ORDER BY sort_order"):
             n = sum(1 for sp in sponsors if s["key"] in json.loads(sp["slots_json"] or "[]"))
-            slot_summary.append({"key": s["key"], "label": s["label"], "enabled": bool(s["enabled"]), "sponsors": n})
-        tags = [{"code": t["code"], "name": t["name"], "access": t["access_count"], "last": t["last_access_at"], "active": bool(t["active"])}
+            slot_summary.append({"key": s["key"], "label": s["label"], "enabled": bool(s["enabled"]), "sponsors": n,
+                                 "shop_hidden": s["key"] in _shopflag.hidden_promo_slots()})   # v4.1.10 상점 끔: 상점 전용 슬롯 표시 안 함
+        shop_on = _shopflag.enabled()
+        tags = [{"code": t["code"], "name": t["name"], "access": t["access_count"], "last": t["last_access_at"], "active": bool(t["active"]),
+                 "shop_off": t["kind"] == "SHOP" and not shop_on}   # v4.1.10 상점 끔 → SHOP 태그 '꺼짐'
                 for t in db.q("SELECT * FROM tags ORDER BY code")]
         from . import crowd   # 미션별 혼잡도(색·인원) + 5분 넘게 붐빔 경고
         crowd_warnings, crowd_th = crowd.dashboard_info(rows)
@@ -148,7 +152,8 @@ def register_admin(app, helpers):
             online=online, total_students=total_students, games=rows, tags=tags,
             mission_total=len(active_ids), completion_rate=round(100 * done_total / denom) if denom else 0,
             all_complete_students=_all_complete_count(active_ids),
-            notices=db.get_setting("admin_notices", []) or [],
+            notices=[n for n in (db.get_setting("admin_notices", []) or []) if _shopflag.enabled() or not _shopflag.is_shop_notice(n)],
+            shop_enabled=_shopflag.enabled(),   # v4.1.10: 끔이면 교환 대기 카드·[교환 신청 마감]·상점 경고 숨김, 미수령만 표시
             pending_orders=db.q1("SELECT COUNT(*) AS c FROM orders WHERE status='pending'")["c"],
             unpicked_orders=db.q1("SELECT COUNT(*) AS c FROM orders WHERE status='approved'")["c"],   # v3.6 승인됨·미수령(수령 시 차감 없음)
             unpicked_alert=_unpicked_alert(),
@@ -642,6 +647,7 @@ def register_admin(app, helpers):
                 "require_token": bool(t["require_token"]), "url": netinfo.tag_url(t, base),
                 "access_count": t["access_count"], "last_access_at": t["last_access_at"], "verified_at": t["verified_at"],
                 "verified_host": t["verified_host"], "setup_status": _tag_setup.status_of(t),   # v3.8 기록 확인·재기록 필요 (app/tag_setup.py)
+                "shop_off": t["kind"] == "SHOP" and not _shopflag.enabled(),   # v4.1.10 상점 끔 → SHOP 태그 '꺼짐'(삭제 안 함)
                 "completed": db.q1("SELECT COUNT(*) AS c FROM completions WHERE game_id=? AND completed=1", (t["game_id"],))["c"] if t["game_id"] else None,
                 "visitors": db.q1("SELECT COUNT(DISTINCT student_id) AS c FROM tag_visits WHERE tag_code=?", (t["code"],))["c"]}
 
@@ -865,6 +871,9 @@ def register_admin(app, helpers):
         codes = [c for c in (request.args.get("codes") or "").split(",") if c]
         rows = db.q("SELECT * FROM tags WHERE active=1 ORDER BY code") if not codes else \
             db.q(f"SELECT * FROM tags WHERE code IN ({','.join('?' * len(codes))}) ORDER BY code", codes)
+        from . import shopflag   # v4.1.10: 상점 끔이면 SHOP 태그는 인쇄 목록에서 뺌(태그는 그대로)
+        if not shopflag.enabled():
+            rows = [t for t in rows if t["kind"] != "SHOP"]
         games = {g["id"]: g for g in db.q("SELECT * FROM games")}
         qr_on = bool(db.get_setting("qr_enabled", True))
         style = request.args.get("style", "card")
@@ -1358,7 +1367,8 @@ h2 {{ margin:2mm 0; font-size:18pt; }} .sub {{ margin:0 0 2mm; }}
     SETTING_KEYS = {"level_down_coin_pct": int, "level_up_coin_pct": int, "allow_level_shift": bool, "wifi_ssid": str, "wifi_password": str, "wifi_security": str, "wifi_hidden": bool, "duel_enabled": bool, "duel_max_bet": int, "duel_tap_seconds": int, "mode": str, "qr_enabled": bool, "tag_token_in_url": bool, "event_minutes": int, "all_complete_bonus": int,
                     "max_pause_sec": int, "allow_signup": bool, "login_qr_enabled": bool,"show_ranking_to_students": bool, "ranking_size": int,
                     "port": int, "host_ip_override": str,
-                    "crowd_free_max": int, "crowd_busy_min": int}   # 혼잡도 기준(app/crowd.py)
+                    "crowd_free_max": int, "crowd_busy_min": int,   # 혼잡도 기준(app/crowd.py)
+                    "notice_toast_sec": int, "notice_sound": bool}   # v4.1.9 학생 알림 상자 표시 시간(3~30초)·알림 소리
 
     @app.route("/api/admin/settings")
     @admin_required
@@ -1393,6 +1403,8 @@ h2 {{ margin:2mm 0; font-size:18pt; }} .sub {{ margin:0 0 2mm; }}
                         return err("서버 주소 형식이 올바르지 않습니다.")
                 if typ is int and k != "port":
                     v = max(0, min(100000, v))
+                if k == "notice_toast_sec":
+                    v = max(3, min(30, v))
                 db.set_setting(k, v, c)
             db.log_admin("settings", ",".join(k for k in b if k in SETTING_KEYS), c)
         msg = "저장했습니다."

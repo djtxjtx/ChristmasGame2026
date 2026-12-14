@@ -120,10 +120,16 @@
     ['promo', '협찬·홍보 관리', promoTab], ['settings', '네트워크·설정', settings]
   ];
   if (window.XStations) TABS.splice(5, 0, ['stations', '현장 게임 관리', function () { XStations.tab(main, every); }]);   // v4.1 현장 보드게임 (admin_stations.js)
+  // v4.1.10 선물 상점 끔(서버가 <html data-shop> 하나로 알려 줌): [상품]·[교환 승인] 메뉴를 숨긴다.
+  // 화면 자체는 남겨 [설정]의 '상점 데이터 보기(읽기 전용)'로 열 수 있다(쓰기는 서버가 403).
+  var SHOP_ON = document.documentElement.getAttribute('data-shop') !== 'off';
+  var SHOP_TABS = { orders: 1, products: 1 };
+  window.XAdmin.shopOn = SHOP_ON;
   var navBtns = {};
   TABS.forEach(function (t) {
     var b = h('button', { onclick: function () { go(t[0]); } }, t[1]);
-    navBtns[t[0]] = b; nav.appendChild(b);
+    navBtns[t[0]] = b;
+    if (SHOP_ON || !SHOP_TABS[t[0]]) nav.appendChild(b);
   });
   window.XAdmin.navBtns = navBtns; window.XAdmin.go = function (k) { go(k); };   // v3.7 도움 요청 배지·학생 관리 바로 가기 (admin_notice.js)
   function go(key) {
@@ -132,12 +138,15 @@
     Object.keys(navBtns).forEach(function (k) { navBtns[k].classList.toggle('on', k === key); });
     try { localStorage.setItem('xmas_admin_tab', key); } catch (e) { }
     main.textContent = '';
+    if (!SHOP_ON && SHOP_TABS[key]) main.appendChild(h('div', { cls: 'note red', id: 'shop-readonly' }, '🔒 선물 상점 사용이 꺼져 있어 읽기 전용입니다. 지난 기록 보기와 CSV 내보내기만 할 수 있습니다. ',
+      h('a', { href: '/api/admin/shop/orders.csv' }, '교환 기록 CSV 내보내기'), ' · [네트워크·설정]에서 "상점 사용"을 켜면 원래대로 돌아옵니다.'));
     TABS.filter(function (t) { return t[0] === key; })[0][2]();
   }
   function every(sec, fn) { timers.push(setInterval(function () { if (!document.hidden) fn(); }, sec * 1000)); }
   document.getElementById('logout').onclick = function () { api('POST', '/api/admin/logout', {}).then(function () { location.reload(); }); };
   // 승인 대기 건수 배지 (모든 화면에서 갱신)
   function pendingBadge() {
+    if (!SHOP_ON) return;   // v4.1.10 상점 끔: 교환 대기 배지 없음
     api('GET', '/api/admin/orders?status=pending').then(function (d) {
       var b = navBtns.orders; var n = (d.orders || []).length;
       b.textContent = '교환 승인'; if (n) b.appendChild(h('span', { cls: 'badge' }, String(n)));
@@ -166,9 +175,13 @@
         add(box, h('div', { cls: 'kpis' },
           kpi(d.online, '현재 스마트폰 접속(2분 내)'), kpi(d.total_students, '전체 가입 학생'),
           kpi(d.mission_total, '활성 미션 수'), kpi(d.completion_rate + '%', '전체 미션 완료율'),
-          kpi(d.all_complete_students, '전체 완료 학생'), kpi(d.pending_orders, '승인 대기 교환'),
-          d.unpicked_orders === undefined ? null : h('div', { cls: 'kpi' + (d.unpicked_alert ? ' kpi-alert' : ''), id: 'kpi-unpicked' }, h('b', {}, String(d.unpicked_orders)), h('span', {}, d.unpicked_alert ? '⚠️ 미수령 선물(행사 종료됨)' : '미수령 선물')),   // v3.6
+          kpi(d.all_complete_students, '전체 완료 학생'), d.shop_enabled === false ? null : kpi(d.pending_orders, '승인 대기 교환'),
+          d.unpicked_orders === undefined || (d.shop_enabled === false && !d.unpicked_orders) ? null : h('div', { cls: 'kpi' + (d.unpicked_alert ? ' kpi-alert' : ''), id: 'kpi-unpicked' }, h('b', {}, String(d.unpicked_orders)), h('span', {}, d.unpicked_alert ? '⚠️ 미수령 선물(행사 종료됨)' : '미수령 선물')),   // v3.6
           kpi(d.mode_label, '운영 모드')));
+        if (d.shop_enabled === false && d.unpicked_orders) {   // v4.1.10 상점 끔: 승인됐지만 아직 안 받은 선물은 선생님이 직접 처리
+          add(box, h('div', { cls: 'note row', id: 'shop-off-unpicked' }, h('span', { style: 'flex:1' }, '🎁 선물 상점은 꺼져 있습니다. 승인됐지만 아직 받지 않은 선물 ' + d.unpicked_orders + '건이 남아 있습니다.'),
+            h('button', { onclick: function () { try { sessionStorage.setItem('xmas_ord_sub', 'unpicked'); } catch (e) { } go('orders'); } }, '미수령 목록')));
+        }
         if (window.XEvent) XEvent.panel(box, d, load);   // 행사 상태·[행사 종료]·시상 (admin_event.js)
         if (window.XTreasure) XTreasure.dashPanel(box, d);   // v3.7 숨은 보물 발견 현황 (admin_treasure.js)
         if (window.XStations) XStations.dashPanel(box, d);   // v4.1 현장 보드게임 요약 (admin_stations.js)
@@ -192,11 +205,11 @@
         add(box, h('div', { cls: 'panel tbl-wrap' }, h('h3', {}, '게임별 현황'),
           h('table', {}, h('thead', {}, h('tr', {}, ['게임', '혼잡도(3분 내)', '태그 접속', '방문 인원', '진행 중', '완료 인원', '평균 소요', '일시 중지', '동시 접속 제한(0=없음)'].map(function (x) { return h('th', {}, x); }))), tb)));
         var tt = h('tbody');
-        d.tags.forEach(function (t) { tt.appendChild(h('tr', {}, h('td', {}, t.code), h('td', {}, t.name), h('td', { cls: 'num' }, t.access), h('td', {}, fmtT(t.last)), h('td', {}, h('span', { cls: 'tag ' + (t.active ? 'on' : 'off') }, t.active ? '활성' : '비활성')))); });
+        d.tags.forEach(function (t) { tt.appendChild(h('tr', {}, h('td', {}, t.code), h('td', {}, t.name), h('td', { cls: 'num' }, t.access), h('td', {}, fmtT(t.last)), h('td', {}, t.shop_off ? h('span', { cls: 'tag off' }, '꺼짐 (상점 사용 꺼짐)') : h('span', { cls: 'tag ' + (t.active ? 'on' : 'off') }, t.active ? '활성' : '비활성')))); });
         add(box, h('div', { cls: 'panel tbl-wrap' }, h('h3', {}, 'NFC 태그별 접속 횟수'), h('p', { cls: 'muted small' }, '※ 접속 횟수는 태그 URL 접속 수입니다. URL은 복사·공유될 수 있어 실제 NFC 태그를 대었는지는 증명하지 못합니다(QR 접속과도 구분 불가).'),
           h('table', {}, h('thead', {}, h('tr', {}, ['코드', '이름', '접속', '마지막 접속', '상태'].map(function (x) { return h('th', {}, x); }))), tt)));
         var ps = h('ul');
-        d.promo.slots.forEach(function (s) { ps.appendChild(h('li', {}, s.label + ' — ' + (s.enabled ? '켜짐' : '꺼짐') + ', 노출 협찬사 ' + s.sponsors + '곳')); });
+        d.promo.slots.forEach(function (s) { ps.appendChild(h('li', {}, s.label + ' — ' + (s.shop_hidden ? '선물 상점 꺼짐 — 표시 안 함(설정은 그대로)' : (s.enabled ? '켜짐' : '꺼짐')) + ', 노출 협찬사 ' + s.sponsors + '곳')); });
         add(box, h('div', { cls: 'panel' }, h('h3', {}, '협찬·홍보 요약'),
           h('p', {}, '현재 노출 중인 협찬사 ', h('b', {}, String(d.promo.active_sponsors)), '곳 · 협찬사 없을 때 기본 표시: ', d.promo.default_mode, d.promo.global_off ? h('span', { cls: 'tag off' }, ' 전체 홍보 꺼짐') : null), ps));
       });
@@ -631,7 +644,7 @@
           h('td', {}, nmI), h('td', {}, t.kind === 'NEW' ? [h('div', { cls: 'tag warn' }, '미지정 카드 — 지정하세요'), ks, ' ', gs._slot] : gs, t.kind === 'GAME' && t.game_id && !t.game_active ? h('div', { cls: 'tag warn' }, '연결 게임 비활성') : null,
             t.kind === 'REAL' ? h('div', { cls: 'small muted' }, '선생님 휴대폰으로 찍으면 타이머 시작' + (t.game_active ? '' : ' (타이머 없음)')) : null),
           h('td', {}, loc),
-          h('td', {}, h('span', { cls: 'tag ' + (t.active ? 'on' : 'off') }, t.active ? '활성' : '비활성'),
+          h('td', {}, t.shop_off ? h('span', { cls: 'tag off' }, '꺼짐 (상점 사용 꺼짐)') : h('span', { cls: 'tag ' + (t.active ? 'on' : 'off') }, t.active ? '활성' : '비활성'),
             h('div', {}, h('button', { onclick: function () { api('POST', '/api/admin/tags/' + t.code, { active: !t.active }).then(function (r) { result(r); load(); }); } }, t.active ? '비활성화' : '활성화'))),
           h('td', { cls: 'small', style: 'max-width:260px;word-break:break-all' }, t.url, h('div', {}, h('button', { onclick: function () { copy(t.url); } }, 'URL 복사'))),
           h('td', {}, data.qr_enabled ? [h('img', { cls: 'qr-img', src: '/api/admin/tags/' + t.code + '/qr.png?t=' + Date.now(), alt: 'QR' }), h('div', {}, h('a', { href: '/api/admin/tags/' + t.code + '/qr.png?download=1' }, 'QR 저장'))] : h('span', { cls: 'muted small' }, 'QR 꺼짐')),
@@ -962,6 +975,37 @@
             var a = Math.max(0, +cfm.value || 0), b = Math.max(1, +cbm.value || 0);
             if (b <= a) { toast('붐빔 기준은 여유 기준보다 커야 합니다.'); return; }
             api('POST', '/api/admin/settings', { crowd_free_max: a, crowd_busy_min: b }).then(function (x) { result(x); });
+          } }, '저장'))));
+      // v4.1.10 선물 상점 사용 (app/shopflag.py) — 끄면 대기 신청은 '운영 종료로 취소'(코인 변화 없음), 승인·미수령은 그대로
+      var shopCb = h('input', { type: 'checkbox', id: 'set-shop-enabled', checked: SHOP_ON });
+      var shopInfo = h('span', { cls: 'small muted', id: 'shop-counts' });
+      api('GET', '/api/admin/shop').then(function (x) { if (x.ok) shopInfo.textContent = '대기 신청 ' + x.pending + '건 · 미수령 ' + x.unpicked + '건 · 전체 교환 기록 ' + x.orders_total + '건'; });
+      add(box, h('div', { cls: 'panel', id: 'shop-settings' }, h('h3', {}, '🎁 선물 상점'),
+        h('p', { cls: 'small muted' }, '끄면 학생 화면의 상점 버튼·상점 화면·교환 신청·영수증 QR·상점 안내 문구가 모두 사라지고, 코인은 "랭킹 점수"로만 보입니다. 상품·교환·코인·랭킹 기록은 지우지 않으며 다시 켜면 원래대로 돌아옵니다. 끌 때 승인 대기 신청은 "운영 종료로 취소"(승인 전이라 코인 변화 없음)되고, 승인됐지만 아직 받지 않은 선물은 그대로 남아 미수령 목록에서 직접 처리합니다. 바꾸기 직전에 DB를 자동 백업합니다.'),
+        h('p', {}, h('label', {}, shopCb, ' 상점 사용'), ' ',
+          h('button', { cls: 'primary', id: 'shop-save', onclick: function () {
+            var on = shopCb.checked;
+            if (on === SHOP_ON) { toast('바뀐 것이 없습니다.'); return; }
+            if (!on && !confirm('선물 상점을 끌까요? 승인 대기 중인 교환 신청은 모두 "운영 종료로 취소"됩니다(코인 변화 없음). 승인됐지만 받지 않은 선물은 남습니다.')) { shopCb.checked = SHOP_ON; return; }
+            api('POST', '/api/admin/shop', { enabled: on }).then(function (x) {
+              if (!x.ok) { result(x); return; }
+              alert(x.message);
+              location.reload();
+            });
+          } }, '저장'), ' ', shopInfo),
+        SHOP_ON ? null : h('p', {}, h('a', { href: '#', id: 'shop-data-link', onclick: function (e) { e.preventDefault(); try { sessionStorage.setItem('xmas_ord_sub', 'approve'); } catch (er) { } go('orders'); } }, '상점 데이터 보기(읽기 전용)'),
+          ' · ', h('a', { href: '/api/admin/shop/orders.csv' }, '교환 기록 CSV'),
+          ' · ', h('a', { href: '#', onclick: function (e) { e.preventDefault(); try { sessionStorage.setItem('xmas_ord_sub', 'unpicked'); } catch (er) { } go('orders'); } }, '미수령 목록'))));
+      // v4.1.9 학생 알림 상자(위에서 내려오는 알림): 표시 시간·알림 소리 (app/student_notices.py)
+      var nts = h('input', { type: 'number', min: 3, max: 30, value: s.notice_toast_sec || 10, style: 'width:70px', id: 'set-notice-sec' });
+      var nsd = h('input', { type: 'checkbox', checked: s.notice_sound !== false, id: 'set-notice-sound' });
+      add(box, h('div', { cls: 'panel', id: 'notice-settings' }, h('h3', {}, '🔔 학생 알림 상자'),
+        h('p', { cls: 'small muted' }, '선물·교환 결과·공지·보물·현장 게임 결과·곧 차례예요 알림이 학생 화면 위에서 잠깐 내려왔다가 사라집니다. 사라진 알림은 학생 화면의 🔔 알림함에 남습니다. "차례예요" 호출·경기 타이머·오류 안내·고정 공지는 사라지지 않습니다.'),
+        h('p', {}, '표시 시간 ', nts, ' 초 (3~30) · ', h('label', {}, nsd, ' 알림 소리 "띵"(한 번) 켜기'), ' ',
+          h('button', { cls: 'primary', onclick: function () {
+            var v = Math.max(3, Math.min(30, Math.round(+nts.value || 10)));
+            nts.value = v;
+            api('POST', '/api/admin/settings', { notice_toast_sec: v, notice_sound: nsd.checked }).then(function (x) { result(x); });
           } }, '저장'))));
       add(box, h('div', { cls: 'panel' }, h('h3', {}, '운영 모드·보상'),
         h('div', { cls: 'form-grid' }, h('label', {}, '운영 모드', mode),

@@ -98,6 +98,9 @@ def status_of(t, cur=None):
 
 def ordered_tags(active_only=True):
     rows = db.q("SELECT * FROM tags" + (" WHERE active=1" if active_only else ""))
+    from . import shopflag   # v4.1.10: 상점 끔이면 SHOP 태그는 '꺼짐'(삭제 안 함) → 등록 도우미·목록에서 뺌
+    if not shopflag.enabled():
+        rows = [t for t in rows if t["kind"] != "SHOP"]
     return sorted(rows, key=lambda t: (KIND_ORDER.get(t["kind"], 9), t["code"]))
 
 

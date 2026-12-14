@@ -47,13 +47,21 @@ def page(name, folder=PAGES_DIR, **vars):
         text = f.read()
     for k, v in vars.items():
         text = text.replace("{{" + k + "}}", html.escape(str(v), quote=True))
+    # v4.1.10 선물 상점 켬/끔: 모든 화면에 플래그 하나(<html data-shop>) + 상태별 문구({{shop:키}}, app/seed/shop_texts.json)
+    from . import shopflag
+    on = shopflag.enabled()
+    text = text.replace('<html lang="ko"', '<html lang="ko" data-shop="' + ("on" if on else "off") + '"', 1)
+    if "{{shop:" in text:
+        tx = shopflag.texts(on)
+        text = re.sub(r"\{\{shop:([a-z_]{1,40})\}\}", lambda m: html.escape(tx.get(m.group(1), ""), quote=True), text)
     resp = Response(text, mimetype="text/html")
     resp.headers["Cache-Control"] = "no-store"
     return resp
 
 
-def message_page(title, body, link="/map", link_text="미션 지도로 가기", status=200):
-    r = page("message.html", title=title, body=body, link=link, link_text=link_text)
+def message_page(title, body, link="/map", link_text="미션 지도로 가기", status=200, auto_go=0):
+    # auto_go: 몇 초 뒤 link 로 자동 이동(0 = 안 함, v4.1.10 상점 끔 안내)
+    r = page("message.html", title=title, body=body, link=link, link_text=link_text, auto_go=int(auto_go or 0))
     r.status_code = status
     return r
 
@@ -381,9 +389,13 @@ def register(app):
         return jsonify({"ok": True})
 
     def notifications(st):
-        rows = db.q(
-            "SELECT o.id, o.status, o.reject_reason, p.name FROM orders o JOIN products p ON p.id=o.product_id "
-            "WHERE o.student_id=? AND o.student_seen=0 AND o.status IN ('approved','rejected')", (st["id"],))
+        from . import shopflag   # v4.1.10: 상점 끔이면 새 교환 알림을 보내지 않음(지난 알림은 알림함에 남음)
+        if not shopflag.enabled():
+            rows = []
+        else:
+            rows = db.q(
+                "SELECT o.id, o.status, o.reject_reason, p.name FROM orders o JOIN products p ON p.id=o.product_id "
+                "WHERE o.student_id=? AND o.student_seen=0 AND o.status IN ('approved','rejected')", (st["id"],))
         out = [{"type": "order", "id": r["id"], "status": r["status"], "product": r["name"], "reason": r["reject_reason"] or ""} for r in rows]
         for r in db.q("SELECT id, kind, delta, stars, activity, memo FROM coin_ledger WHERE student_id=? AND kind IN ('teacher','duel') "
                       "AND student_seen=0 ORDER BY id", (st["id"],)):
@@ -481,7 +493,7 @@ def register(app):
             ok, reason = play.can_play(st["id"], g)
             from . import event_state
             if not event_state.can_start_game():
-                ok, reason = False, event_state.ENDED_MSG
+                ok, reason = False, event_state.ended_msg()
         # 한 단계 쉽게 / 지금 단계 / 한 단계 어렵게 (lv1 → 보조 모드, lv6 → 도전 모드)
         shift_options = {}
         for step in (-1, 0, 1):
@@ -545,7 +557,7 @@ def register(app):
         else:
             from . import event_state
             if not event_state.can_start_game():   # v3.6: [행사 종료] 후 새 게임 시작 차단
-                return err(event_state.ENDED_MSG, 403, event_ended=True)
+                return err(event_state.ended_msg(), 403, event_ended=True)
             ok, reason = play.can_play(st["id"], g)
             if not ok:
                 return err(reason, 403)
@@ -666,6 +678,9 @@ def register(app):
     def api_promo():
         keys = [k for k in (request.args.get("slots") or "").split(",") if re.match(r"^[a-z_]{2,30}$", k)][:12]
         nocount = request.args.get("nocount") == "1" and is_admin()
+        from . import shopflag   # v4.1.10: 상점 끔이면 상점 전용 슬롯(shop_top·product_badge)은 표시 안 함(협찬 데이터는 그대로)
+        hide = shopflag.hidden_promo_slots()
+        keys = [k for k in keys if k not in hide]
         return jsonify({"ok": True, "slots": promo.resolve_slots(keys, count_stats=not nocount)})
 
     @app.route("/api/event")
@@ -714,3 +729,9 @@ def register(app):
     _station_api.register(app, helpers={"err": err, "body": body, "admin_required": admin_required, "is_admin": is_admin,
                                         "student_required": student_required, "current_student": current_student,
                                         "page": page, "message_page": message_page})
+    # v4.1.10 선물 상점 켜기·끄기 — 상점 API·화면을 한 곳에서 막음 (app/shopflag.py)
+    from . import shopflag as _shopflag
+    _shopflag.register(app, helpers={"err": err, "admin_required": admin_required, "message_page": message_page})
+    # v4.1.9 학생 알림 상자·알림함 (app/student_notices.py)
+    from . import student_notices as _student_notices
+    _student_notices.register(app, helpers={"student_required": student_required, "body": body})

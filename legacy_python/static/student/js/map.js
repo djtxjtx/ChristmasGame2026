@@ -9,7 +9,7 @@
 
   function render(d) {
     $('who').textContent = '🎅 ' + d.me.name;
-    $('coins').textContent = '🪙 ' + d.me.coins_available;
+    $('coins').textContent = '🪙 ' + XC.coinText(d.me);
     $('stars').textContent = '⭐ ' + d.me.stars;
     if (d.event_name) $('event-name').textContent = d.event_name;
     $('done').textContent = d.progress.completed + '/' + d.progress.total;
@@ -24,7 +24,7 @@
       d.mode === 'ordered' ? '🧭 정해진 순서대로 미션을 진행해요.' : '🎮 원하는 미션을 골라 도전하세요!';
     // v3.6: 행사 시간 제한 없음(시간 표시 없음). 선생님이 [행사 종료]를 누른 뒤에만 안내
     var ev = d.event || {}, eb = $('event-banner');
-    if (eb) { eb.hidden = !ev.ended; eb.textContent = ev.ended ? '🎁 ' + ev.ended_msg : ''; }
+    if (eb) { eb.hidden = !ev.ended; eb.textContent = ev.ended ? (XC.shopOn ? '🎁 ' : '🏆 ') + ev.ended_msg : ''; }
     games = d.games;
     // 붐비지 않는 미션 안내: 추천 문구(서버 계산, 혼잡도는 서버에서 30초마다 갱신)
     var rec = d.recommend || null, recEl = $('crowd-rec');

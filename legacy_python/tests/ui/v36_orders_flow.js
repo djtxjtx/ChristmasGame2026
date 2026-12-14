@@ -38,6 +38,7 @@ async function layout(p) {
     await a.request.post(BASE + '/api/admin/setup', { data: { password: PW } });
     await a.request.post(BASE + '/api/admin/login', { data: { password: PW } });
     const H = { headers: { 'X-CG': '1' } };
+    await a.request.post(BASE + '/api/admin/shop', { ...H, data: { enabled: true } });   // v4.1.10: 상점 기본 끔 → 이 검사는 '상점 켬'에서 그대로
     await a.request.post(BASE + '/api/admin/products', { ...H, multipart: { name: '곰인형', price: '10', stock: '3', per_student_limit: '0' } });
     await a.request.post(BASE + '/api/admin/products', { ...H, multipart: { name: '사탕', price: '5', stock: '10', per_student_limit: '0' } });
     const prods = Object.fromEntries((await (await a.request.get(BASE + '/api/admin/products')).json()).products.map(p => [p.name, p.id]));

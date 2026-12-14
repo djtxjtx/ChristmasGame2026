@@ -164,7 +164,8 @@ def history(limit=50):
 
 def public(a):
     return {"id": a["id"], "text": a["text"], "important": a["important"], "target_name": a["target_name"],
-            "target": a["target"], "created_at": a["created_at"]}
+            "target": a["target"], "created_at": a["created_at"],
+            "pinned": not a.get("duration_sec")}   # v4.1.9: '내릴 때까지' 공지 = 고정(띠 유지), 시간 공지 = 알림 상자 1번
 
 
 def for_student(st, rows=None):

@@ -28,6 +28,12 @@ DEFAULTS = {
 ENDED_MSG = "행사가 끝났어요! 선물 상점에서 선물을 교환하세요"
 SHOP_CLOSED_MSG = "교환 신청이 마감되었어요"
 
+
+def ended_msg():
+    """학생에게 보일 행사 종료 안내(v4.1.10: 상점 켬/끔에 따라 seed/shop_texts.json 의 event_ended)."""
+    from . import shopflag
+    return shopflag.text("event_ended") or ENDED_MSG
+
 _clock = time.time   # 테스트에서 바꿔 끼울 수 있음
 
 
@@ -126,4 +132,4 @@ def status():
 def public_status():
     """학생 화면용 (시간·남은 시간 정보 없음)."""
     return {"ended": is_ended(), "shop_open": shop_open(),
-            "ended_msg": ENDED_MSG if is_ended() else "", "shop_closed_msg": "" if shop_open() else SHOP_CLOSED_MSG}
+            "ended_msg": ended_msg() if is_ended() else "", "shop_closed_msg": "" if shop_open() else SHOP_CLOSED_MSG}

@@ -28,7 +28,7 @@
         h('b', { cls: ended ? 'tag off' : 'tag on' }, ended ? '종료됨' : '진행 중'),
         ' · 진행 시간(참고용) ', fmtElapsed(ev.elapsed_sec),
         ended ? ' · 종료 ' + fmtTime(ev.ended_at) + (ev.grace_over ? ' · 보상 유예 끝' : ' · 보상 유예 중') : '',
-        ' · 교환 신청 ', h('b', {}, ev.shop_open ? '받는 중' : '마감됨')),
+        d.shop_enabled === false ? null : ' · 교환 신청 ', d.shop_enabled === false ? null : h('b', {}, ev.shop_open ? '받는 중' : '마감됨')),
       h('p', { cls: 'small muted' }, '진행 시간이 길어져도 아무것도 자동으로 멈추지 않습니다. 선생님이 [행사 종료]를 누를 때만 종료됩니다.'),
       h('div', { cls: 'row' },
         !ended ? h('button', { cls: 'danger', onclick: function () {
@@ -36,10 +36,10 @@
         } }, '행사 종료') : h('button', { onclick: function () {
           if (confirm('행사를 다시 진행할까요? 새 게임 시작과 게임 보상이 다시 켜집니다. (확정 순위는 [최종 순위 다시 계산]을 누를 때만 바뀝니다)')) act({ action: 'resume' }, '행사를 다시 진행합니다.');
         } }, '행사 다시 진행'),
-        ev.shop_open ? h('button', { onclick: function () {
+        d.shop_enabled === false ? null : ev.shop_open ? h('button', { onclick: function () {
           if (confirm('선물 교환 신청을 마감할까요? 승인·수령 처리는 계속할 수 있습니다.')) act({ action: 'close_shop' }, '교환 신청을 마감했습니다.');
         } }, '교환 신청 마감') : h('button', { onclick: function () { act({ action: 'open_shop' }, '교환 신청을 다시 받습니다.'); } }, '교환 신청 다시 받기')));
-    if (d.unpicked_orders !== undefined && ended) {
+    if (d.unpicked_orders !== undefined && ended && (d.shop_enabled !== false || d.unpicked_orders)) {
       add(p, h('p', { cls: 'note' + (d.unpicked_orders ? ' red' : '') }, '🎁 아직 받아 가지 않은 선물: ' + d.unpicked_orders + '건'));
     }
     // 최종 순위·시상·결과

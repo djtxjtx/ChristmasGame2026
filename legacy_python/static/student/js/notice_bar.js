@@ -22,6 +22,7 @@
   var REASONS = [['tag', '📱', '태그가 안 돼요'], ['game', '🎮', '게임이 안 돼요'], ['login', '🔑', '로그인·비밀번호'], ['gift', '🎁', '선물 교환'], ['other', '💬', '기타']];
   var KO = { button: '선생님 도와주세요', sent: '선생님께 알렸어요. 지금 있는 곳에서 기다려 주세요', going: '선생님이 오고 있어요 🏃',
     title: '무엇을 도와줄까요?', close: '닫기', fail: '보내지 못했어요. Wi-Fi를 확인해 주세요.' };
+  if (!XC.shopOn) REASONS = REASONS.filter(function (r) { return r[0] !== 'gift'; });   // v4.1.10 상점 끔: '선물 교환' 이유 없음
   var S = { ann: null, help: null, got: false };
 
   function ls(k, v) {
@@ -118,6 +119,7 @@
   function curAnn() {
     var a = S.ann;
     if (!a) return null;
+    if (a.pinned === false && window.XNotify) return null;   // v4.1.9: 시간이 정해진 공지는 알림 상자(notify.js)로 한 번, 띠는 고정 공지만
     if (String(ls(CLOSED_KEY)) === String(a.id)) return null;
     return a;
   }

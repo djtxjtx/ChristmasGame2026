@@ -1,11 +1,11 @@
-/* v4.1 현장 보드게임 — 지도·게임·상점 화면 공통: 줄 서기 띠, "내 차례예요" 전체 화면 알림(소리·진동), 미리 알림, 결과 팝업.
+/* v4.1 현장 보드게임 — 지도·게임·상점 화면 공통: 줄 서기 띠, "내 차례예요" 전체 화면 알림(소리·진동). 미리 알림·결과·줄 안내는 notify.js(공통 알림 상자).
  * 지도 화면에는 "🎲 보드게임 존"(#board-zone)과 "지금 바로 할 수 있는 보드게임" 안내를 그린다.
  * 게임 중이면 공통 프레임워크(XmasGame.pauseFromOutside)로 미니게임을 잠시 멈춘다. 게임 이름·개수는 서버 데이터. */
 (function () {
   'use strict';
   if (!window.XS) return;
   var el = XS.el, btn = XS.btn;
-  var bar = null, space = null, over = null, lastCalled = null, lastPre = null, shownResult = {}, shownNotice = {};
+  var bar = null, space = null, over = null, lastCalled = null, lastPre = null;
   var page = document.body.classList.contains('play-page') ? 'play' : (document.getElementById('board-zone') ? 'map' : 'other');
 
   function ensureBar() {
@@ -61,35 +61,8 @@
     XS.vibrate([400, 150, 400, 150, 400]);
     XS.sound.play('alert', 'turn', !!e.alert_sound);   // 소리는 브라우저가 허용한 경우에만(이 화면에서 한 번이라도 누른 뒤)
   }
-  function showResult(r) {
-    if (shownResult[r.match_id]) return;
-    shownResult[r.match_id] = 1;
-    closeOver();
-    over = el('div', 'sa-over'); over._key = 'r' + r.match_id;
-    var box = el('div', 'sa-box');
-    var card = el('div', 'st-result');
-    card.appendChild(el('div', 'muted', r.emoji + ' ' + r.station_name));
-    card.appendChild(el('div', 't', r.title));
-    if (r.coin_line) card.appendChild(el('div', 'c', '🪙 ' + r.coin_line + (r.stars ? ' · ' + '★★★'.slice(0, r.stars) : '')));
-    if (r.note) card.appendChild(el('p', 'muted', r.note));
-    if (r.rank_band && r.rank_band.rank) card.appendChild(el('p', 'muted', (r.rank_band.group_name || '') + ' ' + r.rank_band.rank + '위'));
-    box.appendChild(card);
-    box.appendChild(btn('btn-green', '확인', function () {
-      XS.api('POST', '/api/stations/me/seen', { result_match: r.match_id });
-      closeOver();
-    }));
-    over.appendChild(box);
-    document.body.appendChild(over);
-  }
-  function notices(list) {
-    var ids = [];
-    (list || []).forEach(function (n) {
-      if (shownNotice[n.id]) return;
-      shownNotice[n.id] = 1; ids.push(n.id);
-      XS.toast(n.text, 5000);
-    });
-    if (ids.length) XS.api('POST', '/api/stations/me/seen', { notice_ids: ids });
-  }
+  // v4.1.9: 결과 저장·곧 차례예요·줄 안내는 공통 알림 상자(notify.js, /api/notices)가 한 번만 보여 준다.
+  //         여기서는 사라지면 안 되는 "🔔 차례예요" 호출 화면과 줄 띠만 그린다.
 
   function poll() {
     if (document.hidden) return;
@@ -99,10 +72,8 @@
       renderBar(e);
       if (e && e.status === 'called') { alertCalled(e); lastCalled = e.match_id; }
       else if (over && over._key && over._key.charAt(0) === 'c') closeOver();
-      if (e && e.pre_text && e.pre_text !== lastPre) { lastPre = e.pre_text; XS.vibrate(200); XS.toast(e.emoji + ' ' + e.name + ': ' + e.pre_text, 4000); }
-      if (!e || !e.pre_text) lastPre = null;
-      if (d.result && page !== 'play') showResult(d.result);
-      notices(d.notices);
+      if (e && e.pre_text && e.pre_text !== lastPre && window.XNotify) XNotify.poll();   // 곧 차례예요 → 알림 상자 바로 확인
+      lastPre = e && e.pre_text ? e.pre_text : null;
     }).catch(function () {});
   }
 

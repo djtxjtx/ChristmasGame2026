@@ -58,7 +58,9 @@ def seed_items():
                     if not key:
                         continue
                     row = {"key": key, "icon": clean_text(it.get("icon"), 8)[0], "label": clean_text(it.get("label"), 60)[0],
-                           "ui": bool(it.get("ui"))}   # ui=True: 도움말 창 고정 문구(제목·닫기 등), 목록에는 안 나옴
+                           "ui": bool(it.get("ui")),   # ui=True: 도움말 창 고정 문구(제목·닫기 등), 목록에는 안 나옴
+                           # v4.1.10 선물 상점 끔: shop_only = 상점 켬일 때만, noshop_for = 상점 끔일 때 그 키 대신 보임
+                           "shop_only": bool(it.get("shop_only")), "noshop_for": str(it.get("noshop_for") or "")}
                     for lg in LANGS:
                         row[lg] = clean_text(it.get(lg))[0]
                     items.append(row)
@@ -94,13 +96,30 @@ def merged_items():
     return out
 
 
+def _for_shop_state(items):
+    """v4.1.10: 상점 켬/끔에 맞는 도움말만(데이터: seed 의 shop_only·noshop_for). 키는 그대로 두고 내용만 바꾼다."""
+    from . import shopflag
+    if shopflag.enabled():
+        return [x for x in items if not x.get("noshop_for")]
+    alt = {x["noshop_for"]: x for x in items if x.get("noshop_for")}
+    out = []
+    for x in items:
+        if x.get("shop_only") or x.get("noshop_for"):
+            continue
+        a = alt.get(x["key"])
+        if a:
+            x = dict(a, key=x["key"])
+        out.append(x)
+    return out
+
+
 def resolve(lang, keys=None):
     """학생 화면용: (언어, 도움말 항목 목록, 도움말 창 고정 문구 dict). 번역이 없으면 한국어(fallback=True)."""
     lang = norm_lang(lang) or "ko"
     want = None
     if keys:
         want = [k for k in keys if k]
-    allitems = merged_items()
+    allitems = _for_shop_state(merged_items())
     items = [x for x in allitems if not x["ui"]]
     if want is not None:
         by = {x["key"]: x for x in items}

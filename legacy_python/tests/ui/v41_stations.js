@@ -175,9 +175,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await overflow(E, 'map_alert_320');
     await small(E, 'map_alert');
     await shot(E, 'map_turn_alert_320');
-    out.resultPopupF = null;
-    await F.goto(BASE + '/map');
-    out.resultPopupF = await waitText(F, '.sa-over', '바잡기', 8000);
+    // v4.1.9: 결과는 공통 알림 상자(notify.js)로 한 번 — 결과 팝업(.sa-over) 대신
+    out.resultPopupF = await waitText(F, '.xt-toast', '바잡기', 12000);
 
     // ---------- 6. 엉덩이 털기 타이머: 두 휴대폰 시간 맞춤(한 대는 시계 5초 어긋남)·카운트다운·소리 순서·새로고침 ----------
     const S1 = await phone(320), S2 = await phone(375, { skew: 5000 });

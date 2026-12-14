@@ -361,8 +361,10 @@ def export_xlsx():
         r5.append([_fmt_t(o["created_at"]), o["sname"] or "", o["sgrade"] or "", o["pname"] or "", o["qty"], o["qty"] * o["price_each"],
                    label.get(o["status"], o["status"]), "미수령" if o["status"] == "approved" else ("수령" if o["status"] == "delivered" else ""),
                    o["reject_reason"] or "", _fmt_t(o["decided_at"]), _fmt_t(o["delivered_at"])])
-    sheet("상품 교환 내역", ["신청 시각", "이름", "학년", "상품", "수량", "코인", "상태", "수령 여부", "거절 사유", "승인·거절 시각", "수령 시각"],
-          r5, [16, 14, 7, 20, 6, 8, 12, 9, 20, 16, 16])
+    from . import shopflag   # v4.1.10: 상점 끔 + 지난 교환 기록 없음 → 교환 시트를 넣지 않음(기록이 있으면 포함)
+    if shopflag.enabled() or r5:
+        sheet("상품 교환 내역", ["신청 시각", "이름", "학년", "상품", "수량", "코인", "상태", "수령 여부", "거절 사유", "승인·거절 시각", "수령 시각"],
+              r5, [16, 14, 7, 20, 6, 8, 12, 9, 20, 16, 16])
     # ⑥ 협찬 노출 통계 (집계 수치만)
     names = {s["id"]: s["name"] for s in db.q("SELECT id,name FROM sponsors")}
     slots = {s["key"]: s["label"] for s in db.q("SELECT key,label FROM promo_slots")}

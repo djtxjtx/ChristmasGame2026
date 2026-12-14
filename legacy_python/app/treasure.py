@@ -318,7 +318,10 @@ def handle_scan(tag, st, admin, nxt, message_page):
     if status == "exhausted":
         return message_page(MSG_EXHAUSTED, "다른 숨은 보물도 찾아보세요!")
     if status == "ended":
-        return message_page(MSG_ENDED, "선물 상점에서 모은 코인으로 선물을 교환하세요.", link="/shop", link_text="선물 상점 가기")
+        from . import shopflag   # v4.1.10: 상점 끔이면 상점 안내 없이 지도로
+        if shopflag.enabled():
+            return message_page(MSG_ENDED, shopflag.text("treasure_ended_sub"), link="/shop", link_text="선물 상점 가기")
+        return message_page(MSG_ENDED, shopflag.text("treasure_ended_sub"))
     return message_page(MSG_INACTIVE, "다른 미션 태그를 찾아보세요!")
 
 

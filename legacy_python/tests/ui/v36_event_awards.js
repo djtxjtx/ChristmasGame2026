@@ -10,6 +10,7 @@ const PEOPLE = [['김가나', '초1', 50], ['이다라', '초2', 30], ['박마�
     const adm = await request.newContext({ baseURL: BASE, extraHTTPHeaders: { 'X-CG': '1' } });
     await adm.post('/api/admin/setup', { data: { password: PW } });
     await adm.post('/api/admin/login', { data: { password: PW } });
+    await adm.post('/api/admin/shop', { data: { enabled: true } });   // v4.1.10: 상점 기본 끔 → 이 검사는 '상점 켬'에서 그대로
     await adm.post('/api/admin/settings', { data: { mode: 'free' } });
     const studs = [];
     for (const [n, g] of PEOPLE) {

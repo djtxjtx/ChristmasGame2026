@@ -39,6 +39,10 @@ def env(tmp_path, monkeypatch):
     from app.server import create_app
     app = create_app()
     app.config["TESTING"] = True
+    # v4.1.10: 선물 상점 기본값은 '끔'. 기존 상점 테스트는 지시대로 '상점 켬' 상태에서 그대로 돌린다.
+    # (상점 끔 동작은 tests/test_v4110_shop_off.py 가 직접 끄고 검사한다.)
+    from app import db as _db
+    _db.set_setting("shop_enabled", True)
     yield app, clock
 
 
