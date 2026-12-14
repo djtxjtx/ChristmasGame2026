@@ -292,6 +292,7 @@ class _GiftCard extends StatelessWidget {
             const SizedBox(height: 12),
             const CGText('수령 번호', style: TextStyle(color: C.muted, fontWeight: FontWeight.w700)),
             Semantics(
+              container: true,
               label: '수령 번호 $code',
               excludeSemantics: true,
               child: FittedBox(

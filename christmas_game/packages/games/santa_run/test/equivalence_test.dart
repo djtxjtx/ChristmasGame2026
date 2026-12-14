@@ -1,0 +1,67 @@
+// legacy game.js 와의 동등성: 같은 설정·같은 난수 시드·같은 프레임의 같은 입력(점프·슬라이딩 누름/뗌·일시정지)
+// → 결과 JSON·끝난 프레임이 같아야 한다. legacy 결과는 test/equivalence/gen_legacy.mjs 가 실제 Chromium 에서 기록.
+import 'package:cg_game_kit/cg_game_kit.dart';
+import 'package:cg_game_santa_run/src/santa_sim.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'equivalence/eq_support.dart';
+
+void main() {
+  final manifest = loadManifest();
+  final scenarios = loadScenarios();
+
+  test('시나리오 수 (lv1~lv6 × normal/assist/challenge × 3가지 플레이)', () => expect(scenarios.length, 54));
+
+  for (final sc in scenarios) {
+    test('${sc['id']}', () {
+      final level = sc['level'] as String, mode = sc['mode'] as String;
+      final settings = (sc['settings'] as Map).cast<String, dynamic>();
+      expect(sameSettings(dartSettings(manifest, level, mode), settings), isTrue, reason: '설정 계산이 서버와 다름');
+      final legacy = (sc['legacy'] as Map).cast<String, dynamic>();
+      final dt = (sc['dt'] as num).toDouble();
+      var t = 0.0;
+      var paused = false, done = false;
+      final sim = SantaSim(
+        settings: settings,
+        rnd: mulberry32(sc['seed'] as int),
+        now: () => t,
+        big: level == 'lv1' || mode == 'assist',
+        lowFx: sc['lowFx'] as bool,
+        isPaused: () => paused,
+      );
+      sim.scale = 360 / 11; // legacy 드라이버 화면 360×600 → min(360/11, 600/8)
+      sim.init();
+      final actions = (legacy['actions'] as List).cast<Map<String, dynamic>>();
+      var ai = 0, doneFrame = -1;
+      for (var f = 0; f < (sc['maxFrames'] as int) && !done; f++) {
+        while (ai < actions.length && actions[ai]['f'] == f) {
+          switch (actions[ai++]['a']) {
+            case 'jump':
+              sim.tapJump();
+            case 'slideDown':
+              sim.slideDown();
+            case 'slideUp':
+              sim.slideUp();
+            case 'pause':
+              paused = true;
+              sim.pause();
+            case 'resume':
+              paused = false;
+          }
+        }
+        t += dt;
+        if (sim.tick(dt)) {
+          done = true;
+          doneFrame = f;
+          sim.end();
+        }
+      }
+      final result = sim.result();
+      expect(ai, actions.length, reason: '입력이 모두 쓰이지 않음');
+      expect(result, legacy['result'], reason: 'legacy 결과와 다름 (hits ${sim.hitLog})');
+      expect(doneFrame, legacy['doneFrame']);
+      final v = validateResult(manifest, settings, result, t);
+      expect(v.ok, isTrue, reason: v.reason);
+    });
+  }
+}

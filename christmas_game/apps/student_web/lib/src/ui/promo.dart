@@ -111,7 +111,6 @@ class _PromoSlotState extends State<PromoSlot> {
         child: Container(
           height: widget.height,
           margin: widget.margin,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
           clipBehavior: Clip.hardEdge,
           decoration: BoxDecoration(
             color: darkMode ? const Color(0x2EFFFFFF) : const Color(0xF0FFFFFF),
@@ -119,6 +118,8 @@ class _PromoSlotState extends State<PromoSlot> {
           ),
           child: Stack(children: [
             Positioned.fill(
+              left: 12,
+              right: 12,
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 600),
                 child: Row(
@@ -136,7 +137,7 @@ class _PromoSlotState extends State<PromoSlot> {
             if (label.isNotEmpty)
               Positioned(
                 top: 3,
-                right: -6,
+                right: 6,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 3),
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4), border: Border.all(color: const Color(0xFFD8DDE6))),

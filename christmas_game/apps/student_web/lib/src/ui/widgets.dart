@@ -32,10 +32,12 @@ class Btn extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: fontSize, height: 1.2));
     Widget b = Semantics(
+      container: true,
       button: true,
       enabled: enabled,
       label: label,
       excludeSemantics: true,
+      onTap: onTap,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
@@ -97,7 +99,7 @@ class ChipBox extends StatelessWidget {
       child: CGText(text, maxLines: 1, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: gold ? const Color(0xFF3A2A00) : Colors.white)),
     );
     if (onTap != null) {
-      c = Semantics(button: true, label: text, excludeSemantics: true, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: c));
+      c = Semantics(container: true, button: true, label: text, excludeSemantics: true, onTap: onTap, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: c));
     }
     return c;
   }
@@ -354,7 +356,7 @@ Future<T?> bottomSheet<T>(BuildContext context, WidgetBuilder builder, {double m
   );
 }
 
-/// 둥근 사각 아이콘 버튼 (✕, ? 등) 44~48px
+/// 둥근 사각 아이콘 버튼 (×, ? 등) 44~48px
 class SquareBtn extends StatelessWidget {
   const SquareBtn(this.label, {super.key, required this.onTap, this.semantic, this.bg = C.ghost, this.fg = C.ink, this.size = 48, this.circle = false, this.border});
   final String label;
@@ -366,9 +368,11 @@ class SquareBtn extends StatelessWidget {
   final Color? border;
   @override
   Widget build(BuildContext context) => Semantics(
+        container: true,
         button: true,
         label: semantic ?? label,
         excludeSemantics: true,
+        onTap: onTap,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,

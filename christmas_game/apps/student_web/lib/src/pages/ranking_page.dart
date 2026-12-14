@@ -164,10 +164,12 @@ class _RankingPageState extends State<RankingPage> with Polling {
               Padding(
                 padding: const EdgeInsets.only(right: 6),
                 child: Semantics(
+                  container: true,
                   button: true,
                   selected: t.$1 == tab,
                   label: 'tab ${t.$2}',
                   excludeSemantics: true,
+                  onTap: () => setState(() => tab = t.$1),
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () => setState(() => tab = t.$1),

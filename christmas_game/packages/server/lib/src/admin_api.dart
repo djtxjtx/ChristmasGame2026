@@ -264,7 +264,6 @@ int _allCompleteCount(List<Object?> ids) {
       [...ids, ids.length])!.i('c');
 }
 
-//PART2
 /// Python dict 비교(_nz 용): 숫자는 값으로, Map/List 는 깊게 비교.
 bool pyEq(Object? a, Object? b) {
   if (a is num && b is num) return a == b;
@@ -695,7 +694,6 @@ shelf.Response _resetSettings(List<String> ids, Map<String, Object?> b) {
   return ok({'message': '${ids.length}개 게임에 새 기본 난이도를 적용했습니다.'});
 }
 
-//PART3
 // ------------------------------------------------ NFC 태그
 Map<String, Object?> _tagJson(db.Row t, String base, Map<Object?, db.Row> games) {
   Object? gname;
@@ -1131,7 +1129,6 @@ void _registerProducts(App app) {
   }));
 }
 
-//PART4
 // ------------------------------------------------ 협찬·홍보
 Map<String, Object?> _sponsorJson(db.Row s) => {
       'id': s['id'], 'name': s['name'], 'memo': s['memo'], 'logo_s': promo.logoUrl(s['logo_key'], 's'),

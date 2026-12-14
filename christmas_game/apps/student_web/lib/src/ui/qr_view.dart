@@ -19,6 +19,7 @@ class QrView extends StatelessWidget {
       img = null;
     }
     return Semantics(
+      container: true,
       image: true,
       label: semanticLabel ?? 'QR',
       child: SizedBox(

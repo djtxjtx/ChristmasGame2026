@@ -1,0 +1,25 @@
+name: cg_game_code_breaker
+description: "마법의 암호 해독 (legacy games/code_breaker 을 Flutter 로 옮김)"
+publish_to: none
+version: 1.0.0
+resolution: workspace
+
+environment:
+  sdk: ^3.10.0
+  flutter: ">=3.38.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cg_game_kit:
+    path: ../../game_kit
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+# 이모지 그림 (Twemoji PNG, CC BY 4.0 — assets/emoji/LICENSE.txt)
+flutter:
+  assets:
+    - assets/emoji/

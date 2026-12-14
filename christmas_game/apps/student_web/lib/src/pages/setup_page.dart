@@ -275,10 +275,12 @@ class _SetupPageState extends State<SetupPage> {
 
   Widget _toggle(String label, bool on, VoidCallback f) => Expanded(
         child: Semantics(
+          container: true,
           button: true,
           toggled: on,
           label: label,
           excludeSemantics: true,
+          onTap: f,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: f,
@@ -373,10 +375,12 @@ class _SetupPageState extends State<SetupPage> {
           color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: isOpen ? C.green : C.line, width: 2)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Semantics(
+          container: true,
           button: true,
           expanded: isOpen,
           label: 'su-tag $code',
           excludeSemantics: true,
+          onTap: () => setState(() => open = isOpen ? null : code),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => setState(() => open = isOpen ? null : code),
@@ -488,9 +492,11 @@ class _SetupPageState extends State<SetupPage> {
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final l in locs)
             Semantics(
+              container: true,
               button: true,
               label: l,
               excludeSemantics: true,
+              onTap: () => setState(() => locCtl.text = l),
               child: GestureDetector(
                 onTap: () => setState(() => locCtl.text = l),
                 child: Container(
@@ -507,7 +513,6 @@ class _SetupPageState extends State<SetupPage> {
         const SizedBox(height: 8),
         Semantics(
           label: '설치 장소',
-          textField: true,
           child: TextField(controller: locCtl, maxLength: 60, decoration: const InputDecoration(hintText: '예: 2층 라운지 창문 옆', counterText: ''), onChanged: (_) => setState(() {})),
         ),
         const SizedBox(height: 10),

@@ -71,6 +71,10 @@ String _dirVersion(String path) {
   return sha1.convert(utf8.encode(entries.join())).toString().substring(0, 10);
 }
 
+/// Dart(Flutter) 게임 패키지 폴더인지 (pubspec.yaml 또는 lib/ 가 있음).
+bool isDartGame(String path) =>
+    File(p.join(path, 'pubspec.yaml')).existsSync() || Directory(p.join(path, 'lib')).existsSync();
+
 /// load_modules(force) — 모듈 이름 → {name, path, manifest, errors, valid, version, builtin}
 Map<String, Map<String, Object?>> loadModules({bool force = false}) {
   final sig = _signature();
@@ -90,8 +94,12 @@ Map<String, Map<String, Object?>> loadModules({bool force = false}) {
         man = decoded;
         errs = core.checkManifest(man);
         if (man['module'] != name) errs.add('manifest 의 module 값이 폴더 이름과 다릅니다');
+        // entry 파일 확인은 예전 JS 게임(추가 게임 폴더)에만 한다.
+        // 프로그램에 들어 있는 기본 모듈과 Dart(Flutter) 게임 패키지(pubspec.yaml 또는 lib/ 있음)는 entry 파일이 없다.
+        // 결과 검증 규칙(validation) 검사는 checkManifest 에서 모든 모듈에 그대로 적용된다.
         final builtin = p.equals(base, builtinDir);
-        if (!builtin && !File(p.join(path, (man['entry'] ?? 'game.js').toString())).existsSync()) {
+        final dartGame = isDartGame(path);
+        if (!builtin && !dartGame && !File(p.join(path, (man['entry'] ?? 'game.js').toString())).existsSync()) {
           errs.add('entry 스크립트 파일이 없습니다');
         }
       } catch (e) {

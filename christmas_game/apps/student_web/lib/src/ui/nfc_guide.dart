@@ -88,10 +88,12 @@ class _NfcGuideCardState extends State<NfcGuideCard> {
             if (i > 0) const SizedBox(width: 6),
             Expanded(
               child: Semantics(
+                container: true,
                 button: true,
                 selected: cur == k.$1,
                 label: k.$2,
                 excludeSemantics: true,
+                onTap: () => setState(() => cur = k.$1),
                 child: GestureDetector(
                   onTap: () => setState(() => cur = k.$1),
                   child: Container(
@@ -120,10 +122,12 @@ class _NfcGuideCardState extends State<NfcGuideCard> {
           decoration: BoxDecoration(color: const Color(0xFFFFF7E0), borderRadius: BorderRadius.circular(12)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Semantics(
+              container: true,
               button: true,
               expanded: wifiOpen,
               label: '📶 미션이 안 열리면? (모바일 데이터 쓰는 친구)',
               excludeSemantics: true,
+              onTap: () => setState(() => wifiOpen = !wifiOpen),
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => setState(() => wifiOpen = !wifiOpen),

@@ -232,9 +232,11 @@ class _MapPageState extends ConsumerState<MapPage> with Polling {
         const SizedBox(height: 6),
         Center(
           child: Semantics(
+            container: true,
             link: true,
             label: '정보 · 라이선스',
             excludeSemantics: true,
+            onTap: () => context.go('/about'),
             child: GestureDetector(
               onTap: () => context.go('/about'),
               child: Container(
@@ -252,9 +254,11 @@ class _MapPageState extends ConsumerState<MapPage> with Polling {
   Widget _lowFx() {
     final on = ref.watch(lowFxProvider);
     return Semantics(
+      container: true,
       checked: on,
       label: '저사양 모드',
       excludeSemantics: true,
+      onTap: () => ref.read(lowFxProvider.notifier).set(!on),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => ref.read(lowFxProvider.notifier).set(!on),
@@ -369,9 +373,11 @@ class _MapPageState extends ConsumerState<MapPage> with Polling {
       ]),
     );
     return Semantics(
+      container: true,
       button: true,
       label: 'mission ${g.s('name')} ${done ? '완료' : status}',
       excludeSemantics: true,
+      onTap: () => _showDetail(g),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => _showDetail(g),

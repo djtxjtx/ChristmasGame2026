@@ -136,9 +136,11 @@ class _PlayIntroState extends ConsumerState<_PlayIntro> {
     return PageShell(children: [
       Row(children: [
         Semantics(
+          container: true,
           button: true,
           label: '미션 지도로',
           excludeSemantics: true,
+          onTap: () => goPath(context, '/map'),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => goPath(context, '/map'),
@@ -203,14 +205,16 @@ class _PlayIntroState extends ConsumerState<_PlayIntro> {
       if (hasMore) ...[
         const SizedBox(height: 8),
         Semantics(
+          container: true,
           button: true,
           expanded: more,
           label: '글로 자세히 보기',
           excludeSemantics: true,
+          onTap: () => setState(() => more = !more),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => setState(() => more = !more),
-            child: SizedBox(height: 48, child: Center(child: CGText('${more ? '▾' : '▸'} 글로 자세히 보기', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)))),
+            child: SizedBox(height: 48, child: Center(child: CGText('${more ? '▼' : '▶'} 글로 자세히 보기', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)))),
           ),
         ),
         if (more)
@@ -229,10 +233,12 @@ class _PlayIntroState extends ConsumerState<_PlayIntro> {
     final oo = info!.mo('shift_options')?['$step'];
     final pct = oo is Map ? oo['coin_pct'] : null;
     return Semantics(
+      container: true,
       button: true,
       toggled: on,
       label: label,
       excludeSemantics: true,
+      onTap: () => setState(() => shift = on ? 0 : step),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => setState(() => shift = on ? 0 : step),
@@ -261,6 +267,11 @@ class _PlayIntroState extends ConsumerState<_PlayIntro> {
     setState(() => started = true);
   }
 
+  void _stopPlaceholder() {
+    appContainer.read(playingProvider.notifier).set(false);
+    setState(() => started = false);
+  }
+
   Widget _placeholder() {
     final g = info!.m('game');
     return Container(
@@ -271,16 +282,15 @@ class _PlayIntroState extends ConsumerState<_PlayIntro> {
             height: 56,
             child: Row(children: [
               Semantics(
+                container: true,
                 button: true,
                 label: '나가기',
                 excludeSemantics: true,
+                onTap: _stopPlaceholder,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    appContainer.read(playingProvider.notifier).set(false);
-                    setState(() => started = false);
-                  },
-                  child: const SizedBox(width: 56, height: 56, child: Center(child: CGText('✕', style: TextStyle(color: Colors.white, fontSize: 24)))),
+                  onTap: _stopPlaceholder,
+                  child: const SizedBox(width: 56, height: 56, child: Center(child: CGText('×', style: TextStyle(color: Colors.white, fontSize: 24)))),
                 ),
               ),
             ]),
@@ -339,7 +349,7 @@ class _HowtoCard extends StatelessWidget {
           height: 64,
           child: Stack(alignment: Alignment.center, children: [
             Emoji(card.s('icon').isEmpty ? '🎄' : card.s('icon'), size: 48),
-            if (bad) const Positioned(right: 0, top: 0, child: CGText('✕', style: TextStyle(color: C.red, fontSize: 26, fontWeight: FontWeight.w900))),
+            if (bad) const Positioned(right: 0, top: 0, child: CGText('×', style: TextStyle(color: C.red, fontSize: 26, fontWeight: FontWeight.w900))),
           ]),
         ),
         CGText(card.s('text'), domFallback: true, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),

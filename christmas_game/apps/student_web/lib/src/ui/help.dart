@@ -51,7 +51,7 @@ class HelpLangSelector extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cur = ref.watch(helpLangProvider);
-    final h = compact ? 44.0 : 48.0;
+    const h = 48.0; // 터치 48px (compact 도 같은 높이)
     final label = CGText('🌐 도움말 언어',
         maxLines: 1, style: TextStyle(fontWeight: FontWeight.w800, fontSize: compact ? 13 : 14.5, color: dark ? C.light : C.muted));
     final buttons = Row(children: [
@@ -59,11 +59,15 @@ class HelpLangSelector extends ConsumerWidget {
         if (i > 0) const SizedBox(width: 6),
         Expanded(
           child: Semantics(
+            container: true,
             button: true,
             selected: cur == l.$1,
             inMutuallyExclusiveGroup: true,
             label: l.$2,
             excludeSemantics: true,
+            onTap: () {
+              if (cur != l.$1) ref.read(helpLangProvider.notifier).set(l.$1, account: account);
+            },
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () {
@@ -114,9 +118,11 @@ class HelpQ extends StatelessWidget {
   final double size;
   @override
   Widget build(BuildContext context) => Semantics(
+        container: true,
         button: true,
         label: '도움말',
         excludeSemantics: true,
+        onTap: () => openHelpSheet(context, ctx),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => openHelpSheet(context, ctx),
@@ -189,7 +195,7 @@ class _HelpSheetState extends ConsumerState<_HelpSheet> {
         const Emoji('❓', size: 22),
         const SizedBox(width: 6),
         Expanded(child: _mixed(_ui('title', lang), lang, const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
-        SquareBtn('✕', semantic: '닫기', size: 44, onTap: () => Navigator.of(context).maybePop()),
+        SquareBtn('×', semantic: '닫기', size: 44, onTap: () => Navigator.of(context).maybePop()),
       ]),
       const HelpLangSelector(compact: true),
       Flexible(

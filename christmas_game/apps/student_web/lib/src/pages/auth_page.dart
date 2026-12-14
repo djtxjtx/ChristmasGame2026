@@ -137,7 +137,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
             Expanded(
               child: Builder(builder: (context) {
                 final gs = (g['grades'] as List? ?? const []).cast<Object>().map((e) => '$e').toList();
-                final cols = gs.length <= 3 ? 3 : 6;
+                final cols = 3; // 320px 에서도 버튼 폭 48px 이상 (초등 6개는 두 줄)
                 return LayoutBuilder(builder: (c, cons) {
                   final w = (cons.maxWidth - 6 * (cols - 1)) / cols;
                   return Wrap(spacing: 6, runSpacing: 6, children: [
@@ -145,11 +145,13 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                       SizedBox(
                         width: w,
                         child: Semantics(
+                          container: true,
                           button: true,
                           inMutuallyExclusiveGroup: true,
                           selected: grade == gr,
                           label: '${g.s('name')} ${gr.substring(1)}학년',
                           excludeSemantics: true,
+                          onTap: () => setState(() => grade = gr),
                           child: GestureDetector(
                             behavior: HitTestBehavior.opaque,
                             onTap: () => setState(() => grade = gr),
@@ -197,7 +199,6 @@ class _AuthPageState extends ConsumerState<AuthPage> {
             _label('이름 (아이디)'),
             Semantics(
               label: '이름 (아이디)',
-              textField: true,
               child: TextField(
                 key: const ValueKey('name'),
                 controller: name,
@@ -221,7 +222,6 @@ class _AuthPageState extends ConsumerState<AuthPage> {
             _label('비밀번호'),
             Semantics(
               label: '비밀번호',
-              textField: true,
               child: TextField(
                 key: const ValueKey('pin'),
                 controller: pin,
@@ -242,6 +242,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
               margin: const EdgeInsets.symmetric(vertical: 6),
               child: Semantics(
                 liveRegion: true,
+                excludeSemantics: err.isNotEmpty,
                 label: err.isEmpty ? null : 'error: $err',
                 child: CGText(err, style: const TextStyle(color: C.red, fontWeight: FontWeight.w700)),
               ),
@@ -268,9 +269,11 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   }
 
   Widget _link(String t, VoidCallback f) => Semantics(
+        container: true,
         link: true,
         label: t,
         excludeSemantics: true,
+        onTap: f,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: f,

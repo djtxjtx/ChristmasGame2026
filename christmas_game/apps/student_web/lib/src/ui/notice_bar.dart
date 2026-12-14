@@ -55,7 +55,7 @@ class NoticeBanner extends ConsumerWidget {
               child: CGText('${a['text'] ?? ''}', domFallback: true, style: TextStyle(fontWeight: FontWeight.w800, color: fg, height: 1.4)),
             ),
           ),
-          SquareBtn('✕', semantic: '공지 닫기', bg: Colors.transparent, fg: fg, onTap: () => ref.read(noticeProvider.notifier).close()),
+          SquareBtn('×', semantic: '공지 닫기', bg: Colors.transparent, fg: fg, onTap: () => ref.read(noticeProvider.notifier).close()),
         ]),
       ),
     );
@@ -113,9 +113,11 @@ class TeacherHelpBox extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Semantics(
+        container: true,
         button: true,
         label: '🙋 ${_ko['button']}',
         excludeSemantics: true,
+        onTap: () => openTeacherHelpSheet(context, screen),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => openTeacherHelpSheet(context, screen),
@@ -184,7 +186,7 @@ class _ReasonSheetState extends ConsumerState<_ReasonSheet> {
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         Expanded(child: Semantics(header: true, child: CGText('🙋 ${_ko['title']}', style: const TextStyle(fontSize: 18.5, fontWeight: FontWeight.w800)))),
-        SquareBtn('✕', semantic: _ko['close'], size: 44, onTap: () => Navigator.of(context).maybePop()),
+        SquareBtn('×', semantic: _ko['close'], size: 44, onTap: () => Navigator.of(context).maybePop()),
       ]),
       const SizedBox(height: 10),
       Flexible(
@@ -194,10 +196,12 @@ class _ReasonSheetState extends ConsumerState<_ReasonSheet> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Semantics(
+                  container: true,
                   button: true,
                   enabled: !busy,
                   label: 'reason ${r.$1} ${r.$3}',
                   excludeSemantics: true,
+                  onTap: busy ? null : () => _send(r.$1),
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: busy ? null : () => _send(r.$1),

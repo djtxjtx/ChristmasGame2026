@@ -17,6 +17,24 @@ dependencies:
   # BEGIN GENERATED GAME PACKAGES (tool/gen_game_registry.dart — 손으로 고치지 마세요)
   cg_game__template:
     path: ../../packages/games/_template
+  cg_game_bell_memory:
+    path: ../../packages/games/bell_memory
+  cg_game_catch_gifts:
+    path: ../../packages/games/catch_gifts
+  cg_game_code_breaker:
+    path: ../../packages/games/code_breaker
+  cg_game_elf_tap:
+    path: ../../packages/games/elf_tap
+  cg_game_jewel_pop:
+    path: ../../packages/games/jewel_pop
+  cg_game_memory_cards:
+    path: ../../packages/games/memory_cards
+  cg_game_santa_run:
+    path: ../../packages/games/santa_run
+  cg_game_snow_maze:
+    path: ../../packages/games/snow_maze
+  cg_game_spot_diff:
+    path: ../../packages/games/spot_diff
   # END GENERATED GAME PACKAGES
 
 dev_dependencies:

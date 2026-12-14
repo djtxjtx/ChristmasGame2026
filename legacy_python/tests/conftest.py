@@ -57,3 +57,12 @@ def admin_client(app):
     assert r.get_json()["ok"]
     c.environ_base["HTTP_X_CG"] = "1"
     return c
+
+
+# ---------------------------------------------------------------- Dart 서버 대상 모드
+# CG_TARGET=dart 이면 같은 테스트를 Dart 서버(christmas_game/packages/server)에 실제 HTTP 로 돌린다.
+# env / client / admin_client 를 dart_shim/cg_dart_adapter.py 의 것으로 바꾸고, `app` 은 dart_shim/app 대역을 쓴다.
+# CG_TARGET 이 없으면(일반 모드) 위 정의를 그대로 쓴다.
+if os.environ.get("CG_TARGET") == "dart":
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "dart_shim"))
+    from cg_dart_adapter import admin_client, client, env  # noqa: E402,F401,F811

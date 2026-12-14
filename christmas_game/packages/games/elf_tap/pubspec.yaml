@@ -1,0 +1,25 @@
+name: cg_game_elf_tap
+description: "장난꾸러기 요정 잡기 — 나타나는 요정 누르기 (legacy games/elf_tap 포팅)"
+publish_to: none
+version: 1.0.0
+resolution: workspace
+
+environment:
+  sdk: ^3.10.0
+  flutter: ">=3.38.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cg_game_kit:
+    path: ../../game_kit
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+# 게임 그림판 안의 이모지 그림 (Twemoji, CC BY 4.0 — assets/emoji/LICENSE.txt). ctx.asset('emoji/<코드>.png')
+flutter:
+  assets:
+    - assets/emoji/

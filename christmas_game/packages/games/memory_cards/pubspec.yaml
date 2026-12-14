@@ -1,0 +1,25 @@
+name: cg_game_memory_cards
+description: "크리스마스 기억 카드 — 같은 그림 짝 맞추기 (legacy games/memory_cards 포팅)"
+publish_to: none
+version: 1.0.0
+resolution: workspace
+
+environment:
+  sdk: ^3.10.0
+  flutter: ">=3.38.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cg_game_kit:
+    path: ../../game_kit
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+# 게임 그림판 안의 이모지 그림 (Twemoji, CC BY 4.0 — assets/emoji/LICENSE.txt). ctx.asset('emoji/<코드>.png')
+flutter:
+  assets:
+    - assets/emoji/

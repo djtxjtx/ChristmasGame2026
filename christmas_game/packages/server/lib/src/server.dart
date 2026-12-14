@@ -425,6 +425,7 @@ void register(App app) {
       'shift_options': shiftOptions, 'allow_shift': truthy(db.getSetting('allow_level_shift', true)) && !preview,
       'game': {
         'id': g['id'], 'name': g['name'], 'description': g['description'], 'howto': g['howto'],
+        'module': m, // Dart 판 추가 키(Flutter 게임 로더용). 예전 키는 그대로 둔다.
         'icon_emoji': g['icon_emoji'], 'icon_url': gameIconUrl(g),
         'orientation': manifest.containsKey('orientation') ? manifest['orientation'] : g['orientation'],
         'version': v,

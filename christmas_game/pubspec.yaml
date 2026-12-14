@@ -10,4 +10,13 @@ workspace:
   - tool/game_harness
   # BEGIN GENERATED GAME PACKAGES (tool/gen_game_registry.dart — 손으로 고치지 마세요)
   - packages/games/_template
+  - packages/games/bell_memory
+  - packages/games/catch_gifts
+  - packages/games/code_breaker
+  - packages/games/elf_tap
+  - packages/games/jewel_pop
+  - packages/games/memory_cards
+  - packages/games/santa_run
+  - packages/games/snow_maze
+  - packages/games/spot_diff
   # END GENERATED GAME PACKAGES
