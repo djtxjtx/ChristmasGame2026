@@ -5,6 +5,7 @@
 <meta name="format-detection" content="telephone=no">
 <link rel="stylesheet" href="/static/student/css/app.css?v=4110">
 <link rel="stylesheet" href="/static/student/css/help.css?v=4110">
+<link rel="stylesheet" href="/static/student/css/market.css?v=422">
 <title>내 정보 - 크리스마스 미션</title></head>
 <body data-help-sync><div class="wrap">
 <div class="topbar"><a class="chip" href="/map" style="text-decoration:none">← 지도</a><span class="who">🙂 내 정보</span><button class="help-q" type="button" data-help="me" aria-label="도움말">?</button></div>
@@ -13,7 +14,10 @@
   <div class="me-row"><span>학년</span><b id="me-grade">-</b></div>
   <div class="me-row"><span>{{shop:me_coin_label}}</span><b id="me-coins">🪙 -</b></div>
   <div class="me-row"><span>별</span><b id="me-stars">⭐ -</b></div>
+  <p class="mk-note" id="me-market-note">{{shop:market_coin_note}}</p>
 </div>
+<!-- v4.2.0~v4.2.2 마켓 주문 내역(키오스크 주문 + 관리 화면 결제, 상태: 완료/환불) -->
+<div class="card mk-orders" id="me-market" hidden><h2 style="margin:0 0 6px;font-size:1.1rem" id="me-market-title"></h2><div id="me-market-list"></div></div>
 <div class="card">
   <div data-help-lang></div>
   <p class="muted" style="margin:4px 0 0">도움말([?] 버튼, 그림 설명 카드, 설명 듣기)만 바뀌어요. 메뉴와 게임은 한국어 그대로예요.</p>
@@ -26,4 +30,4 @@
 <script src="/static/student/js/notice_bar.js?v=4110"></script>
 <link rel="stylesheet" href="/static/student/css/notify.css?v=4110">
 <script src="/static/student/js/notify.js?v=4110"></script>
-<script src="/static/student/js/me.js?v=4110"></script></body></html>
+<script src="/static/student/js/me.js?v=422"></script></body></html>

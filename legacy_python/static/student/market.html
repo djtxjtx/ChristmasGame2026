@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f2a45">
+<meta name="format-detection" content="telephone=no">
+<link rel="stylesheet" href="/static/student/css/app.css?v=422">
+<link rel="stylesheet" href="/static/student/css/help.css?v=422">
+<link rel="stylesheet" href="/static/student/css/market.css?v=422">
+<title>{{market_name}}</title></head>
+<body data-help-sync><div class="wrap">
+<!-- v4.2.0 SHOP 태그 → 마켓 안내: 내 코인 + 메뉴(읽기 전용). 휴대폰에서는 주문하지 않는다(카운터에서 주문). -->
+<div class="topbar"><a class="chip" href="/map" style="text-decoration:none">← 지도</a><span class="who" id="mk-title">{{market_name}}</span></div>
+<div class="card mk-head">
+  <div class="mk-coins"><span>내 코인</span><b id="mk-coins">🪙 -</b></div>
+  <p class="mk-where" id="mk-where">🧾 카운터에서 주문하세요</p>
+  <p class="muted" id="mk-closed" hidden>지금은 마켓이 닫혀 있어요.</p>
+</div>
+<div id="mk-menu"></div>
+<p class="muted center" id="mk-empty" hidden>아직 등록된 메뉴가 없어요.</p>
+</div>
+<script src="/static/student/js/common.js?v=422"></script>
+<script src="/static/student/js/help.js?v=422"></script>
+<link rel="stylesheet" href="/static/student/css/notify.css?v=422">
+<script src="/static/student/js/notify.js?v=422"></script>
+<script src="/static/student/js/market_info.js?v=422"></script></body></html>

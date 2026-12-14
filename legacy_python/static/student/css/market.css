@@ -1,0 +1,20 @@
+/* v4.2.0 학생 휴대폰: 마켓 안내·내 정보 주문 내역 (320~430px) */
+.mk-head .mk-coins { display: flex; justify-content: space-between; align-items: center; font-size: 1.1rem; }
+.mk-head .mk-coins b { font-size: 1.6rem; }
+.mk-where { margin: 10px 0 0; font-weight: 800; font-size: 1.1rem; color: var(--green-d); }
+.mk-cat h2 { margin: 0 0 8px; font-size: 1.1rem; }
+.mk-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); min-height: 56px; }
+.mk-item:first-of-type { border-top: 0; }
+.mk-img { width: 48px; height: 48px; flex: 0 0 48px; border-radius: 10px; object-fit: cover; background: #f4f6fa; display: flex; align-items: center; justify-content: center; font-size: 26px; }
+.mk-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.mk-info b { overflow-wrap: anywhere; }
+.mk-allergy { color: #a15c00; }
+.mk-price { font-weight: 800; white-space: nowrap; }
+.mk-item.soldout { opacity: .45; }
+.mk-orders .mk-o { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--line); }
+.mk-orders .mk-o:first-of-type { border-top: 0; }
+.mk-o .no { font-weight: 800; }
+.mk-o .it { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
+.mk-o .st { font-size: .85rem; padding: 2px 8px; border-radius: 10px; background: #e5f4ec; color: var(--green-d); }
+.mk-o .st.refunded { background: #fdecea; color: var(--red-d); }
+.mk-note { margin: 8px 0 0; font-weight: 700; color: var(--green-d); }

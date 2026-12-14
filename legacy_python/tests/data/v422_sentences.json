@@ -1,0 +1,39 @@
+{
+  "_comment": "v4.2.2 안내 문장 예문 — app/market_voice.py 와 static/market/voice.js 를 같은 예문으로 검사한다.",
+  "kiosk_template": "{이름} 학생이 {품목}을 주문했어요",
+  "cases": [
+    {"name": "김하늘", "items": [{"name": "초코과자", "qty": 1}], "omit_one": true, "want": "김하늘 학생이 초코과자를 주문했어요"},
+    {"name": "김하늘", "items": [{"name": "초코과자", "qty": 1}], "omit_one": false, "want": "김하늘 학생이 초코과자 1개를 주문했어요"},
+    {"name": "이도윤", "items": [{"name": "젤리", "qty": 1}, {"name": "초코우유", "qty": 1}], "omit_one": true, "want": "이도윤 학생이 젤리와 초코우유를 주문했어요"},
+    {"name": "이도윤", "items": [{"name": "초코과자", "qty": 1}, {"name": "주스", "qty": 2}], "omit_one": false, "want": "이도윤 학생이 초코과자 1개와 주스 2개를 주문했어요"},
+    {"name": "박서준", "items": [{"name": "초코과자", "qty": 1}, {"name": "주스", "qty": 2}], "omit_one": true, "want": "박서준 학생이 초코과자와 주스 2개를 주문했어요"},
+    {"name": "박서준", "items": [{"name": "사탕", "qty": 1}, {"name": "주스", "qty": 1}], "omit_one": true, "want": "박서준 학생이 사탕과 주스를 주문했어요"},
+    {"name": "최유나", "items": [{"name": "초코과자", "qty": 1}, {"name": "주스", "qty": 1}, {"name": "젤리", "qty": 3}], "omit_one": false, "want": "최유나 학생이 초코과자 1개 외 2가지를 주문했어요"},
+    {"name": "최유나", "items": [{"name": "초코과자", "qty": 1}, {"name": "주스", "qty": 1}, {"name": "젤리", "qty": 3}, {"name": "껌", "qty": 1}], "omit_one": true, "want": "최유나 학생이 초코과자 외 3가지를 주문했어요"},
+    {"name": "최유나", "items": [{"name": "초코과자", "qty": 2}, {"name": "주스", "qty": 1}, {"name": "젤리", "qty": 3}], "omit_one": true, "want": "최유나 학생이 초코과자 2개 외 2가지를 주문했어요"},
+    {"name": "정민", "items": [{"name": "떡", "qty": 1}], "omit_one": true, "want": "정민 학생이 떡을 주문했어요"},
+    {"name": "정민", "items": [{"name": "C콘", "qty": 1, "read_name": "씨콘"}], "omit_one": true, "want": "정민 학생이 씨콘을 주문했어요"},
+    {"name": "정민", "items": [{"name": "C콘", "qty": 1}], "omit_one": true, "want": "정민 학생이 C콘을 주문했어요"},
+    {"name": "정민", "items": [{"name": "콜라 500", "qty": 1}], "omit_one": true, "want": "정민 학생이 콜라 500을 주문했어요"},
+    {"name": "정민", "items": [{"name": "비타민 C", "qty": 1}], "omit_one": true, "want": "정민 학생이 비타민 C를 주문했어요"},
+    {"name": "정민", "items": [{"name": "MLB 캔디", "qty": 1}, {"name": "HDL", "qty": 1}], "omit_one": true, "want": "정민 학생이 MLB 캔디와 HDL을 주문했어요"},
+    {"name": "정민", "items": [{"name": "Popcorn", "qty": 1}], "omit_one": true, "want": "정민 학생이 Popcorn을 주문했어요"},
+    {"name": "정민", "items": [{"name": "Pepsi", "qty": 1}], "omit_one": true, "want": "정민 학생이 Pepsi를 주문했어요"},
+    {"name": "정민", "items": [{"name": "포카칩 2", "qty": 1}, {"name": "주스", "qty": 1}], "omit_one": true, "want": "정민 학생이 포카칩 2와 주스를 주문했어요"},
+    {"name": "정민", "items": [{"name": "젤리 3", "qty": 1}, {"name": "주스", "qty": 1}], "omit_one": true, "want": "정민 학생이 젤리 3과 주스를 주문했어요"},
+    {"name": "정민", "items": [{"name": "우유 (딸기)", "qty": 1}], "omit_one": true, "want": "정민 학생이 우유 (딸기)를 주문했어요"},
+    {"name": "정민", "items": [{"name": "🍫", "qty": 1}], "omit_one": true, "want": "정민 학생이 🍫를 주문했어요"},
+    {"name": "정민", "items": [{"name": "Kitkat", "qty": 1, "read_name": "킷캣"}], "omit_one": true, "want": "정민 학생이 킷캣을 주문했어요"}
+  ],
+  "particles": [
+    ["김하늘", "이", "김하늘이"], ["이도윤", "가", "이도윤이"], ["주스", "이", "주스가"], ["떡", "와", "떡과"], ["사과", "과", "사과와"],
+    ["10", "을", "10을"], ["2", "을", "2를"], ["A", "을", "A를"], ["L", "을", "L을"], ["Gum", "은", "Gum은"],
+    ["서울", "으로", "서울로"], ["집", "로", "집으로"], ["학교", "으로", "학교로"]
+  ],
+  "staff": [
+    {"amount": 25, "memo": "", "name": "김하늘", "want": "김하늘 학생이 25코인을 결제했어요"},
+    {"amount": 25, "memo": "초코과자 1, 주스 1", "name": "김하늘", "want": "김하늘 학생이 초코과자 1, 주스 1을 샀어요"},
+    {"amount": 10, "memo": "젤리", "name": "이도윤", "want": "이도윤 학생이 젤리를 샀어요"},
+    {"amount": 10, "memo": "떡볶이 컵", "name": "이도윤", "want": "이도윤 학생이 떡볶이 컵을 샀어요"}
+  ]
+}

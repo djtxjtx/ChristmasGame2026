@@ -43,6 +43,9 @@ def env(tmp_path, monkeypatch):
     # (상점 끔 동작은 tests/test_v4110_shop_off.py 가 직접 끄고 검사한다.)
     from app import db as _db
     _db.set_setting("shop_enabled", True)
+    # v4.2.0: 산타 마켓 기본값은 '켬'. 기존 테스트(코인 문구 등)는 마켓을 쓰지 않던 상태 그대로 돌리고,
+    # 마켓 동작은 tests/test_v420_*.py 가 직접 켜고 검사한다.
+    _db.set_setting("market_enabled", False)
     yield app, clock
 
 

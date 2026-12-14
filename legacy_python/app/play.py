@@ -73,7 +73,9 @@ def student_summary(st):
         "stars": st["stars"],
         # v4.1.10: 화면에 보일 코인 — 상점 켬 = 사용 가능 코인, 상점 끔 = 누적 코인(랭킹 점수) + "코인 · 랭킹에 반영돼요"
         "shop_enabled": shop_on,
-        "coins_shown": (balance - reserved) if shop_on else st["coins_earned"],
+        # v4.2.0 산타 마켓 사용 중(상점 끔) = 쓸 수 있는 코인(누적 − 마켓에서 쓴 코인)
+        "coins_shown": (balance - reserved) if (shop_on or shopflag.market_in_use()) else st["coins_earned"],
+        "market_enabled": (not shop_on) and shopflag.market_in_use(),
         "coin_suffix": shopflag.text("coin_suffix", shop_on),
     }
 

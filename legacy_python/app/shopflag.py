@@ -62,11 +62,31 @@ def _seed_data():
         return _seed["data"]
 
 
+def market_in_use():
+    """v4.2.0: 선물 상점은 꺼져 있고 산타 마켓을 쓰는 중 → 문구는 seed 의 market 값({마켓} = 마켓 이름)."""
+    try:
+        from . import market
+        return market.enabled()
+    except Exception:   # 마켓 표가 아직 없을 때(아주 이른 시작 단계)
+        return False
+
+
 def texts(on=None):
     """{키: 지금 상태의 문구}"""
     on = enabled() if on is None else on
     side = "on" if on else "off"
-    return {k: str((v or {}).get(side, "")) for k, v in (_seed_data().get("texts") or {}).items()}
+    mk = None
+    if not on and market_in_use():
+        from . import market
+        mk = market.market_name()
+    out = {}
+    for k, v in (_seed_data().get("texts") or {}).items():
+        v = v or {}
+        if mk is not None and v.get("market") is not None:
+            out[k] = str(v["market"]).replace("{마켓}", mk)
+        else:
+            out[k] = str(v.get(side, ""))
+    return out
 
 
 def text(key, on=None):

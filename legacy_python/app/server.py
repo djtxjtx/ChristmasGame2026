@@ -117,6 +117,8 @@ def admin_required(fn):
         if not is_admin():
             if request.cookies.get("xmas_teacher"):   # v4.1.2 호출판 로그인(선생님 4자리)으로는 관리자 기능을 열 수 없다
                 return err("호출판에서는 쓸 수 없는 기능입니다.", 403)
+            if request.cookies.get("xmas_kiosk") or request.cookies.get("xmas_market"):   # v4.2 키오스크·산타 마켓 관리 화면도 마찬가지
+                return err("키오스크·마켓 관리 화면에서는 쓸 수 없는 기능입니다.", 403)
             return err("관리자 로그인이 필요합니다.", 401, admin_login=True)
         if request.method in ("POST", "PUT", "DELETE") and request.headers.get("X-CG") != "1":
             return err("잘못된 요청입니다.", 403)
@@ -227,7 +229,9 @@ def register(app):
             return message_page("아직 준비 중인 카드예요", "선생님이 곧 미션을 연결할 거예요. 다른 미션 카드를 찾아보세요!")
         if admin and not st and tag["kind"] in ("GAME", "JOIN", "SHOP"):
             g = play.game_row(tag["game_id"]) if tag["game_id"] else None
-            what = {"JOIN": "학생 회원가입", "SHOP": "선물 상점"}.get(tag["kind"]) or ("미니게임: " + g["name"] if g else "미니게임(연결 안 됨)")
+            from . import market as _mk, shopflag as _sf
+            shop_what = (_mk.market_name() + " 안내") if (not _sf.enabled() and _mk.tag_active()) else "선물 상점"
+            what = {"JOIN": "학생 회원가입", "SHOP": shop_what}.get(tag["kind"]) or ("미니게임: " + g["name"] if g else "미니게임(연결 안 됨)")
             state = "" if (tag["kind"] != "GAME" or (g and g["active"] and not g["archived"])) else " — ⚠️ 연결된 게임이 꺼져 있어요"
             return message_page("✅ 카드 확인: " + tag["code"], "연결: " + what + state + ". 학생 휴대폰으로 찍으면 이 기능이 열려요. 연결 변경은 관리자 컴퓨터 > NFC 태그 관리에서 해요.",
                                 link="/teacher?tab=cards", link_text="카드 등록 화면으로")
@@ -255,6 +259,9 @@ def register(app):
         if not st:
             return redirect("/login?next=" + nxt)
         if tag["kind"] == "SHOP":
+            from . import market, shopflag   # v4.2.0: 상점 끔 + 마켓 안내 태그 켬 → 마켓 안내(내 코인·메뉴 읽기 전용)
+            if not shopflag.enabled() and market.tag_active():
+                return redirect("/market")
             return redirect("/shop")
         game = play.game_row(tag["game_id"]) if tag["game_id"] else None
         if not game or not game["active"] or game["archived"]:
@@ -732,6 +739,11 @@ def register(app):
     # v4.1.10 선물 상점 켜기·끄기 — 상점 API·화면을 한 곳에서 막음 (app/shopflag.py)
     from . import shopflag as _shopflag
     _shopflag.register(app, helpers={"err": err, "admin_required": admin_required, "message_page": message_page})
+    # v4.2.0~v4.2.2 🎅 산타 마켓: 키오스크·관리 화면·학생 안내·관리자 (app/market.py, app/market_api.py)
+    from . import market_api as _market_api
+    _market_api.register(app, helpers={"err": err, "body": body, "admin_required": admin_required,
+                                       "student_required": student_required, "current_student": current_student,
+                                       "page": page, "message_page": message_page})
     # v4.1.9 학생 알림 상자·알림함 (app/student_notices.py)
     from . import student_notices as _student_notices
     _student_notices.register(app, helpers={"student_required": student_required, "body": body})

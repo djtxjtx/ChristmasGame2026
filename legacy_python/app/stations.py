@@ -1336,11 +1336,25 @@ def _pin_check(c, scope, ok, t, alert_text):
     return StationError("비밀번호가 맞지 않아요", 403, wrong_pin=True)
 
 
-def check_station_pin(s, pin):
+def _pin_match(c, pin, stored, station_id=None):
+    """PIN 확인(PBKDF2). 예전 소금 없는 SHA-256 해시가 남아 있으면 맞을 때 PBKDF2 로 바꿔 저장한다(v4.2 보안 정리).
+    station_id=None 이면 공통 비밀번호(settings.station_pin_hash)."""
+    ok, upgrade = security.check_pin_hash(pin, stored)
+    if ok and upgrade and c is not None:
+        new = security.hash_secret(pin)
+        if station_id is None:
+            db.set_setting("station_pin_hash", new, c)
+        else:
+            c.execute("UPDATE stations SET pin_hash=? WHERE id=?", (new, station_id))
+        db.log_admin("station_pin_upgrade", f"{station_id or '공통'} 비밀번호 저장 형식을 PBKDF2 로 바꿈", c)
+    return ok
+
+
+def check_station_pin(s, pin, c=None):
     if s["pin_hash"]:
-        return security.check_secret(pin, s["pin_hash"])
+        return _pin_match(c, pin, s["pin_hash"], s["id"])
     gh = db.get_setting("station_pin_hash")
-    return bool(gh) and security.check_secret(pin, gh)
+    return bool(gh) and _pin_match(c, pin, gh)
 
 
 def pin_for_match(mid, pin):
@@ -1354,7 +1368,7 @@ def pin_for_match(mid, pin):
         s = station_row(m["station_id"], c)
         if not pin_configured(s):
             raise StationError("선생님 비밀번호가 아직 정해지지 않았어요. 관리자 화면에서 정해 주세요.", 409)
-        ok = valid_pin(pin) and check_station_pin(s, pin)
+        ok = valid_pin(pin) and check_station_pin(s, pin, c)
         err = _pin_check(c, "st:" + s["id"], ok, t, f"{s['tag'] or s['id']} 비밀번호 오류 {PIN_FAIL_MAX}회")
         if not err:
             tok = secrets.token_urlsafe(24)
@@ -1380,10 +1394,10 @@ def teacher_login(pin, client_key="?"):
         scope = None
         if valid_pin(pin):
             gh = db.get_setting("station_pin_hash")
-            if gh and security.check_secret(pin, gh):
+            if gh and _pin_match(c, pin, gh):
                 scope = "*"
             else:
-                ids = [s["id"] for s in all_stations(c) if s["pin_hash"] and security.check_secret(pin, s["pin_hash"])]
+                ids = [s["id"] for s in all_stations(c) if s["pin_hash"] and _pin_match(c, pin, s["pin_hash"], s["id"])]
                 scope = ids or None
         err = _pin_check(c, "teacher:" + str(client_key)[:60], scope is not None, t, f"호출판 비밀번호 오류 {PIN_FAIL_MAX}회 ({client_key})")
         if not err:

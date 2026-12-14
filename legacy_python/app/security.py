@@ -37,6 +37,27 @@ def check_secret(secret, stored):
         return False
 
 
+_LEGACY_SHA_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+def check_pin_hash(pin, stored):
+    """선생님·직원 4자리 PIN 확인. 반환 (맞음, 새 형식으로 바꿔야 함).
+    - 현재 형식: pbkdf2$반복$소금$해시 (hash_secret)
+    - 예전 형식: 소금 없는 SHA-256 16진수 64자 — 확인만 하고, 맞으면 호출한 쪽이 hash_secret 으로 바꿔 저장한다."""
+    if not stored or not isinstance(stored, str):
+        return False, False
+    if stored.startswith("pbkdf2$"):
+        return check_secret(pin, stored), False
+    if _LEGACY_SHA_RE.match(stored.lower()):
+        ok = hmac.compare_digest(hashlib.sha256(str(pin).encode()).hexdigest(), stored.lower())
+        return ok, ok
+    return False, False
+
+
+def is_legacy_hash(stored):
+    return bool(stored) and isinstance(stored, str) and bool(_LEGACY_SHA_RE.match(stored.lower()))
+
+
 _fernet = None
 
 

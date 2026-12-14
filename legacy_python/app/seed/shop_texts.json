@@ -1,14 +1,16 @@
 {
-  "_comment": "v4.1.10 선물 상점 켬/끔에 따라 바뀌는 학생 화면 문구(데이터). 코드에는 상점 안내 문구를 고정하지 않는다. on = 상점 켬, off = 상점 끔. 화면 HTML 의 {{shop:키}} 자리와 서버 안내 문구가 이 값을 쓴다. 도움말(ko·ru·zh)은 help_texts.json 의 shop_only / noshop_for 로 고른다.",
+  "_comment": "v4.1.10 선물 상점 켬/끔에 따라 바뀌는 학생 화면 문구(데이터). 코드에는 상점 안내 문구를 고정하지 않는다. on = 상점 켬, off = 상점 끔. 화면 HTML 의 {{shop:키}} 자리와 서버 안내 문구가 이 값을 쓴다. 도움말(ko·ru·zh)은 help_texts.json 의 shop_only / noshop_for 로 고른다. v4.2.0: market = 선물 상점은 꺼져 있고 산타 마켓(market_enabled)을 쓸 때의 문구({마켓} = 마켓 이름 설정). market 값이 없는 문구는 off 값을 쓴다.",
   "version": 1,
   "texts": {
     "allclear_text": {
       "on": "정말 대단해요! 선물 상점에서 선물을 골라 보세요.",
-      "off": "정말 대단해요! 모은 코인은 랭킹에 반영돼요."
+      "off": "정말 대단해요! 모은 코인은 랭킹에 반영돼요.",
+      "market": "정말 대단해요! 모은 코인은 {마켓}에서 쓸 수 있어요."
     },
     "play_all_complete": {
       "on": "모든 미션을 완료했어요! 선물 상점에 가 보세요.",
-      "off": "모든 미션을 완료했어요! 랭킹에서 내 순위를 확인해 보세요."
+      "off": "모든 미션을 완료했어요! 랭킹에서 내 순위를 확인해 보세요.",
+      "market": "모든 미션을 완료했어요! 모은 코인은 {마켓}에서 쓸 수 있어요."
     },
     "event_ended": {
       "on": "행사가 끝났어요! 선물 상점에서 선물을 교환하세요",
@@ -20,11 +22,13 @@
     },
     "me_coin_label": {
       "on": "사용 가능 코인",
-      "off": "내 코인"
+      "off": "내 코인",
+      "market": "내 코인"
     },
     "coin_suffix": {
       "on": "",
-      "off": " 코인 · 랭킹에 반영돼요"
+      "off": " 코인 · 랭킹에 반영돼요",
+      "market": " 코인"
     },
     "disabled_title": {
       "on": "지금은 선물 상점을 운영하지 않아요",
@@ -33,7 +37,15 @@
     "disabled_body": {
       "on": "코인은 그대로 모이고 랭킹에 반영돼요. 미션 지도로 돌아가요.",
       "off": "코인은 그대로 모이고 랭킹에 반영돼요. 미션 지도로 돌아가요."
+    },
+    "market_coin_note": {
+      "on": "",
+      "off": "",
+      "market": "🪙 코인은 {마켓}에서 쓸 수 있어요"
     }
   },
-  "promo_slots": ["shop_top", "product_badge"]
+  "promo_slots": [
+    "shop_top",
+    "product_badge"
+  ]
 }

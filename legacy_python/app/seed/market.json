@@ -1,0 +1,48 @@
+{
+  "_comment": "v4.2.0~v4.2.2 산타 마켓(간식마켓) 기본 설정값. 처음 한 번만 settings 에 넣고, 이후에는 관리자 화면 [🎅 산타 마켓] 값이 우선한다. 코드에는 마켓 이름·금액 버튼·문구를 고정하지 않는다. 문장 틀의 {이름}·{품목}·{금액}·{메모}·{잔액}·{부족}·{추천}·{마켓}·{번호} 자리 바로 뒤 조사(을/를·이/가·와/과)는 받침에 맞게 자동으로 바뀐다.",
+  "version": 1,
+  "settings": {
+    "market_enabled": true,
+    "market_name": "🎅 산타 마켓",
+    "market_mode": "staff",
+    "market_open": true,
+    "market_after_event": true,
+    "market_quick_amounts": [5, 10, 15, 20, 30],
+    "market_plus_amounts": [],
+    "market_student_pin": false,
+    "market_refund_min": 30,
+    "market_tag_enabled": true,
+    "market_bands": [
+      {"label": "초1~2", "grades": ["초1", "초2"]},
+      {"label": "초3~4", "grades": ["초3", "초4"]},
+      {"label": "초5~6", "grades": ["초5", "초6"]},
+      {"label": "중", "grades": ["중1", "중2", "중3"]},
+      {"label": "고", "grades": ["고1", "고2", "고3"]}
+    ],
+    "market_voice": {
+      "kiosk_template": "{이름} 학생이 {품목}을 주문했어요",
+      "staff_amount": "{이름} 학생이 {금액}코인을 결제했어요",
+      "staff_memo": "{이름} 학생이 {메모}를 샀어요",
+      "omit_one": true,
+      "unit": "개",
+      "and_more": "외 {n}가지",
+      "test_name": "김산타",
+      "test_item": "초코과자",
+      "lang": "ko"
+    },
+    "market_notice": {
+      "kiosk": "🍪 {품목}을 샀어요 · 남은 코인 {잔액}",
+      "staff": "{마켓}에서 {금액}코인을 썼어요 · 남은 코인 {잔액}",
+      "short": "{마켓}: {부족}코인만 더 모으면 살 수 있어요! 추천 게임: {추천}",
+      "refund": "{마켓} 환불: #{번호} {금액}코인이 돌아왔어요 · 남은 코인 {잔액}"
+    },
+    "market_ledger": {
+      "kiosk": "{마켓} 주문 #{번호} ({품목})",
+      "staff": "{마켓} 결제 #{번호}",
+      "staff_memo": "{마켓} 결제 #{번호} ({메모})",
+      "refund": "{마켓} 환불 #{번호}"
+    },
+    "market_timing": {"idle_sec": 30, "countdown_sec": 10, "done_after_voice_sec": 5, "done_max_sec": 12, "staff_done_sec": 3, "auth_sec": 300},
+    "market_order_prefix": {"kiosk": "A", "staff": "S"}
+  }
+}
