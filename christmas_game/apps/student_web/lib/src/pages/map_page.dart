@@ -453,7 +453,18 @@ class _MapPageState extends ConsumerState<MapPage> with Polling {
     return CardBox(
       key: detailKey,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        H2('${g.s('icon_emoji')} ${g.s('name')}'.trim()),
+        // 선생님이 올린 게임 아이콘 그림이 있으면 그림, 없으면(또는 못 받으면) 이모지 — 지도 타일과 같은 규칙
+        if (g.s('icon_url').startsWith('/'))
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Image.network(g.s('icon_url'), width: 28, height: 28, fit: BoxFit.contain,
+                  errorBuilder: (c, e, s) => CGText(g.s('icon_emoji', '🎄'), style: const TextStyle(fontSize: 22))),
+            ),
+            Expanded(child: H2(g.s('name'))),
+          ])
+        else
+          H2('${g.s('icon_emoji')} ${g.s('name')}'.trim()),
         Semantics(label: 'mission-detail', child: CGText(lines.join('\n'), domFallback: true, style: const TextStyle(height: 1.5))),
         const SizedBox(height: 12),
         Row(children: [

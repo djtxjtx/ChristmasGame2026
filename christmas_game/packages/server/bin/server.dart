@@ -90,6 +90,7 @@ Future<void> main(List<String> argv) async {
 
   stdout.writeln('[$appName] 서버 시작: ${netinfo.baseUrl()}  (관리자: http://localhost:${sup.port}/admin)');
   stdout.writeln('데이터 폴더: ${cfg.dataDirPath}');
+  if (cfg.legacyNotice != null) stdout.writeln(cfg.legacyNotice);
   if (cfg.testHooks) stdout.writeln('주의: 테스트 훅(CG_TEST_HOOKS=1)이 켜져 있습니다. 행사 운영에는 쓰지 마세요.');
   stdout.writeln('LISTENING ${sup.srv!.http.address.address}:${sup.port}');
 

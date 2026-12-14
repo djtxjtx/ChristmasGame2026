@@ -12,3 +12,8 @@ legacy_python/dist/
 **/test_data/
 *.db-shm
 *.db-wal
+
+# 이전 테스트 작업 폴더
+christmas_game/test_migration/.work/
+christmas_game/test_migration/.dart_build/
+christmas_game/test_migration/.teacher_ws/
