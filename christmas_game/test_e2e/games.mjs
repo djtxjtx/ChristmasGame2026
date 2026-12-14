@@ -150,6 +150,7 @@ async function run(browser, gameId, r) {
   const h = {
     page, cdp, width, height, settings, check, sleep, label, shots: SHOTS || null, module: MOD, opts: r,
     get pausedOnce() { return paused; },
+    set pausedOnce(v) { /* 봇이 기록용으로 써도 됨 — 실제 상태는 tick()/pauseNow() 가 관리 */ },
     H: (f) => H(page, f),
     waitFor: (fn, ms, lbl, a) => waitFor(page, fn, ms, lbl, a),
     phase: () => H(page, 'phase'),
