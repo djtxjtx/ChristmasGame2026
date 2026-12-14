@@ -191,6 +191,8 @@ def test_result_multi_outcomes_confirm_and_idempotent(S):
     res = S.view(a, D)["result"]
     assert res["title"] == "🏆 승리!" and res["coin_line"] == "+30코인" and res["me"]["coins_earned"] == after[0]
     assert "rank_band" in res
+    mr = a.get("/api/stations/me").get_json()["result"]   # 지도·게임 화면 결과 팝업
+    assert mr["station_name"] == "다트" and mr["emoji"] == "🎯" and mr["title"] == "🏆 승리!"
     assert S.view(c, D)["result"]["title"] == "🤝 무승부!"
     lose = S.play(D, 2)
     S.save(lose[1], {lose[0][0].sid: "win", lose[0][1].sid: "lose"})

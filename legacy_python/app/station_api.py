@@ -266,7 +266,8 @@ def register(app, helpers):
     @app.route("/api/teacher/calls")
     @teacher_api
     def teacher_calls(ts):
-        return ok(calls=stations.call_list(ts["scope"]), scope_label=scope_label(ts["scope"]), scope_all=ts["scope"] == "*",
+        return ok(calls=stations.call_list(ts["scope"]), timers=stations.running_timers(ts["scope"]),
+                  scope_label=scope_label(ts["scope"]), scope_all=ts["scope"] == "*",
                   expires_at=ts["expires_at"], server_now=stations.now())
 
     @app.route("/api/teacher/calls/<cid>/<action>", methods=["POST"])

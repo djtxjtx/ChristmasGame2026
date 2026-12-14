@@ -8,7 +8,9 @@
   var factory = null;
   window.XmasGame = {
     define: function (f) { factory = f; },
-    version: 1
+    version: 1,
+    /* v4.1 현장 보드게임 차례 알림 등 바깥 화면이 게임을 멈출 때(게임 모듈은 쓰지 않음) */
+    pauseFromOutside: function (reason) { try { pause(reason); } catch (e) { /* 아직 시작 전 */ } }
   };
 
   var $ = function (id) { return document.getElementById(id); };

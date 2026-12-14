@@ -1,1 +1,33 @@
-<!doctype html><title>x</title>
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f2a45">
+<meta name="format-detection" content="telephone=no">
+<link rel="stylesheet" href="/static/student/css/app.css?v=4108">
+<link rel="stylesheet" href="/static/student/css/help.css?v=4108">
+<link rel="stylesheet" href="/static/student/css/station.css?v=4108">
+<title>현장 보드게임</title></head>
+<body data-station-id="{{station_id}}" data-help-sync><div class="wrap">
+<div class="topbar"><a class="who" href="/map" id="back">← 미션 지도</a><span class="chip gold" id="coins">🪙 -</span><button class="help-q" type="button" data-help="map" aria-label="도움말">?</button></div>
+<div id="notices"></div>
+<div class="card" id="info">
+  <div class="st-hero"><div class="st-art" id="art" aria-hidden="true">🎲</div>
+    <div><h1 id="name">현장 보드게임</h1><div class="st-sub" id="subtitle"></div><span class="st-state" id="state" role="status"></span></div></div>
+  <div class="st-photos" id="photos" hidden></div>
+</div>
+<div class="card st-result" id="result" hidden></div>
+<div class="card st-act" id="act"><p class="muted">불러오는 중…</p></div>
+<div class="card" id="how">
+  <h2>🎲 이렇게 해요</h2>
+  <p class="st-desc" id="desc"></p>
+  <div class="st-cards" id="cards" aria-label="게임 방법 그림 설명"></div>
+  <div data-help-lang="compact"></div>
+  <div class="st-safety" id="space" hidden></div>
+  <div class="st-rew" id="rew"></div>
+  <div class="st-rec" id="rec"></div>
+</div>
+</div>
+<script src="/static/student/js/common.js?v=4108"></script>
+<script src="/static/student/js/help.js?v=4108"></script>
+<script src="/static/student/js/station_common.js?v=4108"></script>
+<script src="/static/student/js/station.js?v=4108"></script></body></html>

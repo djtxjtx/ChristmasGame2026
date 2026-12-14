@@ -1,0 +1,27 @@
+/* v4.1 관리자: 현장 게임 관리·호출 띠·결과 입력 창 */
+.xs-strip { position: sticky; top: 48px; z-index: 45; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 14px; background: #fff3cd; border-bottom: 2px solid #f2b632; }
+.xs-strip-it { background: #fff; border-radius: 8px; padding: 3px 6px; display: inline-flex; gap: 4px; align-items: center; }
+.xs-strip-it.red { background: #ffe1e1; font-weight: bold; }
+.xs-strip-it.acked { background: #dff3e8; }
+.xs-strip-it button, .xs-strip-snd { padding: 3px 8px; }
+.xs-strip-snd { margin-left: auto; }
+.xs-modal { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.45); display: flex; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 24px 8px; }
+.xs-modal-box { background: #fff; border-radius: 14px; padding: 16px; width: 100%; max-width: 520px; }
+.xs-modal-box.wide { max-width: 860px; }
+.xs-modal-box fieldset { border: 1px solid #dde3ec; border-radius: 10px; margin: 10px 0; }
+.xs-f { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+.xs-f > span { min-width: 200px; font-weight: bold; }
+.xs-f textarea, .xs-f input[type=text] { flex: 1 1 260px; }
+.xs-cards .row input { min-width: 0; }
+.xs-st.off { opacity: .75; }
+.xs-m { background: #f6f8fc; border-radius: 8px; padding: 6px; margin: 4px 0; }
+.xs-m.red { background: #ffe1e1; }
+.xs-q li { margin: 2px 0; }
+.xs-q li button { padding: 2px 8px; margin-left: 4px; }
+.xs-adm-timer .xs-timer { margin: 0; min-width: 120px; }
+/* 결과 입력(학생 화면과 같은 부품)의 버튼 색 */
+.xs-modal .btn, .xs-result .btn { min-height: 44px; border-radius: 10px; font-weight: bold; }
+.xs-result .btn-primary, .xs-modal .btn-primary { background: #c62828; color: #fff; border-color: #c62828; }
+.xs-result .btn-green, .xs-modal .btn-green { background: #1b7f4b; color: #fff; border-color: #1b7f4b; }
+.xs-result .btn-ghost, .xs-modal .btn-ghost { background: #eef1f6; }
+.xs-result .btn-block { display: block; width: 100%; margin-top: 8px; }

@@ -119,6 +119,7 @@
     ['games', '미니게임 관리', games], ['tags', 'NFC 태그 관리', tags], ['products', '상품', products],
     ['promo', '협찬·홍보 관리', promoTab], ['settings', '네트워크·설정', settings]
   ];
+  if (window.XStations) TABS.splice(5, 0, ['stations', '현장 게임 관리', function () { XStations.tab(main, every); }]);   // v4.1 현장 보드게임 (admin_stations.js)
   var navBtns = {};
   TABS.forEach(function (t) {
     var b = h('button', { onclick: function () { go(t[0]); } }, t[1]);
@@ -170,6 +171,7 @@
           kpi(d.mode_label, '운영 모드')));
         if (window.XEvent) XEvent.panel(box, d, load);   // 행사 상태·[행사 종료]·시상 (admin_event.js)
         if (window.XTreasure) XTreasure.dashPanel(box, d);   // v3.7 숨은 보물 발견 현황 (admin_treasure.js)
+        if (window.XStations) XStations.dashPanel(box, d);   // v4.1 현장 보드게임 요약 (admin_stations.js)
         add(box, h('div', { cls: 'panel row' },
           h('a', { cls: 'btn', href: '/board', target: '_blank' }, '교실 대형 화면 랭킹 열기')));
         add(box, h('div', { cls: 'panel row' }, h('img', { src: '/api/admin/teacher_qr.png', alt: 'QR', style: 'width:120px;height:120px' }),

@@ -1215,7 +1215,7 @@ def call_list(scope="*", t=None, include_help=True):
                     "station_id": s["id"], "station_name": s["name"], "emoji": s["emoji"], "match_id": r["match_id"],
                     "match_status": m["status"] if m else None, "caller": r["student_name"], "participants": names[r["match_id"]],
                     "urgent": bool(r["urgent"]), "red": red, "status": r["status"], "created_at": r["created_at"],
-                    "elapsed_sec": int(t - r["created_at"]), "acked_at": r["acked_at"],
+                    "elapsed_sec": int(t - r["created_at"]), "acked_at": r["acked_at"], "acked_by": r["acked_by"] or "",
                     "safety_notes": field_value(s, "safety_notes"), "timer": timer_info(m, s, t) if m else None,
                     "can_result": bool(m and m["status"] in ("playing", "result_wait")),
                     "can_resolve": r["kind"] == "help"})
@@ -1227,7 +1227,8 @@ def call_list(scope="*", t=None, include_help=True):
                         "station_id": None, "station_name": (r["tag_location"] or r["tag_name"] or ""), "emoji": "🙋",
                         "match_id": None, "caller": r["name"], "participants": [r["name"]], "urgent": False, "red": True,
                         "status": "acked" if r["status"] == "going" else "open", "created_at": r["created_at"],
-                        "elapsed_sec": int(t - r["created_at"]), "acked_at": r["going_at"], "safety_notes": [], "timer": None,
+                        "elapsed_sec": int(t - r["created_at"]), "acked_at": r["going_at"], "acked_by": r["handled_by"] or "",
+                        "safety_notes": [], "timer": None,
                         "can_result": False, "can_resolve": True})
     out.sort(key=lambda x: (0 if x["red"] else 1, x["created_at"]))
     return out
@@ -1239,6 +1240,20 @@ def ack_help(hid, by, action):
     with db.tx() as c:
         c.execute("UPDATE help_requests SET handled_by=? WHERE id=?", (by, hid))
     return r
+
+
+def running_timers(scope="*", t=None):
+    """호출판·관리자: 타이머가 도는 경기(호출이 없어도 [타이머 강제 종료]를 쓸 수 있게)."""
+    t = now() if t is None else t
+    c = db.connect()
+    out = []
+    for m in c.execute("SELECT * FROM station_matches WHERE status IN ('playing','result_wait') AND timer_state='running' ORDER BY id").fetchall():
+        if not _call_scope_ok(scope, m["station_id"]):
+            continue
+        s = station_row(m["station_id"], c)
+        out.append({"match_id": m["id"], "station_id": s["id"], "emoji": s["emoji"], "station_name": s["name"],
+                    "participants": [p["name"] for p in _participants(c, m["id"], ("arrived",))], "timer": timer_info(m, s, t)})
+    return out
 
 
 def call_stats(t=None):
@@ -1260,7 +1275,9 @@ def timer_info(m, s, t=None):
     t = now() if t is None else t
     if not m or not s["timer_enabled"] and m["timer_state"] == "none":
         return None
-    d = {"enabled": bool(s["timer_enabled"]), "state": m["timer_state"], "ready_sec": m["timer_ready_sec"], "play_sec": m["timer_play_sec"],
+    ready = m["timer_ready_sec"] if m["timer_ready_sec"] is not None else s["timer_ready_sec"]
+    play_s = m["timer_play_sec"] if m["timer_play_sec"] is not None else s["timer_play_sec"]
+    d = {"enabled": bool(s["timer_enabled"]), "state": m["timer_state"], "ready_sec": ready, "play_sec": play_s,
          "pressed_at": m["timer_pressed_at"], "start_at": m["timer_start_at"], "end_at": m["timer_end_at"],
          "end_reason": m["timer_end_reason"], "end_reason_label": END_REASON_LABEL.get(m["timer_end_reason"] or "", ""),
          "stopped_at": m["timer_stopped_at"], "redo_count": m["redo_count"], "redo_max": REDO_MAX,
@@ -2058,12 +2075,12 @@ def me_status(st):
     for q in c.execute("SELECT q.*, s.name, s.emoji FROM station_queue q JOIN stations s ON s.id=q.station_id WHERE q.student_id=? AND q.notice_seen=0 "
                        "AND q.notice IS NOT NULL ORDER BY q.id", (st["id"],)):
         out["notices"].append({"id": q["id"], "text": f"{q['emoji']} {q['name']}: {q['notice']}"})
-    res = c.execute("SELECT p.*, s.name, s.emoji, s.id AS sid FROM station_participants p JOIN station_matches m ON m.id=p.match_id "
+    res = c.execute("SELECT p.*, s.name AS st_name, s.emoji AS st_emoji, s.id AS sid FROM station_participants p JOIN station_matches m ON m.id=p.match_id "
                     "JOIN stations s ON s.id=m.station_id WHERE p.student_id=? AND m.status='done' AND p.result_seen=0 AND p.outcome IS NOT NULL "
                     "AND m.ended_at>? ORDER BY m.id DESC LIMIT 1", (st["id"], t - RESULT_SHOW_SEC)).fetchone()
     if res:
         rc = result_card(c, res, st["id"])
-        rc.update({"station_id": res["sid"], "station_name": res["name"], "emoji": res["emoji"]})
+        rc.update({"station_id": res["sid"], "station_name": res["st_name"], "emoji": res["st_emoji"]})
         out["result"] = rc
     return out
 

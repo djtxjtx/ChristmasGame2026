@@ -1,1 +1,29 @@
-<!doctype html><title>x</title>
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f2a45">
+<title>선생님 호출판</title>
+<link rel="stylesheet" href="/static/student/css/app.css?v=4108">
+<link rel="stylesheet" href="/static/student/css/station.css?v=4108">
+<link rel="stylesheet" href="/static/teacher/calls.css?v=4108">
+</head>
+<body class="calls">
+<!-- 현장 보드게임 선생님 호출판: 선생님 4자리 비밀번호로만 들어오며 호출 확인·결과 입력·도움 해결·타이머 강제 종료만 할 수 있다 -->
+<section id="login" class="wrap" hidden>
+  <div class="card"><h1>🔔 선생님 호출판</h1>
+    <p class="muted">현장 보드게임 선생님 비밀번호 4자리를 눌러 주세요. 공통 비밀번호는 모든 테이블, 테이블 비밀번호는 그 테이블 호출만 보여요.</p>
+    <div id="pin"></div></div>
+</section>
+<main id="app" class="wrap" hidden>
+  <div class="c-top"><div><b>🔔 호출판</b><small id="scope"></small></div>
+    <button class="c-small" id="sound" type="button">🔊 소리 켜기</button><button class="c-small" id="logout" type="button">나가기</button></div>
+  <p class="c-sound-off" id="sound-off" hidden>🔇 소리가 꺼져 있어요 — [🔊 소리 켜기]를 눌러 주세요 (아이폰은 무음 스위치 확인)</p>
+  <div id="list"></div>
+  <div id="timers"></div>
+  <p class="muted center" id="empty" hidden>지금 부르는 테이블이 없어요 🎄</p>
+</main>
+<section id="work" class="wrap" hidden><div class="card" id="work-box"></div></section>
+<script src="/static/student/js/station_common.js?v=4108"></script>
+<script src="/static/teacher/calls.js?v=4108"></script>
+</body></html>

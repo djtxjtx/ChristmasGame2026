@@ -204,6 +204,8 @@
       if (S.open === t.code) {
         var body = el('div', 'su-tag-body');
         if (t.status === 'rewrite') body.appendChild(el('p', 'su-warn', '이 태그에는 예전 주소(' + (t.verified_host || '') + ')가 써 있어요. 아래 새 주소로 다시 기록하세요.'));
+        if (t.placement_note) body.appendChild(el('p', 'su-warn', '📍 붙이는 위치: ' + t.placement_note));   // v4.1.7 현장 게임 태그
+        if (t.space_required) body.appendChild(el('p', 'su-small su-muted', '📏 필요한 공간: ' + t.space_required));
         var lab = el('label', 'su-small su-muted', '태그에 쓸 주소 (길게 누르면 선택돼요)');
         var inp = el('input', 'su-url');
         inp.type = 'text'; inp.readOnly = true; inp.value = t.url; inp.setAttribute('aria-label', t.code + ' 태그 주소');
