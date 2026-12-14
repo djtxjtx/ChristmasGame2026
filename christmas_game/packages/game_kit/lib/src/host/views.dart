@@ -82,7 +82,7 @@ class _IntroViewState extends State<IntroView> {
                 behavior: HitTestBehavior.opaque,
                 child: const SizedBox(
                     height: 48,
-                    child: Center(child: Text('← 지도', style: TextStyle(color: CgColors.muted, fontSize: 16, fontWeight: FontWeight.w700)))),
+                    child: Center(child: CgText('← 지도', style: TextStyle(color: CgColors.muted, fontSize: 16, fontWeight: FontWeight.w700)))),
               ),
             ),
           const Spacer(),
@@ -101,7 +101,7 @@ class _IntroViewState extends State<IntroView> {
                 : emoji(context, (g['icon_emoji'] ?? '🎄').toString(), 48),
           ),
           const SizedBox(width: 10),
-          Expanded(child: Text(name, style: titleStyle)),
+          Expanded(child: CgText(name, style: titleStyle)),
         ]),
         if (c.preview) const CgNotice('관리자 테스트 플레이 — 기록·보상에 반영되지 않습니다.'),
         if (video != null && !_videoFailed)
@@ -116,7 +116,7 @@ class _IntroViewState extends State<IntroView> {
         HowtoCards(cards: cards, lang: widget.lang),
         const SizedBox(height: 12),
         Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
-          Text((c.info?['reward_text'] ?? '').toString(), style: const TextStyle(color: CgColors.text, fontSize: 15, fontWeight: FontWeight.w700)),
+          CgText((c.info?['reward_text'] ?? '').toString(), style: const TextStyle(color: CgColors.text, fontSize: 15, fontWeight: FontWeight.w700)),
           if ((c.info?['reward_coins'] ?? '').toString().isNotEmpty) CgChip((c.info!['reward_coins']).toString()),
         ]),
         if (c.info?['allow_shift'] == true) ...[
@@ -145,14 +145,14 @@ class _IntroViewState extends State<IntroView> {
               child: SizedBox(
                 height: 44,
                 child: Row(children: [
-                  Text(_more ? '▾ 글로 자세히 보기' : '▸ 글로 자세히 보기', style: const TextStyle(color: CgColors.muted, fontSize: 14)),
+                  CgText(_more ? '▾ 글로 자세히 보기' : '▸ 글로 자세히 보기', style: const TextStyle(color: CgColors.muted, fontSize: 14)),
                 ]),
               ),
             ),
           ),
           if (_more) ...[
-            if (desc.isNotEmpty) Text(desc, style: bodyStyle),
-            if (howto.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(howto, style: bodyStyle)),
+            if (desc.isNotEmpty) CgText(desc, style: bodyStyle),
+            if (howto.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: CgText(howto, style: bodyStyle)),
           ],
         ],
         if (!c.preview && widget.slotBuilder != null) widget.slotBuilder!(context, 'game_intro'),
@@ -184,7 +184,7 @@ class _LevelShift extends StatelessWidget {
     }
 
     return Column(children: [
-      Text((c.chosenOption['label'] ?? '').toString(), style: const TextStyle(color: CgColors.gold, fontSize: 14, fontWeight: FontWeight.w700)),
+      CgText((c.chosenOption['label'] ?? '').toString(), style: const TextStyle(color: CgColors.gold, fontSize: 14, fontWeight: FontWeight.w700)),
       const SizedBox(height: 6),
       Row(children: [btn(-1, '⬇ 한 단계 쉽게'), const SizedBox(width: 8), btn(1, '⬆ 한 단계 어렵게')]),
     ]);
@@ -207,7 +207,7 @@ class StartDemo extends StatelessWidget {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               CardPicture(card: card, size: 140),
               const SizedBox(height: 8),
-              Text(card.text, style: const TextStyle(color: CgColors.text, fontSize: 20, fontWeight: FontWeight.w800)),
+              CgText(card.text, style: const TextStyle(color: CgColors.text, fontSize: 20, fontWeight: FontWeight.w800)),
               if (card.sub(lang) != null) SizedBox(width: 220, child: platform.domText(card.sub(lang)!, lang: lang, fontSize: 14)),
             ]),
           ),
@@ -231,7 +231,7 @@ class HudBar extends StatelessWidget {
             child: GestureDetector(
               onTap: onQuit,
               behavior: HitTestBehavior.opaque,
-              child: const SizedBox(width: 48, height: 48, child: Center(child: Text('✕', style: TextStyle(color: CgColors.text, fontSize: 22)))),
+              child: const SizedBox(width: 48, height: 48, child: Center(child: CgText('✕', style: TextStyle(color: CgColors.text, fontSize: 22)))),
             ),
           ),
           const SizedBox(width: 4),
@@ -268,7 +268,7 @@ class CountdownOverlay extends StatelessWidget {
                   label: '$n',
                   child: Transform.scale(
                     scale: 0.8 + 0.4 * (frac == 0 ? 1 : frac),
-                    child: Text(n > 0 ? '$n' : '시작!',
+                    child: CgText(n > 0 ? '$n' : '시작!',
                         style: const TextStyle(color: CgColors.gold, fontSize: 96, fontWeight: FontWeight.w900, height: 1)),
                   ),
                 );
@@ -300,8 +300,8 @@ class ResultView extends StatelessWidget {
     const dark = TextStyle(color: CgColors.textDark, fontSize: 15);
     Widget stat(String v, String label) => Expanded(
           child: Column(children: [
-            Text(v, style: const TextStyle(color: CgColors.textDark, fontSize: 22, fontWeight: FontWeight.w800)),
-            Text(label, style: const TextStyle(color: CgColors.mutedDark, fontSize: 12)),
+            CgText(v, style: const TextStyle(color: CgColors.textDark, fontSize: 22, fontWeight: FontWeight.w800)),
+            CgText(label, style: const TextStyle(color: CgColors.mutedDark, fontSize: 12)),
           ]),
         );
     return _Wrap(
@@ -310,12 +310,12 @@ class ResultView extends StatelessWidget {
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(color: CgColors.cardLight, borderRadius: BorderRadius.circular(18)),
           child: Column(children: [
-            Text(stars > 0 ? '미션 성공!' : '아쉬워요! 다시 도전해 볼까요?',
+            CgText(stars > 0 ? '미션 성공!' : '아쉬워요! 다시 도전해 볼까요?',
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: CgColors.textDark, fontSize: 24, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             _Stars(stars: stars),
-            Text((r['score_text'] ?? '점수 ${r['score'] ?? 0}').toString(),
+            CgText((r['score_text'] ?? '점수 ${r['score'] ?? 0}').toString(),
                 style: const TextStyle(color: CgColors.textDark, fontSize: 20, fontWeight: FontWeight.w800)),
             if (d['preview'] == true) const CgNotice('테스트 플레이 결과는 기록·보상에 반영되지 않았습니다.'),
             const SizedBox(height: 10),
@@ -325,13 +325,9 @@ class ResultView extends StatelessWidget {
               stat(prog != null ? '${prog['completed']} / ${prog['total']}' : '-', '완료 미션'),
             ]),
             if ((r['coin_note'] ?? '').toString().isNotEmpty)
-              Padding(padding: const EdgeInsets.only(top: 8), child: Text(r['coin_note'].toString(), style: const TextStyle(color: CgColors.mutedDark, fontSize: 13))),
+              Padding(padding: const EdgeInsets.only(top: 8), child: CgText(r['coin_note'].toString(), style: const TextStyle(color: CgColors.mutedDark, fontSize: 13))),
             const SizedBox(height: 8),
-            Text.rich(TextSpan(style: dark, children: [
-              const TextSpan(text: '남은 미션 '),
-              TextSpan(text: prog != null ? '${prog['remaining']}' : '-', style: const TextStyle(fontWeight: FontWeight.w800)),
-              const TextSpan(text: '개'),
-            ])),
+            CgText('남은 미션 ${prog != null ? prog['remaining'] : '-'}개', style: dark),
             if (rankUp != null)
               CgNotice('🏆 ${rankUp['group']} 순위가 ${rankUp['up']}계단 올랐어요! (${rankUp['before']}위 → ${rankUp['after']}위)'),
             if (next.isNotEmpty) CgNotice('🧭 $next', kind: 'ok'),
@@ -380,7 +376,7 @@ class _StarsState extends State<_Stars> with SingleTickerProviderStateMixin {
                 final s = on ? (t < 0.6 ? t / 0.6 * 1.25 : 1.25 - (t - 0.6) / 0.4 * 0.25) : 1.0;
                 return Transform.scale(
                   scale: math.max(0.01, on ? s : 1),
-                  child: Text('★', style: TextStyle(fontSize: 52, color: on ? CgColors.gold : const Color(0xFFD5DCE4), height: 1.1)),
+                  child: CgText('★', style: TextStyle(fontSize: 52, color: on ? CgColors.gold : const Color(0xFFD5DCE4), height: 1.1)),
                 );
               }),
           ]),
@@ -404,9 +400,9 @@ class MessageView extends StatelessWidget {
         decoration: BoxDecoration(color: CgColors.cardLight, borderRadius: BorderRadius.circular(18)),
         child: Column(children: [
           emoji(context, '🎄', 56),
-          Text(m.title, textAlign: TextAlign.center, style: const TextStyle(color: CgColors.textDark, fontSize: 22, fontWeight: FontWeight.w800)),
+          CgText(m.title, textAlign: TextAlign.center, style: const TextStyle(color: CgColors.textDark, fontSize: 22, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
-          Text(m.body, textAlign: TextAlign.center, style: const TextStyle(color: CgColors.mutedDark, fontSize: 15, height: 1.4)),
+          CgText(m.body, textAlign: TextAlign.center, style: const TextStyle(color: CgColors.mutedDark, fontSize: 15, height: 1.4)),
           const SizedBox(height: 14),
           Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
             for (final a in m.actions)

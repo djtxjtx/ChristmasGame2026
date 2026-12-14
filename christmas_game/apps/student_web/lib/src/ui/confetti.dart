@@ -14,7 +14,7 @@ class _P {
 }
 
 class ConfettiController extends ChangeNotifier {
-  final List<_P> parts = [];
+  final List<_P> _parts = [];
   final _rnd = math.Random();
   Size size = Size.zero;
   int bursts = 0;
@@ -25,20 +25,20 @@ class ConfettiController extends ChangeNotifier {
     const colors = [Color(0xFFFFD54F), Color(0xFFEF5350), Color(0xFF66BB6A), Color(0xFF42A5F5), Color(0xFFFFFFFF)];
     final w = size.width == 0 ? 400.0 : size.width, h = size.height == 0 ? 800.0 : size.height;
     for (var i = 0; i < n; i++) {
-      parts.add(_P(_rnd.nextDouble() * w, -20 - _rnd.nextDouble() * h * .35, (_rnd.nextDouble() - .5) * 3, 2 + _rnd.nextDouble() * 4,
+      _parts.add(_P(_rnd.nextDouble() * w, -20 - _rnd.nextDouble() * h * .35, (_rnd.nextDouble() - .5) * 3, 2 + _rnd.nextDouble() * 4,
           6 + _rnd.nextDouble() * 8, _rnd.nextDouble() * 6, colors[i % colors.length], life));
     }
     notifyListeners();
   }
 
   bool step() {
-    parts.removeWhere((p) => p.life-- <= 0 || p.y > size.height + 20);
-    for (final p in parts) {
+    _parts.removeWhere((p) => p.life-- <= 0 || p.y > size.height + 20);
+    for (final p in _parts) {
       p.x += p.vx;
       p.y += p.vy;
       p.r += .1;
     }
-    return parts.isNotEmpty;
+    return _parts.isNotEmpty;
   }
 }
 
@@ -77,7 +77,7 @@ class _ConfettiLayerState extends State<ConfettiLayer> with SingleTickerProvider
   Widget build(BuildContext context) => IgnorePointer(
         child: LayoutBuilder(builder: (c, cons) {
           widget.controller.size = cons.biggest;
-          return CustomPaint(size: cons.biggest, painter: _ConfettiPainter(widget.controller.parts));
+          return CustomPaint(size: cons.biggest, painter: _ConfettiPainter(widget.controller._parts));
         }),
       );
 }

@@ -31,7 +31,7 @@ class Api {
     if (!url.startsWith('/')) throw ApiError('외부 주소 요청 금지: $url');
     final headers = web.Headers();
     if (body != null) headers.append('Content-Type', 'application/json');
-    extra.forEach(headers.append);
+    extra.forEach((k, v) => headers.append(k, v));
     final init = web.RequestInit(
       method: method,
       credentials: 'same-origin',

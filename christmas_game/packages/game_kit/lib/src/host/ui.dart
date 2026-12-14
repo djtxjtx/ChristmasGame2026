@@ -27,12 +27,33 @@ typedef EmojiBuilder = Widget Function(String emoji, double size);
 Widget defaultEmoji(String emoji, double size) =>
     Text(emoji, style: TextStyle(fontSize: size * 0.86, height: 1.15), textAlign: TextAlign.center);
 
+/// 글자 그리기. 앱이 자기 글자 위젯(이모지 그림 섞어 쓰기 등)으로 바꿔 끼울 수 있다 ([GameHost.textBuilder]).
+typedef TextBuilder = Widget Function(String text, TextStyle? style, TextAlign? textAlign, int? maxLines, TextOverflow? overflow);
+
 class EmojiScope extends InheritedWidget {
-  const EmojiScope({super.key, required this.builder, required super.child});
+  const EmojiScope({super.key, required this.builder, this.textBuilder, required super.child});
   final EmojiBuilder builder;
-  static EmojiBuilder of(BuildContext c) => c.dependOnInheritedWidgetOfExactType<EmojiScope>()?.builder ?? defaultEmoji;
+  final TextBuilder? textBuilder;
+  static EmojiScope? _of(BuildContext c) => c.dependOnInheritedWidgetOfExactType<EmojiScope>();
+  static EmojiBuilder of(BuildContext c) => _of(c)?.builder ?? defaultEmoji;
   @override
-  bool updateShouldNotify(EmojiScope old) => old.builder != builder;
+  bool updateShouldNotify(EmojiScope old) => old.builder != builder || old.textBuilder != textBuilder;
+}
+
+/// 프레임워크 화면의 모든 글자 (앱의 [TextBuilder] 가 있으면 그것으로).
+class CgText extends StatelessWidget {
+  const CgText(this.data, {super.key, this.style, this.textAlign, this.maxLines, this.overflow});
+  final String data;
+  final TextStyle? style;
+  final TextAlign? textAlign;
+  final int? maxLines;
+  final TextOverflow? overflow;
+  @override
+  Widget build(BuildContext context) {
+    final tb = EmojiScope._of(context)?.textBuilder;
+    if (tb != null) return tb(data, style, textAlign, maxLines, overflow);
+    return Text(data, style: style, textAlign: textAlign, maxLines: maxLines, overflow: overflow);
+  }
 }
 
 Widget emoji(BuildContext context, String e, double size) => SizedBox(
@@ -96,11 +117,11 @@ class _CgButtonState extends State<CgButton> {
       ),
       alignment: Alignment.center,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(widget.label,
+        CgText(widget.label,
             textAlign: TextAlign.center,
             style: TextStyle(color: enabled ? fg : fg.withValues(alpha: 0.7), fontSize: widget.fontSize, fontWeight: FontWeight.w700)),
         if (widget.small != null)
-          Text(widget.small!, style: TextStyle(color: fg.withValues(alpha: 0.85), fontSize: 12, fontWeight: FontWeight.w600)),
+          CgText(widget.small!, style: TextStyle(color: fg.withValues(alpha: 0.85), fontSize: 12, fontWeight: FontWeight.w600)),
       ]),
     );
     return Semantics(
@@ -138,7 +159,7 @@ class CgNotice extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 6),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
-      child: Text(text, style: const TextStyle(color: CgColors.textDark, fontSize: 14, height: 1.35)),
+      child: CgText(text, style: const TextStyle(color: CgColors.textDark, fontSize: 14, height: 1.35)),
     );
   }
 }
@@ -150,7 +171,7 @@ class CgChip extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(color: CgColors.chip, borderRadius: BorderRadius.circular(20)),
-        child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis,
+        child: CgText(text, maxLines: 1, overflow: TextOverflow.ellipsis,
             style: const TextStyle(color: CgColors.text, fontSize: 15, fontWeight: FontWeight.w700)),
       );
 }
@@ -192,20 +213,24 @@ class _CgSpinnerState extends State<CgSpinner> with SingleTickerProviderStateMix
   @override
   Widget build(BuildContext context) => RotationTransition(
         turns: _c,
-        child: Container(
-          width: widget.size,
-          height: widget.size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border(
-              top: const BorderSide(color: CgColors.gold, width: 4),
-              right: BorderSide(color: CgColors.gold.withValues(alpha: 0.25), width: 4),
-              bottom: BorderSide(color: CgColors.gold.withValues(alpha: 0.25), width: 4),
-              left: BorderSide(color: CgColors.gold.withValues(alpha: 0.25), width: 4),
-            ),
-          ),
-        ),
+        child: CustomPaint(size: Size.square(widget.size), painter: _SpinnerPainter()),
       );
+}
+
+class _SpinnerPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = Offset.zero & size;
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4
+      ..color = CgColors.gold.withValues(alpha: 0.25);
+    canvas.drawArc(r.deflate(2), 0, 6.2832, false, p);
+    canvas.drawArc(r.deflate(2), -1.5708, 1.5708, false, p..color = CgColors.gold);
+  }
+
+  @override
+  bool shouldRepaint(_SpinnerPainter old) => false;
 }
 
 const titleStyle = TextStyle(color: CgColors.text, fontSize: 24, fontWeight: FontWeight.w800, height: 1.25);

@@ -9,7 +9,7 @@ export 'src/clock.dart' show GameClock, GameLoop, GameTimer, TimeSource, monoton
 export 'src/context.dart' show GameContext, FrameNotifier;
 export 'src/controller.dart' show GameSessionController, GameMessage, MessageAction;
 export 'src/host/game_host.dart';
-export 'src/host/ui.dart' show EmojiBuilder, CgColors;
+export 'src/host/ui.dart' show EmojiBuilder, TextBuilder, CgColors;
 export 'src/host/views.dart' show SlotBuilder;
 export 'src/hud.dart';
 export 'src/input.dart';

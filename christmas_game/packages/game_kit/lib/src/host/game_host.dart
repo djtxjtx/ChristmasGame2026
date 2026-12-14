@@ -42,6 +42,7 @@ class GameHost extends StatefulWidget {
     this.helpButtonBuilder,
     this.slotBuilder,
     this.emojiBuilder,
+    this.textBuilder,
     this.helpLang,
     this.resultQueue,
     this.seed,
@@ -74,13 +75,17 @@ class GameHost extends StatefulWidget {
   final ValueChanged<GameChrome>? onPhaseChanged;
 
   /// '🙋 선생님 도와주세요' 버튼 (소개·일시정지·결과·안내 화면 안에 넣는다. 게임 조작 중에는 넣지 않는다).
-  final WidgetBuilder? helpButtonBuilder;
+  /// [phase] 로 화면(소개·일시정지·결과·안내)을 구분할 수 있다.
+  final Widget Function(BuildContext context, GamePhase phase)? helpButtonBuilder;
 
   /// 홍보 슬롯 (`game_intro`, `game_result`). 미리보기에서는 쓰지 않는다.
   final SlotBuilder? slotBuilder;
 
   /// 이모지를 앱의 이미지로 그리고 싶을 때 (기본: 글자).
   final EmojiBuilder? emojiBuilder;
+
+  /// 프레임워크 화면 글자를 앱의 글자 위젯으로 (예: 이모지를 그림으로 섞어 그리는 CGText).
+  final TextBuilder? textBuilder;
 
   /// 도움말 언어 ko | ru | zh (기본: 기기 localStorage 'xmas_help_lang', 없으면 ko).
   final ValueListenable<String>? helpLang;
@@ -224,7 +229,7 @@ class _GameHostState extends State<GameHost> with SingleTickerProviderStateMixin
     return (v == 'ru' || v == 'zh') ? v : 'ko';
   }
 
-  Widget? _help(BuildContext context) => widget.preview ? null : widget.helpButtonBuilder?.call(context);
+  Widget? _help(BuildContext context) => widget.preview ? null : widget.helpButtonBuilder?.call(context, c.phase);
 
   @override
   Widget build(BuildContext context) {
@@ -246,6 +251,7 @@ class _GameHostState extends State<GameHost> with SingleTickerProviderStateMixin
     final base = DefaultTextStyle.of(context).style;
     return EmojiScope(
       builder: widget.emojiBuilder ?? defaultEmoji,
+      textBuilder: widget.textBuilder,
       child: DefaultTextStyle(
         style: base.copyWith(fontFamily: widget.fontFamily ?? base.fontFamily, color: CgColors.text, decoration: TextDecoration.none),
         child: Stack(children: [
@@ -266,7 +272,7 @@ class _GameHostState extends State<GameHost> with SingleTickerProviderStateMixin
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                             decoration: BoxDecoration(color: const Color(0xEE1C2733), borderRadius: BorderRadius.circular(12)),
-                            child: Semantics(liveRegion: true, child: Text(t, textAlign: TextAlign.center, style: const TextStyle(color: CgColors.text, fontSize: 15))),
+                            child: Semantics(liveRegion: true, child: CgText(t, textAlign: TextAlign.center, style: const TextStyle(color: CgColors.text, fontSize: 15))),
                           ),
                         ),
                 ),
@@ -332,18 +338,18 @@ class _GameHostState extends State<GameHost> with SingleTickerProviderStateMixin
               if (phase == GamePhase.ending)
                 CgOverlay(children: [
                   emoji(context, '⭐', 56),
-                  const Text('결과를 저장하는 중…', style: titleStyle, textAlign: TextAlign.center),
+                  const CgText('결과를 저장하는 중…', style: titleStyle, textAlign: TextAlign.center),
                   const SizedBox(height: 8),
-                  Text(c.endingText, style: bodyStyle, textAlign: TextAlign.center),
+                  CgText(c.endingText, style: bodyStyle, textAlign: TextAlign.center),
                   const SizedBox(height: 16),
                   const CgSpinner(),
                 ]),
               if (c.rotateNeeded && phase != GamePhase.ending)
                 CgOverlay(children: [
                   emoji(context, '📱', 64),
-                  const Text('화면을 가로로 돌려 주세요', style: titleStyle, textAlign: TextAlign.center),
+                  const CgText('화면을 가로로 돌려 주세요', style: titleStyle, textAlign: TextAlign.center),
                   const SizedBox(height: 8),
-                  const Text('이 미션은 가로 화면에서 진행해요. 화면 회전 잠금이 켜져 있다면 꺼 주세요.', style: bodyStyle, textAlign: TextAlign.center),
+                  const CgText('이 미션은 가로 화면에서 진행해요. 화면 회전 잠금이 켜져 있다면 꺼 주세요.', style: bodyStyle, textAlign: TextAlign.center),
                 ]),
             ])),
       ),
@@ -352,9 +358,9 @@ class _GameHostState extends State<GameHost> with SingleTickerProviderStateMixin
 
   Widget _pauseOverlay(BuildContext context) => CgOverlay(children: [
         emoji(context, '⏸️', 56),
-        Text(c.pauseReason, style: titleStyle, textAlign: TextAlign.center),
+        CgText(c.pauseReason, style: titleStyle, textAlign: TextAlign.center),
         const SizedBox(height: 8),
-        const Text('준비되면 계속하기를 눌러 주세요.', style: bodyStyle, textAlign: TextAlign.center),
+        const CgText('준비되면 계속하기를 눌러 주세요.', style: bodyStyle, textAlign: TextAlign.center),
         const SizedBox(height: 18),
         CgButton(label: '계속하기', minWidth: 200, onTap: c.resume),
         const SizedBox(height: 10),
@@ -363,9 +369,9 @@ class _GameHostState extends State<GameHost> with SingleTickerProviderStateMixin
       ]);
 
   Widget _confirmOverlay() => CgOverlay(children: [
-        const Text('게임을 그만두고 나갈까요?', style: titleStyle, textAlign: TextAlign.center),
+        const CgText('게임을 그만두고 나갈까요?', style: titleStyle, textAlign: TextAlign.center),
         const SizedBox(height: 8),
-        const Text('이번 기록은 저장되지 않아요.', style: bodyStyle, textAlign: TextAlign.center),
+        const CgText('이번 기록은 저장되지 않아요.', style: bodyStyle, textAlign: TextAlign.center),
         const SizedBox(height: 18),
         CgButton(label: '그만하기', minWidth: 200, onTap: _quitConfirmed),
         const SizedBox(height: 10),

@@ -78,7 +78,7 @@ class _GestureDemoState extends State<GestureDemo> with SingleTickerProviderStat
                     decoration: BoxDecoration(color: CgColors.gold.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(4)),
                   ),
                 ),
-              if (g == 'drag') Transform.translate(offset: Offset(x, y - s * 0.12), child: const Text('●', style: TextStyle(color: CgColors.gold, fontSize: 18))),
+              if (g == 'drag') Transform.translate(offset: Offset(x, y - s * 0.12), child: const CgText('●', style: TextStyle(color: CgColors.gold, fontSize: 18))),
               if (g == 'type') Positioned(bottom: 0, child: emoji(context, '⌨️', s * 0.3)),
               Transform.translate(
                 offset: Offset(x + s * 0.1, y + s * 0.18),
@@ -106,7 +106,7 @@ class CardPicture extends StatelessWidget {
           emoji(context, card.icon, size * 0.42),
           if (card.hasGesture) GestureDemo(gesture: card.gesture!, size: size),
           if (card.bad)
-            Text('✕', style: TextStyle(color: CgColors.primary, fontSize: size * 0.7, fontWeight: FontWeight.w900, height: 1)),
+            CgText('✕', style: TextStyle(color: CgColors.primary, fontSize: size * 0.7, fontWeight: FontWeight.w900, height: 1)),
         ]),
       );
 }
@@ -147,12 +147,12 @@ class HowtoCards extends StatelessWidget {
                       height: 22,
                       alignment: Alignment.center,
                       decoration: const BoxDecoration(color: CgColors.gold, shape: BoxShape.circle),
-                      child: Text('${i + 1}', style: const TextStyle(color: CgColors.textDark, fontWeight: FontWeight.w800, fontSize: 13)),
+                      child: CgText('${i + 1}', style: const TextStyle(color: CgColors.textDark, fontWeight: FontWeight.w800, fontSize: 13)),
                     ),
                   ),
                   CardPicture(card: card, size: pic),
                   const SizedBox(height: 6),
-                  Text(card.text,
+                  CgText(card.text,
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: CgColors.text, fontSize: 15, fontWeight: FontWeight.w700, height: 1.25)),
                   if (card.sub(lang) != null) platform.domText(card.sub(lang)!, lang: lang, fontSize: 12),

@@ -1,58 +1,47 @@
 <!DOCTYPE html>
-<html>
+<html lang="ko">
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
   <base href="$FLUTTER_BASE_HREF">
-
   <meta charset="UTF-8">
-  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
-
-  <!--
-    Uncomment the tag below to lay the app out underneath the parts of the
-    screen that the device obstructs, such as a display cutout, the rounded
-    corners of the screen, or a home indicator.
-
-    Without it, the browser keeps the app clear of them, and `SafeArea` and
-    `MediaQuery.paddingOf` report no padding. With it, the app covers the whole
-    screen, and it is up to the app to keep its own content out of the way,
-    which is what `SafeArea` is for.
-  -->
-  <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"> -->
-
-  <!-- iOS meta tags & icons -->
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="student_web">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
-
-  <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
-
-  <title>student_web</title>
-  <link rel="manifest" href="manifest.json">
+  <!-- 확대(핀치 줌)를 막지 않는다: user-scalable / maximum-scale 을 쓰지 않는다 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f2a45">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="description" content="크리스마스 미션 학생용 사이트">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <title>크리스마스 미션</title>
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; background: #0f2a45; }
+    #cg-loading {
+      position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: linear-gradient(180deg, #0f2a45 0%, #17406a 100%); color: #fff; z-index: 10;
+      font: 700 20px/1.4 system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+      padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom); box-sizing: border-box; text-align: center;
+    }
+    #cg-loading .tree { font-size: 52px; line-height: 1; margin-bottom: 12px; }
+    #cg-loading .dots { width: 64px; height: 6px; margin-top: 16px; border-radius: 3px; background: rgba(255,255,255,.2); overflow: hidden; }
+    #cg-loading .dots i { display: block; width: 24px; height: 6px; border-radius: 3px; background: #f2b632; animation: cgbar 1.1s ease-in-out infinite alternate; }
+    #cg-loading small { margin-top: 14px; font-weight: 400; font-size: 14px; opacity: .8; max-width: 320px; }
+    @keyframes cgbar { from { transform: translateX(0) } to { transform: translateX(40px) } }
+    @media (prefers-reduced-motion: reduce) { #cg-loading .dots i { animation: none; } }
+  </style>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
-
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+  <!-- 순수 HTML 로딩 화면: Flutter 첫 화면이 그려지면 지운다 (flutter-first-frame + 앱의 Env.removeLoader) -->
+  <div id="cg-loading" role="status" aria-live="polite">
+    <div class="tree" aria-hidden="true">🎄</div>
+    <div>불러오는 중… 🎄</div>
+    <div class="dots" aria-hidden="true"><i></i></div>
+    <small id="cg-loading-slow" hidden>조금 오래 걸리고 있어요. 학원 Wi-Fi 에 연결되어 있는지 확인해 주세요.</small>
+  </div>
+  <noscript><p style="color:#fff;padding:16px">이 사이트는 JavaScript 가 켜져 있어야 해요.</p></noscript>
+  <script>
+    (function () {
+      function rm() { var e = document.getElementById('cg-loading'); if (e) e.remove(); }
+      window.addEventListener('flutter-first-frame', rm, { once: true });
+      setTimeout(function () { var s = document.getElementById('cg-loading-slow'); if (s) s.hidden = false; }, 12000);
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

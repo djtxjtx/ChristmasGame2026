@@ -8,13 +8,19 @@ environment:
   sdk: ^3.10.0
 
 dependencies:
+  # BEGIN GENERATED GAME PACKAGES (tool/gen_game_registry.dart — 손으로 고치지 마세요)
+  cg_game_kit:
+    path: ../../packages/game_kit
+  cg_game__template:
+    path: ../../packages/games/_template
+  # END GENERATED GAME PACKAGES
   flutter:
     sdk: flutter
   flutter_web_plugins:
     sdk: flutter
   material_ui: ^1.1.0
-  flutter_riverpod: any
-  go_router: any
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.2.0
   qr: ^4.0.1
   web: ^1.1.0
 
@@ -27,9 +33,14 @@ flutter:
   uses-material-design: false
   assets:
     - assets/emoji/
+    - assets/fonts_ext/   # CGKoreanExt: 시작 때 받지 않고 FontLoader 로 필요할 때만
   fonts:
     - family: CGKorean
       fonts:
         - asset: assets/fonts/CGKorean-Regular.otf
         - asset: assets/fonts/CGKorean-Bold.otf
           weight: 700
+    # 엔진이 기본 글꼴 Roboto 를 인터넷(fonts.gstatic.com)에서 받으려 하지 않도록 로컬 라틴 글꼴을 Roboto 이름으로 등록
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/CGLatin-Regular.otf
