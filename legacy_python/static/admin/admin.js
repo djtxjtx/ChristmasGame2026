@@ -120,6 +120,7 @@
     ['promo', '협찬·홍보 관리', promoTab], ['settings', '네트워크·설정', settings]
   ];
   if (window.XStations) TABS.splice(5, 0, ['stations', '현장 게임 관리', function () { XStations.tab(main, every); }]);   // v4.1 현장 보드게임 (admin_stations.js)
+  if (window.XMarket) TABS.splice(TABS.length - 2, 0, ['market', '🎅 산타 마켓', function () { XMarket.tab(main, every); }]);   // v4.2 산타 마켓 (admin_market.js)
   // v4.1.10 선물 상점 끔(서버가 <html data-shop> 하나로 알려 줌): [상품]·[교환 승인] 메뉴를 숨긴다.
   // 화면 자체는 남겨 [설정]의 '상점 데이터 보기(읽기 전용)'로 열 수 있다(쓰기는 서버가 403).
   var SHOP_ON = document.documentElement.getAttribute('data-shop') !== 'off';
@@ -185,6 +186,7 @@
         if (window.XEvent) XEvent.panel(box, d, load);   // 행사 상태·[행사 종료]·시상 (admin_event.js)
         if (window.XTreasure) XTreasure.dashPanel(box, d);   // v3.7 숨은 보물 발견 현황 (admin_treasure.js)
         if (window.XStations) XStations.dashPanel(box, d);   // v4.1 현장 보드게임 요약 (admin_stations.js)
+        if (window.XMarket) XMarket.dashPanel(box, d);   // v4.2 산타 마켓 오늘 결제·재고 (admin_market.js)
         add(box, h('div', { cls: 'panel row' },
           h('a', { cls: 'btn', href: '/board', target: '_blank' }, '교실 대형 화면 랭킹 열기')));
         add(box, h('div', { cls: 'panel row' }, h('img', { src: '/api/admin/teacher_qr.png', alt: 'QR', style: 'width:120px;height:120px' }),

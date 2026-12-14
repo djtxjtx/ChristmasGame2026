@@ -43,7 +43,7 @@ def final_consonant(word):
             low = tok.lower()
             if low.endswith("ng"):
                 return "ㅇ"
-            return {"m": "ㅁ", "n": "ㄴ", "l": "ㄹ"}.get(low[-1], "")
+            return {"m": "ㅁ", "n": "ㄴ", "l": "ㄹ", "k": "ㄱ", "t": "ㅅ", "p": "ㅂ"}.get(low[-1], "")   # Kitkat → 킷캣, Snack → 스낵
         i -= 1   # 기호·공백·이모지·괄호는 건너뜀
     return None
 

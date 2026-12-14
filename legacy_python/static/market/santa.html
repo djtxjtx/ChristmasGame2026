@@ -1,1 +1,108 @@
-<!doctype html><html lang="ko"><head><title>{{market_name}}</title></head><body></body></html>
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#8e1b1b">
+<meta name="format-detection" content="telephone=no">
+<title>{{market_name}} 관리 화면</title>
+<link rel="stylesheet" href="/static/market/santa.css?v=422">
+</head>
+<body class="santa">
+<!-- v4.2.1 산타 마켓 관리 화면: 직원 PIN → ① 이름 조회 → ② 가격 입력 → ③ 결제. 최근 결제 환불·품절 처리.
+     학생 정보·코인·설정은 고칠 수 없다(관리자 PC 에서). 모든 글은 textContent. -->
+<header class="sm-top">
+  <b id="sm-title">{{market_name}}</b>
+  <span class="sp"></span>
+  <span id="sm-status" class="sm-status"></span>
+  <button type="button" class="sm-small" id="sm-logout" hidden>🔒 잠그기</button>
+</header>
+
+<section id="v-login" class="sm-login" hidden>
+  <h1>🎅 <span id="login-title">{{market_name}}</span> 관리 화면</h1>
+  <p class="sm-sub">직원 PIN 4자리를 눌러 주세요. 학생에게 화면이 보이지 않게 들고 입력하세요.</p>
+  <div id="login-pad"></div>
+</section>
+
+<section id="v-off" class="sm-login" hidden>
+  <h1 id="off-title"></h1>
+  <p class="sm-sub" id="off-text"></p>
+</section>
+
+<main id="v-main" class="sm-main" hidden>
+  <div class="sm-work">
+    <div class="sm-steps" id="steps"><span data-step="1">① 이름 조회</span><span data-step="2">② 가격 입력</span><span data-step="3">③ 결제</span></div>
+    <div class="sm-closed" id="closed-banner" hidden></div>
+
+    <section id="st-1" class="sm-card">
+      <div class="sm-bands" id="bands"></div>
+      <input id="q" class="sm-q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="이름 또는 초성 (예: 김하 · ㄱㅎㄴ)" aria-label="이름 검색">
+      <div class="sm-results" id="results"></div>
+    </section>
+
+    <section id="st-pin" class="sm-card" hidden>
+      <div class="sm-who" id="pin-who"></div>
+      <p class="sm-sub">학생이 직접 자기 비밀번호를 눌러요.</p>
+      <div id="stu-pad"></div>
+      <button type="button" class="sm-ghost" id="pin-cancel">← 다른 학생</button>
+    </section>
+
+    <section id="st-2" class="sm-card" hidden>
+      <div class="sm-who" id="who"></div>
+      <div class="sm-amount"><span id="amount">0</span><small> 코인</small></div>
+      <div class="sm-preview" id="preview"></div>
+      <div class="sm-quick" id="quick"></div>
+      <div class="sm-pad" id="amount-pad"></div>
+      <div class="sm-menu" id="menu-btns"></div>
+      <input id="memo" class="sm-memo" type="text" maxlength="60" autocomplete="off" placeholder="메모 (선택) 예: 초코과자" aria-label="메모">
+      <div class="sm-row">
+        <button type="button" class="sm-ghost" id="back-1">← 다른 학생</button>
+        <button type="button" class="sm-pay" id="pay">결제하기</button>
+      </div>
+    </section>
+  </div>
+
+  <aside class="sm-side">
+    <details class="sm-card" id="recent-box" open>
+      <summary>🧾 최근 결제 10건 (키오스크·직원)</summary>
+      <p class="sm-hint" id="refund-hint"></p>
+      <div id="recent"></div>
+    </details>
+    <details class="sm-card" id="soldout-box">
+      <summary>🚫 품절 / 다시 판매</summary>
+      <div id="soldout"></div>
+    </details>
+    <details class="sm-card" id="voice-box">
+      <summary>🔊 결제 음성 안내 (이 기기)</summary>
+      <label class="sm-check"><input type="checkbox" id="voice-on"> 결제하면 음성으로 읽어 주기</label>
+      <label class="sm-check"><input type="checkbox" id="ding-on" checked> 결제 완료 딩동 소리</label>
+      <p class="sm-warn" id="voice-warn" hidden>이 기기에 한국어 음성이 없어요. 운영 설명서를 확인하세요</p>
+      <button type="button" class="sm-ghost" id="voice-test">🔊 시험 듣기</button>
+    </details>
+  </aside>
+</main>
+
+<div class="sm-over" id="o-confirm" hidden><div class="sm-box">
+  <p class="sm-big" id="confirm-text"></p>
+  <div class="sm-row"><button type="button" class="sm-pay" id="confirm-ok">결제</button><button type="button" class="sm-ghost" id="confirm-cancel">취소</button></div>
+</div></div>
+<div class="sm-over" id="o-done" hidden><div class="sm-box sm-done">
+  <p class="sm-big" id="done-text"></p>
+  <p class="sm-sub2" id="done-sub"></p>
+</div></div>
+<div class="sm-over" id="o-short" hidden><div class="sm-box sm-short">
+  <p class="sm-big" id="short-title"></p>
+  <p class="sm-sub2">게임을 더 하고 다시 오세요</p>
+  <ul class="sm-rec" id="short-rec"></ul>
+  <div class="sm-row"><button type="button" class="sm-pay" id="short-again">금액 다시 입력</button><button type="button" class="sm-ghost" id="short-home">처음으로</button></div>
+</div></div>
+<div class="sm-over" id="o-refund" hidden><div class="sm-box">
+  <p class="sm-big" id="refund-text"></p>
+  <p class="sm-sub2">환불하려면 직원 PIN 을 한 번 더 눌러 주세요.</p>
+  <div id="refund-pad"></div>
+  <button type="button" class="sm-ghost" id="refund-cancel">취소</button>
+</div></div>
+
+<script src="/static/market/market_common.js?v=422"></script>
+<script src="/static/market/voice.js?v=422"></script>
+<script src="/static/market/santa.js?v=422"></script>
+</body></html>

@@ -29,7 +29,7 @@
         if (tok === tok.toUpperCase() || tok.length === 1) return LETTER[ch.toUpperCase()] || '';
         var low = tok.toLowerCase();
         if (low.slice(-2) === 'ng') return 'ㅇ';
-        return { m: 'ㅁ', n: 'ㄴ', l: 'ㄹ' }[low.slice(-1)] || '';
+        return { m: 'ㅁ', n: 'ㄴ', l: 'ㄹ', k: 'ㄱ', t: 'ㅅ', p: 'ㅂ' }[low.slice(-1)] || '';   // Kitkat → 킷캣, Snack → 스낵
       }
       i--;
     }

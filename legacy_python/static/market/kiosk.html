@@ -1,1 +1,92 @@
-<!doctype html><html lang="ko"><head><title>{{market_name}}</title></head><body></body></html>
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f2a45">
+<meta name="format-detection" content="telephone=no">
+<title>{{market_name}} 키오스크</title>
+<link rel="stylesheet" href="/static/market/kiosk.css?v=422">
+</head>
+<body class="kiosk" data-market-name="{{market_name}}">
+<!-- v4.2.0~v4.2.2 키오스크: 학년대 → 이름 → 비밀번호 → 메뉴·장바구니 → 결제 → 주문 번호 + 음성 안내.
+     다른 학생의 코인은 어디에도 보이지 않는다. 오른쪽 위 구석을 3초 누르면 직원 메뉴(직원 PIN). 모든 글은 textContent. -->
+<div id="corner" class="k-corner" aria-hidden="true"></div>
+<header class="k-top" id="top" hidden><span id="who"></span><span class="sp"></span><span id="devname" class="k-dev"></span></header>
+
+<section id="s-pair" class="k-screen" hidden>
+  <h1>🔗 키오스크 연결</h1>
+  <p class="k-sub">관리자 화면 [마켓 → 키오스크 기기]에서 받은 6자리 연결 코드를 눌러 주세요.</p>
+  <div id="pair-pad"></div>
+</section>
+
+<section id="s-start" class="k-screen k-start" hidden>
+  <div class="k-title" id="title">{{market_name}}</div>
+  <button type="button" class="k-big" id="start-btn"></button>
+  <p class="k-closed" id="closed-msg" hidden></p>
+  <div class="k-langs" id="langs"></div>
+</section>
+
+<section id="s-band" class="k-screen" hidden>
+  <h2 id="band-title"></h2>
+  <div class="k-bands" id="bands"></div>
+  <div class="k-nav"><button type="button" class="k-ghost" data-home></button></div>
+</section>
+
+<section id="s-names" class="k-screen" hidden>
+  <h2 id="names-title"></h2>
+  <div class="k-cho" id="cho"></div>
+  <div class="k-search"><button type="button" class="k-ghost" id="kb-toggle"></button><span id="kb-text" class="k-kbtext"></span></div>
+  <div class="k-kb" id="kb" hidden></div>
+  <div class="k-names" id="names"></div>
+  <div class="k-nav"><button type="button" class="k-ghost" id="names-back"></button><button type="button" class="k-ghost" data-home></button></div>
+</section>
+
+<section id="s-pin" class="k-screen" hidden>
+  <h2 id="pin-name"></h2>
+  <p class="k-sub" id="pin-title"></p>
+  <div id="pin-pad"></div>
+  <p class="k-forgot" id="pin-forgot"></p>
+  <div class="k-nav"><button type="button" class="k-ghost" id="pin-back"></button><button type="button" class="k-ghost" data-home></button></div>
+</section>
+
+<section id="s-menu" class="k-screen k-menu" hidden>
+  <div class="k-menu-main">
+    <div class="k-tabs" id="tabs"></div>
+    <div class="k-cards" id="cards"></div>
+  </div>
+  <aside class="k-cart" id="cart">
+    <h3 id="cart-title"></h3>
+    <div class="k-cart-list" id="cart-list"></div>
+    <div class="k-cart-sum"><div><span id="sum-label"></span><b id="sum"></b></div><div><span id="left-label"></span><b id="left"></b></div></div>
+    <button type="button" class="k-big k-pay" id="pay-btn"></button>
+    <button type="button" class="k-ghost" data-home></button>
+  </aside>
+</section>
+
+<section id="s-done" class="k-screen k-done" hidden>
+  <p class="k-done-title" id="done-title"></p>
+  <div class="k-orderno" id="order-no"></div>
+  <p class="k-sentence" id="sentence"></p>
+  <p class="k-sub" id="done-say"></p>
+  <button type="button" class="k-ghost" id="replay"></button>
+</section>
+
+<section id="s-ended" class="k-screen" hidden>
+  <h1>⏹ 키오스크를 종료했어요</h1>
+  <p class="k-sub">다시 쓰려면 아래 버튼을 누르세요. 화면 고정(안드로이드)·사용법 제한(아이패드)은 기기에서 직접 풀어 주세요.</p>
+  <button type="button" class="k-big" id="restart">다시 시작</button>
+</section>
+
+<div class="k-over" id="o-confirm" hidden><div class="k-box"><p class="k-confirm" id="confirm-text"></p>
+  <div class="k-row"><button type="button" class="k-big" id="confirm-pay"></button><button type="button" class="k-ghost" id="confirm-back"></button></div></div></div>
+<div class="k-over" id="o-problem" hidden><div class="k-box"><p class="k-confirm" id="problem-text"></p>
+  <button type="button" class="k-big" id="problem-back"></button></div></div>
+<div class="k-over" id="o-idle" hidden><div class="k-box"><p class="k-confirm"><span id="idle-q"></span> <b id="idle-n"></b></p>
+  <button type="button" class="k-big" id="idle-go"></button></div></div>
+<div class="k-over" id="o-staff" hidden><div class="k-box k-staff" id="staff-box"></div></div>
+
+<script src="/static/market/market_common.js?v=422"></script>
+<script src="/static/market/hangul.js?v=422"></script>
+<script src="/static/market/voice.js?v=422"></script>
+<script src="/static/market/kiosk.js?v=422"></script>
+</body></html>

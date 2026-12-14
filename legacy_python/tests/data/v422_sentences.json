@@ -19,6 +19,8 @@
     {"name": "정민", "items": [{"name": "MLB 캔디", "qty": 1}, {"name": "HDL", "qty": 1}], "omit_one": true, "want": "정민 학생이 MLB 캔디와 HDL을 주문했어요"},
     {"name": "정민", "items": [{"name": "Popcorn", "qty": 1}], "omit_one": true, "want": "정민 학생이 Popcorn을 주문했어요"},
     {"name": "정민", "items": [{"name": "Pepsi", "qty": 1}], "omit_one": true, "want": "정민 학생이 Pepsi를 주문했어요"},
+    {"name": "정민", "items": [{"name": "Kitkat", "qty": 1}], "omit_one": true, "want": "정민 학생이 Kitkat을 주문했어요"},
+    {"name": "정민", "items": [{"name": "Snack", "qty": 1}, {"name": "Cookie", "qty": 1}], "omit_one": true, "want": "정민 학생이 Snack과 Cookie를 주문했어요"},
     {"name": "정민", "items": [{"name": "포카칩 2", "qty": 1}, {"name": "주스", "qty": 1}], "omit_one": true, "want": "정민 학생이 포카칩 2와 주스를 주문했어요"},
     {"name": "정민", "items": [{"name": "젤리 3", "qty": 1}, {"name": "주스", "qty": 1}], "omit_one": true, "want": "정민 학생이 젤리 3과 주스를 주문했어요"},
     {"name": "정민", "items": [{"name": "우유 (딸기)", "qty": 1}], "omit_one": true, "want": "정민 학생이 우유 (딸기)를 주문했어요"},
