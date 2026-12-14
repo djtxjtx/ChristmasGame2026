@@ -28,9 +28,16 @@ def tags_by_game():
     return out
 
 
+def mission_ids(conn=None):
+    """미션 수에 들어가는 ID: 활성 게임 + '미션 수에 포함' 을 켠 현장 보드게임(v4.1, 기본 미포함)."""
+    from . import stations
+    c = conn or db.connect()
+    ids = [r["id"] for r in c.execute("SELECT id FROM games WHERE active=1 AND archived=0 ORDER BY sort_order, created_at")]
+    return ids + stations.mission_station_ids(c)
+
+
 def progress(student_id):
-    games = active_games()
-    ids = [g["id"] for g in games]
+    ids = mission_ids()
     done = set()
     if ids and student_id:
         marks = ",".join("?" * len(ids))
@@ -324,7 +331,7 @@ def submit_result(sid, submit_key, result, owner_ok):
             # 전체 미션 완료 보너스: 관리자가 설정했을 때만 1회
             bonus_amt = int(db.get_setting("all_complete_bonus", 0) or 0)
             if completed_now and not was_complete and bonus_amt > 0:
-                ids = [r["id"] for r in c.execute("SELECT id FROM games WHERE active=1 AND archived=0")]
+                ids = mission_ids(c)
                 if ids:
                     marks = ",".join("?" * len(ids))
                     n = c.execute(f"SELECT COUNT(*) FROM completions WHERE student_id=? AND completed=1 AND game_id IN ({marks})",

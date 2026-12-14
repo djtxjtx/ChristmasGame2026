@@ -107,6 +107,8 @@ def admin_required(fn):
     @wraps(fn)
     def w(*a, **k):
         if not is_admin():
+            if request.cookies.get("xmas_teacher"):   # v4.1.2 호출판 로그인(선생님 4자리)으로는 관리자 기능을 열 수 없다
+                return err("호출판에서는 쓸 수 없는 기능입니다.", 403)
             return err("관리자 로그인이 필요합니다.", 401, admin_login=True)
         if request.method in ("POST", "PUT", "DELETE") and request.headers.get("X-CG") != "1":
             return err("잘못된 요청입니다.", 403)
@@ -239,6 +241,9 @@ def register(app):
                 return message_page("선생님께 로그인 카드를 받으세요", "카드의 로그인 QR 을 찍거나 이름·비밀번호로 로그인해요.",
                                     link="/login", link_text="로그인하기")
             return redirect("/map?joined=1" if st else "/join")
+        if tag["kind"] == "STATION":   # v4.1 현장 보드게임 태그 (app/station_api.py)
+            from . import station_api
+            return station_api.tag_scan(tag, st, admin, nxt, message_page)
         if not st:
             return redirect("/login?next=" + nxt)
         if tag["kind"] == "SHOP":
@@ -704,3 +709,8 @@ def register(app):
     from . import tag_setup as _tag_setup
     _tag_setup.register(app, helpers={"err": err, "body": body, "admin_required": admin_required, "is_admin": is_admin,
                                       "page": page, "message_page": message_page})
+    # v4.1~v4.1.8 현장 보드게임·선생님 호출판·경기 타이머 (app/stations.py, app/station_api.py)
+    from . import station_api as _station_api
+    _station_api.register(app, helpers={"err": err, "body": body, "admin_required": admin_required, "is_admin": is_admin,
+                                        "student_required": student_required, "current_student": current_student,
+                                        "page": page, "message_page": message_page})

@@ -623,7 +623,7 @@
           var slot = h('span', {}, gs);
           ks.onchange = function () { gs = ks.value === 'GAME' ? gameSelect(null) : ks.value === 'REAL' ? realSelect(null) : h('span', { cls: 'muted' }, ''); slot.textContent = ''; slot.appendChild(gs); };
           gs = { _slot: slot, get value() { return slot.firstChild && slot.firstChild.value; } };
-        } else gs = t.kind === 'GAME' ? gameSelect(t.game_id) : t.kind === 'REAL' ? realSelect(t.game_id) : h('span', { cls: 'muted' }, t.kind === 'JOIN' ? '회원가입 페이지' : t.kind === 'TREASURE' ? '🎁 숨은 보물 (아래 "숨은 보물 태그"에서 설정)' : '선물 상점');
+        } else gs = t.kind === 'GAME' ? gameSelect(t.game_id) : t.kind === 'REAL' ? realSelect(t.game_id) : h('span', { cls: 'muted' }, t.kind === 'JOIN' ? '회원가입 페이지' : t.kind === 'STATION' ? '🎲 현장 게임: ' + (t.game_name || '연결 안 됨') + ' (현장 게임 관리에서 변경)' : t.kind === 'TREASURE' ? '🎁 숨은 보물 (아래 "숨은 보물 태그"에서 설정)' : '선물 상점');
         tb.appendChild(h('tr', {},
           h('td', {}, h('b', {}, t.code), h('div', { cls: 'small muted' }, t.kind)),
           h('td', {}, nmI), h('td', {}, t.kind === 'NEW' ? [h('div', { cls: 'tag warn' }, '미지정 카드 — 지정하세요'), ks, ' ', gs._slot] : gs, t.kind === 'GAME' && t.game_id && !t.game_active ? h('div', { cls: 'tag warn' }, '연결 게임 비활성') : null,

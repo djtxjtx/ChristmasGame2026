@@ -1,0 +1,179 @@
+{
+  "_comment": "v4.1~v4.1.8 현장 보드게임 초기 구성안(데이터). 코드에는 게임 이름·개수·규칙·보상이 없다(app/stations.py 가 이 파일만 읽음). 새로 설치하면 켜진 상태, 이미 설치된 프로그램을 업데이트하면 새 게임·태그는 꺼진 상태로 추가된다. 이미 있는 게임은 관리자가 고치지 않은 항목(지난 기본값과 같은 값)만 새 기본값으로 바뀐다. 관리자가 고친 항목은 그대로 두고 관리자 화면에 [새 기본값 적용] 버튼을 보여 준다. history = 예전 버전의 기본값(관리자 수정 여부 판단용). 러시아어·중국어 문구는 원어민 교사 검수 필요. 제품 사진·쇼핑몰 이미지는 넣지 않는다(학원이 실제 세트를 찍어 관리자 화면에서 올림).",
+  "version": 8,
+  "defaults": {
+    "subtitle": "", "art": "", "desc_ru": "", "desc_zh": "",
+    "min_players": 2, "max_players": 4, "max_players_cap": 0,
+    "coins_win": 30, "coins_draw": 20, "coins_lose": 10,
+    "stars_win": 3, "stars_draw": 2, "stars_lose": 1,
+    "reward_limit": 2, "cooldown_sec": 0, "count_mission": false, "allow_draw": false,
+    "sets": 1, "avg_min": 5, "max_min": 0, "arrival_sec": 120, "noshow_rule": "back_once", "priority": true, "alert_sound": true,
+    "cleanup_sec": 0, "cleanup_text": "",
+    "result_mode": "manual", "result_question": "", "count_label": "", "count_win": "fewer", "rounds": 1,
+    "team_mode": false, "space_required": "", "safety_notes": [], "tag_placement_note": "", "table_card_note": "",
+    "timer_enabled": false, "timer_ready_sec": 3, "timer_play_sec": 60, "timer_sound": true, "timer_sound_all": false,
+    "timer_auto_call": true, "allow_finish_first": false
+  },
+  "stations": [
+    {"id": "st_darts", "tag": "BOARD01", "emoji": "🎯", "name": "다트",
+     "description": "한 사람씩 정해진 횟수만큼 던져 점수가 높은 사람이 승리",
+     "desc_ru": "Бросайте по очереди одинаковое число раз. Побеждает тот, у кого больше очков.",
+     "desc_zh": "每人轮流投掷相同次数，分数最高的人获胜。",
+     "min_players": 2, "max_players": 4, "avg_min": 5,
+     "result_mode": "pick_winner", "result_question": "점수가 가장 높은 사람은?",
+     "howto_cards": [
+       {"icon": "🎯", "text": "차례대로 던져요", "text_ru": "Бросайте по очереди", "text_zh": "轮流投掷"},
+       {"icon": "🔢", "text": "점수를 더해요", "text_ru": "Считайте очки", "text_zh": "把分数加起来"},
+       {"icon": "🏆", "text": "높은 점수 승리", "text_ru": "Больше очков — победа", "text_zh": "分数高的人赢"}
+     ]},
+    {"id": "st_stick", "tag": "BOARD02", "emoji": "🥢", "name": "바잡기",
+     "description": "떨어지는 막대를 재빨리 잡아요. 많이 잡은 사람이 승리",
+     "desc_ru": "Быстро ловите падающие палочки. Побеждает тот, кто поймал больше.",
+     "desc_zh": "快速抓住掉下来的棒子，抓得最多的人获胜。",
+     "min_players": 2, "max_players": 4, "avg_min": 4,
+     "result_mode": "pick_winner", "result_question": "막대를 가장 많이 잡은 사람은?",
+     "howto_cards": [
+       {"icon": "👀", "text": "막대를 잘 봐요", "text_ru": "Следите за палочками", "text_zh": "盯住棒子"},
+       {"icon": "✊", "text": "떨어지면 잡아요", "text_ru": "Ловите, когда падает", "text_zh": "掉下来就抓住"},
+       {"icon": "🏆", "text": "많이 잡으면 승리", "text_ru": "Больше поймал — победа", "text_zh": "抓得多的人赢"}
+     ]},
+    {"id": "st_ice", "tag": "BOARD03", "emoji": "🧊", "name": "얼음 부수기", "subtitle": "아슬아슬 살얼음판",
+     "description": "돌림판을 돌리고, 나온 만큼 망치로 얼음을 톡톡 깨요. 펭귄을 떨어뜨린 사람이 패배!",
+     "desc_ru": "Крутите волчок и столько раз стучите молоточком по льдинкам, сколько выпало. Кто уронил пингвина — проиграл!",
+     "desc_zh": "转动转盘，按转到的次数用小锤敲冰块。让企鹅掉下去的人输！",
+     "min_players": 2, "max_players": 4, "avg_min": 4, "allow_draw": false,
+     "cleanup_sec": 120, "cleanup_text": "얼음 다시 끼우는 중",
+     "result_mode": "pick_loser", "result_question": "펭귄을 떨어뜨린 사람은?",
+     "howto_cards": [
+       {"icon": "🎡", "text": "돌림판 돌리기", "text_ru": "Крутите волчок", "text_zh": "转动转盘"},
+       {"icon": "🔨", "text": "나온 만큼 얼음 깨기", "text_ru": "Выбейте столько льдинок, сколько выпало", "text_zh": "按转到的数量敲冰块"},
+       {"icon": "🔁", "text": "다음 사람 차례", "text_ru": "Ход следующего", "text_zh": "轮到下一个人"},
+       {"icon": "🐧", "text": "펭귄이 떨어지면 그 사람이 패배", "bad": true, "text_ru": "Упал пингвин — этот игрок проиграл", "text_zh": "企鹅掉下去，那个人就输了"}
+     ]},
+    {"id": "st_bone", "tag": "BOARD04", "emoji": "🐶", "art": "🐶🦴", "name": "개밥 뺏기", "subtitle": "쉿! 개조심",
+     "description": "잠자는 개 몰래 밥그릇에서 뼈다귀를 가져와요. 개가 깨서 짖으면 내 뼈다귀를 모두 돌려놔요! 뼈다귀를 가장 많이 모은 사람이 승리",
+     "desc_ru": "Тихонько забирайте косточки из миски спящей собаки. Если собака проснулась и залаяла — верните все свои косточки! Побеждает тот, кто собрал больше всех.",
+     "desc_zh": "趁狗睡着，从狗碗里偷偷拿骨头。狗醒来叫了，就要把自己的骨头全部放回去！收集骨头最多的人获胜。",
+     "min_players": 2, "max_players": 4, "avg_min": 5, "allow_draw": true,
+     "cleanup_sec": 60, "cleanup_text": "뼈다귀를 밥그릇에 다시 담는 중",
+     "result_mode": "count", "count_label": "모은 뼈다귀", "count_win": "more", "result_question": "",
+     "table_card_note": "개가 짖어도 놀라지 마세요 🐶",
+     "howto_cards": [
+       {"icon": "🎲", "text": "차례가 되면 가져올 개수를 정해요 (주사위 등, 제품 규칙대로)", "text_ru": "В свой ход решите, сколько брать (кубик и т. п., по правилам игры)", "text_zh": "轮到你时决定要拿几个（掷骰子等，按游戏规则）"},
+       {"icon": "🦴", "text": "집게손으로 뼈다귀를 살금살금 가져와요", "text_ru": "Осторожно берите косточки щипцами", "text_zh": "用夹子悄悄地拿骨头"},
+       {"icon": "🐶", "text": "개가 짖으면 내 뼈다귀를 모두 돌려놔요", "bad": true, "text_ru": "Собака залаяла — верните все свои косточки", "text_zh": "狗叫了，就把自己的骨头全部放回去"},
+       {"icon": "🏆", "text": "끝나면 뼈다귀를 세요. 가장 많은 사람이 승리", "text_ru": "В конце посчитайте косточки. У кого больше — победа", "text_zh": "结束后数骨头，最多的人获胜"}
+     ]},
+    {"id": "st_turtle", "tag": "BOARD05", "emoji": "🐢", "name": "거북이 먹이", "subtitle": "배고픈 거북이",
+     "description": "내 거북이 꼬리를 눌러 구슬을 먹여요. 구슬이 다 없어지면 끝! 구슬을 가장 많이 먹인 사람이 승리",
+     "desc_ru": "Нажимайте на хвост своей черепахи, чтобы она ела шарики. Шарики кончились — игра окончена! Побеждает тот, чья черепаха съела больше всех.",
+     "desc_zh": "按自己乌龟的尾巴让它吃弹珠。弹珠没有了就结束！喂得最多的人获胜。",
+     "min_players": 2, "max_players": 4, "max_players_cap": 4, "avg_min": 2, "allow_draw": true,
+     "cleanup_sec": 60, "cleanup_text": "구슬을 가운데로 다시 모으는 중",
+     "result_mode": "count", "count_label": "먹인 구슬", "count_win": "more", "rounds": 1,
+     "table_card_note": "구슬이 바닥에 떨어지면 함께 주워 주세요",
+     "howto_cards": [
+       {"icon": "🐢", "text": "내 거북이를 골라요", "text_ru": "Выберите свою черепаху", "text_zh": "选一只自己的乌龟"},
+       {"icon": "👆", "text": "시작 신호에 꼬리를 눌러 구슬을 먹여요", "text_ru": "По сигналу нажимайте на хвост и кормите шариками", "text_zh": "听到开始信号后按尾巴喂弹珠"},
+       {"icon": "🏆", "text": "구슬이 다 없어지면 내 거북이 앞 구슬을 세요. 가장 많은 사람이 승리", "text_ru": "Когда шарики кончатся, посчитайте шарики у своей черепахи. У кого больше — победа", "text_zh": "弹珠没有了就数自己乌龟前面的弹珠，最多的人获胜"}
+     ]},
+    {"id": "st_jenga", "tag": "BOARD06", "emoji": "🧱", "name": "젠가",
+     "description": "블록을 하나씩 빼서 위에 쌓아요. 탑을 무너뜨린 사람이 패배",
+     "desc_ru": "Вытаскивайте по одному блоку и кладите наверх. Кто уронил башню — проиграл.",
+     "desc_zh": "一次抽出一块积木放到最上面，把塔弄倒的人输。",
+     "min_players": 2, "max_players": 6, "avg_min": 8,
+     "cleanup_sec": 120, "cleanup_text": "탑을 다시 쌓는 중",
+     "result_mode": "pick_loser", "result_question": "탑을 무너뜨린 사람은?",
+     "howto_cards": [
+       {"icon": "🧱", "text": "블록 하나 빼요", "text_ru": "Вытащите один блок", "text_zh": "抽出一块积木"},
+       {"icon": "⬆️", "text": "맨 위에 쌓아요", "text_ru": "Положите наверх", "text_zh": "放到最上面"},
+       {"icon": "💥", "text": "무너지면 패배", "bad": true, "text_ru": "Башня упала — проигрыш", "text_zh": "塔倒了就输"}
+     ]},
+    {"id": "st_monkey", "tag": "BOARD07", "emoji": "🐒", "art": "🐒🍌", "name": "원숭이 꼬리 게임", "subtitle": "It's Monkey!",
+     "description": "허리에 원숭이 꼬리를 차고, 돌림판에 나온 색 고리를 꼬리로 먼저 집으면 바나나 1개! 바나나 3개를 먼저 모은 사람이 승리",
+     "desc_ru": "Наденьте на пояс хвост обезьяны. Кто первым подцепит хвостом кольцо выпавшего цвета — получает 1 банан! Побеждает тот, кто первым соберёт 3 банана.",
+     "desc_zh": "把猴子尾巴系在腰上，谁先用尾巴勾起转盘转到的颜色圈，就得到1根香蕉！先集齐3根香蕉的人获胜。",
+     "min_players": 2, "max_players": 4, "avg_min": 5, "allow_draw": false,
+     "cleanup_sec": 60, "cleanup_text": "고리를 바닥에 다시 놓는 중",
+     "result_mode": "pick_winner", "result_question": "바나나 3개를 먼저 모은 사람(팀)은?", "count_label": "", "count_win": "fewer",
+     "team_mode": true,
+     "space_required": "바닥 2m × 2m, 책상·의자와 떨어진 곳",
+     "safety_notes": ["미끄러운 양말은 벗거나 실내화를 신어요", "주변 친구와 부딪히지 않게 거리를 둬요", "넘어지지 않게 천천히 앉았다 일어나요"],
+     "tag_placement_note": "바닥에 놓는 게임이라 NFC 태그는 벽이나 근처 책상에 붙이세요",
+     "howto_cards": [
+       {"icon": "🐒", "text": "허리에 원숭이 꼬리를 차요", "text_ru": "Наденьте хвост обезьяны на пояс", "text_zh": "把猴子尾巴系在腰上"},
+       {"icon": "🎡", "text": "돌림판을 돌려요", "text_ru": "Крутите волчок", "text_zh": "转动转盘"},
+       {"icon": "⭕", "text": "나온 색 고리를 꼬리로 먼저 집어요 → 바나나 1개", "text_ru": "Первым подцепите хвостом кольцо этого цвета → 1 банан", "text_zh": "先用尾巴勾起那个颜色的圈 → 1根香蕉"},
+       {"icon": "🍌", "text": "바나나 3개를 먼저 모으면 승리", "text_ru": "Кто первым собрал 3 банана — победил", "text_zh": "先集齐3根香蕉就赢"}
+     ]},
+    {"id": "st_swing", "tag": "BOARD08", "emoji": "🕺", "art": "🕺⚽", "name": "엉덩이 털기", "subtitle": "Swinging Ball",
+     "description": "허리에 공 통을 차고 엉덩이를 흔들어 공을 털어내요! 1분 뒤 통에 남은 공이 가장 적은 사람이 승리. 먼저 다 털면 바로 승리!",
+     "desc_ru": "Наденьте на пояс коробку с мячиками и трясите бёдрами, чтобы вытряхнуть мячики! Через 1 минуту побеждает тот, у кого в коробке осталось меньше всех. Вытряхнул всё первым — сразу победа!",
+     "desc_zh": "把装球的盒子系在腰上，扭屁股把球甩出去！1分钟后盒子里剩下的球最少的人获胜。先全部甩完就直接获胜！",
+     "min_players": 2, "max_players": 2, "max_players_cap": 2, "avg_min": 2, "allow_draw": true,
+     "cleanup_sec": 60, "cleanup_text": "공을 다시 통에 넣는 중",
+     "result_mode": "count", "count_label": "남은 공", "count_win": "fewer",
+     "timer_enabled": true, "timer_ready_sec": 3, "timer_play_sec": 60, "timer_sound": true, "timer_sound_all": false,
+     "timer_auto_call": true, "allow_finish_first": true,
+     "space_required": "바닥 2m × 2m, 두 사람 사이 1m 이상",
+     "safety_notes": ["옆 친구와 부딪히지 않게 거리를 둬요", "굴러간 공은 경기가 끝난 뒤에 주워요", "벨트는 단단히 채워요"],
+     "tag_placement_note": "벽이나 근처 책상에 붙이세요",
+     "howto_cards": [
+       {"icon": "🎒", "text": "공 통을 허리에 차요", "text_ru": "Наденьте коробку с мячиками на пояс", "text_zh": "把球盒系在腰上"},
+       {"icon": "🔊", "text": "3, 2, 1 소리를 들어요", "text_ru": "Слушайте отсчёт 3, 2, 1", "text_zh": "听3、2、1的声音"},
+       {"icon": "🕺", "text": "1분 동안 엉덩이를 흔들어 공을 털어요", "text_ru": "1 минуту трясите бёдрами и вытряхивайте мячики", "text_zh": "1分钟内扭屁股把球甩出去"},
+       {"icon": "🏆", "text": "남은 공이 적은 사람이 승리", "text_ru": "Побеждает тот, у кого осталось меньше мячиков", "text_zh": "剩下的球少的人获胜"}
+     ]}
+  ],
+  "history": {
+    "st_darts": [{"version": "4.1", "avg_min": 5}],
+    "st_stick": [{"version": "4.1", "avg_min": 4}],
+    "st_ice": [
+      {"version": "4.1", "description": "차례로 얼음을 깨요. 펭귄을 떨어뜨린 사람이 패배", "avg_min": 6,
+       "desc_ru": "По очереди выбивайте льдинки. Кто уронил пингвина — проиграл.",
+       "desc_zh": "轮流敲掉冰块，让企鹅掉下去的人输。",
+       "howto_cards": [
+         {"icon": "🔨", "text": "얼음을 톡 쳐요", "text_ru": "Стукните по льдинке", "text_zh": "轻轻敲冰块"},
+         {"icon": "🔁", "text": "차례를 넘겨요", "text_ru": "Передайте ход", "text_zh": "轮到下一个人"},
+         {"icon": "🐧", "text": "펭귄 떨어지면 패배", "bad": true, "text_ru": "Упал пингвин — проигрыш", "text_zh": "企鹅掉了就输"}
+       ]}
+    ],
+    "st_bone": [
+      {"version": "4.1", "name": "뼈다귀 빼기", "emoji": "🦴", "description": "차례로 뼈다귀를 빼요. 무너뜨리거나 실패한 사람이 패배", "avg_min": 6,
+       "desc_ru": "По очереди вытаскивайте косточки. Кто уронил или не смог — проиграл.",
+       "desc_zh": "轮流抽出骨头，弄倒或失败的人输。",
+       "howto_cards": [
+         {"icon": "🦴", "text": "뼈다귀를 빼요", "text_ru": "Вытащите косточку", "text_zh": "抽出一根骨头"},
+         {"icon": "🔁", "text": "차례를 넘겨요", "text_ru": "Передайте ход", "text_zh": "轮到下一个人"},
+         {"icon": "💥", "text": "무너지면 패배", "bad": true, "text_ru": "Упало — проигрыш", "text_zh": "倒了就输"}
+       ]},
+      {"version": "4.1.4", "result_mode": "pick_loser", "result_question": "무너뜨린 사람은?", "cleanup_sec": 0, "allow_draw": false}
+    ],
+    "st_turtle": [
+      {"version": "4.1", "description": "거북이에게 먹이를 줘요. 규칙대로 이긴 사람이 승리", "avg_min": 6,
+       "desc_ru": "Кормите черепаху. Побеждает тот, кто выиграл по правилам.",
+       "desc_zh": "给乌龟喂食，按规则赢的人获胜。",
+       "howto_cards": [
+         {"icon": "🐢", "text": "먹이를 줘요", "text_ru": "Дайте корм", "text_zh": "给乌龟喂食"},
+         {"icon": "📋", "text": "규칙을 지켜요", "text_ru": "Соблюдайте правила", "text_zh": "遵守规则"},
+         {"icon": "🏆", "text": "규칙대로 승리", "text_ru": "Победа по правилам", "text_zh": "按规则获胜"}
+       ]},
+      {"version": "4.1.4", "result_mode": "manual", "cleanup_sec": 0, "allow_draw": false}
+    ],
+    "st_jenga": [{"version": "4.1", "avg_min": 8}],
+    "st_monkey": [
+      {"version": "4.1.3", "name": "원숭이 게임", "subtitle": "", "art": "",
+       "description": "차례로 나무의 막대를 하나씩 빼요. 원숭이를 가장 많이 떨어뜨린 사람이 패배, 가장 적게 떨어뜨린 사람이 승리",
+       "desc_ru": "По очереди вытаскивайте палочки из дерева. Кто уронил больше всех обезьянок — проиграл, кто меньше всех — победил.",
+       "desc_zh": "轮流从树上抽出一根棒子。掉下猴子最多的人输，最少的人赢。",
+       "avg_min": 7, "allow_draw": true, "result_mode": "count", "count_label": "떨어뜨린 원숭이", "count_win": "fewer",
+       "result_question": "", "cleanup_sec": 60, "cleanup_text": "원숭이를 나무에 다시 거는 중", "team_mode": false,
+       "space_required": "", "safety_notes": [], "tag_placement_note": "",
+       "howto_cards": [
+         {"icon": "🌴", "text": "막대를 하나 골라요", "text_ru": "Выберите одну палочку", "text_zh": "选一根棒子"},
+         {"icon": "🤏", "text": "천천히 빼요", "text_ru": "Медленно вытащите", "text_zh": "慢慢抽出来"},
+         {"icon": "🐒", "text": "떨어진 원숭이는 내 앞에 모아요", "bad": true, "text_ru": "Упавших обезьянок соберите перед собой", "text_zh": "掉下来的猴子放在自己面前"}
+       ]}
+    ]
+  }
+}

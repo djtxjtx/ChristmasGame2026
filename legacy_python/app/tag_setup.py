@@ -38,8 +38,9 @@ DEFAULT_PRESETS = ["1층 입구", "2층 라운지", "3층 강의실", "상담실
 SETTING_PRESETS = "tag_location_presets"
 
 KIND_LABEL = {"JOIN": "회원가입 태그", "GAME": "미션 태그", "REAL": "현실 게임 태그", "SHOP": "상점 태그",
-              "TREASURE": "숨은 보물 태그", "NEW": "미지정 카드"}
-KIND_ORDER = {"JOIN": 0, "GAME": 1, "REAL": 2, "SHOP": 3, "TREASURE": 4, "NEW": 5}
+              "TREASURE": "숨은 보물 태그", "NEW": "미지정 카드",
+              "STATION": "현장 게임 태그"}
+KIND_ORDER = {"JOIN": 0, "GAME": 1, "STATION": 2, "REAL": 3, "SHOP": 4, "TREASURE": 5, "NEW": 6}
 STATUS_LABEL = {"unverified": "미확인", "verified": "확인됨", "rewrite": "주소 변경으로 재기록 필요"}
 
 _now = time.time   # 테스트에서 바꿔 끼운다
@@ -106,6 +107,9 @@ def linked_label(t, games=None):
         g = (games or {}).get(t["game_id"]) if games is not None else (
             db.q1("SELECT * FROM games WHERE id=?", (t["game_id"],)) if t["game_id"] else None)
         return g["name"] if g else "연결된 게임 없음"
+    if k == "STATION":   # v4.1 현장 보드게임 (app/stations.py)
+        st = db.q1("SELECT name, emoji FROM stations WHERE id=?", (t["game_id"],)) if t["game_id"] else None
+        return "현장 게임: " + st["emoji"] + " " + st["name"] if st else "현장 게임(연결 안 됨)"
     if k == "REAL":
         a = awards.activity_by_id(t["game_id"]) if t["game_id"] else None
         return "현실 게임: " + a["name"] if a else "현실 게임(연결 안 됨)"
@@ -124,7 +128,15 @@ def tag_item(t, games, cur, base):
     return {"code": t["code"], "name": t["name"], "kind": t["kind"], "kind_label": KIND_LABEL.get(t["kind"], t["kind"]),
             "linked": linked_label(t, games), "location": t["location"], "url": netinfo.tag_url(t, base),
             "status": s, "status_label": STATUS_LABEL[s], "verified_at": t["verified_at"],
-            "verified_host": t["verified_host"]}
+            "verified_host": t["verified_host"], **_station_notes(t)}
+
+
+def _station_notes(t):
+    """v4.1.7: 현장 게임 태그 — 태그 부착 위치 메모·필요 공간(설치 장소 정할 때 함께 보여 줌). 비어 있으면 빈 값."""
+    if t["kind"] != "STATION" or not t["game_id"]:
+        return {"placement_note": "", "space_required": ""}
+    st = db.q1("SELECT tag_placement_note, space_required FROM stations WHERE id=?", (t["game_id"],))
+    return {"placement_note": st["tag_placement_note"] if st else "", "space_required": st["space_required"] if st else ""}
 
 
 def progress(cur=None):

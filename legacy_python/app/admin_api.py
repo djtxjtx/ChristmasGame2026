@@ -125,7 +125,7 @@ def register_admin(app, helpers):
                          "max_concurrent": g["max_concurrent"], "tag_access": tag_access.get(g["id"], 0),
                          "visitors": visitors, "playing": prog_n, "completed": done_n,
                          "avg_sec": round(avg) if avg else None})
-        active_ids = [g["id"] for g in games]
+        active_ids = play.mission_ids()   # v4.1: '미션 수에 포함' 현장 보드게임 포함
         done_total = 0
         if active_ids:
             done_total = db.q1(f"SELECT COUNT(*) AS c FROM completions WHERE completed=1 AND game_id IN ({','.join('?' * len(active_ids))})",
@@ -630,6 +630,9 @@ def register_admin(app, helpers):
         if t["kind"] == "REAL":
             a = awards.activity_by_id(t["game_id"]) if t["game_id"] else None
             gname, gactive = (a["name"] if a else None), bool(a and a.get("play_sec"))
+        elif t["kind"] == "STATION":   # v4.1 현장 보드게임
+            sr = db.q1("SELECT name, emoji, active, archived FROM stations WHERE id=?", (t["game_id"],)) if t["game_id"] else None
+            gname, gactive = ((sr["emoji"] + " " + sr["name"]) if sr else None), bool(sr and sr["active"] and not sr["archived"])
         else:
             g = games.get(t["game_id"])
             gname, gactive = (g["name"] if g else None), bool(g and g["active"] and not g["archived"])
@@ -726,8 +729,10 @@ def register_admin(app, helpers):
         if "kind" in b and b["kind"] != t["kind"]:
             # 미지정 카드 등에 기능 지정(종류 변경). 게임/현실 게임은 연결 대상이 필요하다.
             nk = b["kind"]
-            if nk not in ("GAME", "REAL", "JOIN", "SHOP"):
+            if nk not in ("GAME", "REAL", "JOIN", "SHOP", "STATION"):
                 return err("태그 종류가 올바르지 않습니다.")
+            if nk == "STATION" and (not b.get("game_id") or not db.q1("SELECT 1 FROM stations WHERE id=?", (b.get("game_id"),))):
+                return err("연결할 현장 게임을 골라 주세요.")
             gid = b.get("game_id") or None
             if nk == "GAME" and (not gid or not db.q1("SELECT 1 FROM games WHERE id=?", (gid,))):
                 return err("연결할 미니게임을 골라 주세요.")
@@ -736,15 +741,21 @@ def register_admin(app, helpers):
             if t["kind"] != "NEW" and play.has_student_records() and not b.get("confirm"):
                 return jsonify({"ok": False, "need_confirm": True, "message": "이미 사용 중인 태그의 종류를 바꿉니다. " + IMPACT_MSG})
             sets["kind"] = nk
-            sets["game_id"] = gid if nk in ("GAME", "REAL") else None
+            sets["game_id"] = gid if nk in ("GAME", "REAL", "STATION") else None
             if b.get("name") in (None, "") and (t["name"] or "").startswith("새 카드"):
                 if nk == "GAME":
                     sets["name"] = db.q1("SELECT name FROM games WHERE id=?", (gid,))["name"]
                 elif nk == "REAL":
                     sets["name"] = awards.activity_by_id(gid)["name"]
+                elif nk == "STATION":
+                    sets["name"] = db.q1("SELECT name FROM stations WHERE id=?", (gid,))["name"]
                 else:
                     sets["name"] = {"JOIN": "학생 회원가입", "SHOP": "산타의 선물 상점"}[nk]
             b = {k: v for k, v in b.items() if k != "game_id"}
+        if "game_id" in b and t["kind"] == "STATION":
+            if not b["game_id"] or not db.q1("SELECT 1 FROM stations WHERE id=?", (b["game_id"],)):
+                return err("연결할 현장 게임을 골라 주세요.")
+            sets["game_id"] = b["game_id"]
         if "game_id" in b and t["kind"] == "REAL":
             if not b["game_id"] or not awards.activity_by_id(b["game_id"]):
                 return err("연결할 현실 게임을 골라 주세요.")
@@ -895,8 +906,12 @@ def register_admin(app, helpers):
             if t["kind"] == "REAL":
                 a = awards.activity_by_id(t["game_id"]) if t["game_id"] else None
                 title = "현실 게임: " + (a["name"] if a else t["name"])
+            if t["kind"] == "STATION":   # v4.1 현장 보드게임 태그(테이블 안내 카드는 /admin/print/stations)
+                sr = db.q1("SELECT name, emoji FROM stations WHERE id=?", (t["game_id"],)) if t["game_id"] else None
+                title = "현장 보드게임: " + ((sr["emoji"] + " " + sr["name"]) if sr else t["name"])
             sub = {"JOIN": "여기에 스마트폰을 대고 회원가입하세요", "SHOP": "여기에 스마트폰을 대면 선물 상점이 열려요",
-                   "REAL": "선생님 휴대폰으로 찍으면 게임이 시작돼요", "NEW": "(미지정 카드 — 관리자 화면에서 게임을 지정하세요)"}.get(
+                   "REAL": "선생님 휴대폰으로 찍으면 게임이 시작돼요",
+                   "STATION": "태그를 찍고 참가 → 끝나면 선생님께 결과 입력", "NEW": "(미지정 카드 — 관리자 화면에서 게임을 지정하세요)"}.get(
                 t["kind"], "여기에 스마트폰을 대면 미션이 시작돼요")
             qr = f'<img class="qr" src="/api/admin/tags/{e(t["code"])}/qr.png" alt="QR">' if qr_on else ""
             qr_note = "NFC가 안 되면 QR코드를 카메라로 찍어 주세요" if qr_on else ""

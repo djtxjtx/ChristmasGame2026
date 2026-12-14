@@ -132,6 +132,7 @@ def init_all(backup=True):
     if backup:
         db.backup_db("startup")
     db.init_db()
+    fresh = db.q1("SELECT COUNT(*) AS c FROM games")["c"] == 0   # v4.1: 새로 설치(게임 표가 비어 있음) 여부 — 현장 게임 태그 켬/끔
     ensure_defaults()
     seed_if_empty()
     from . import levels
@@ -149,3 +150,5 @@ def init_all(backup=True):
     treasure.ensure_schema()   # v3.7 숨은 보물(treasures·treasure_finds 표, students.treasure_coins 열) — 추가만, 시작 백업 뒤
     from . import tag_setup
     tag_setup.ensure_schema()  # v3.8 등록 도우미(tag_setup_tokens 표, tags.verified_host·verified_by 열) — 추가만, 시작 백업 뒤
+    from . import stations
+    stations.ensure(fresh)    # v4.1~v4.1.8 현장 보드게임(stations 등 표 추가 + 초기 구성안·기본값 갱신, 멱등) — 추가만, 시작 백업 뒤
