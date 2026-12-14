@@ -1,0 +1,93 @@
+# Windows·macOS 실행 파일 자동 빌드 (Python 행사용 버전, legacy_python/)
+# GitHub 저장소 → Actions → "데스크톱 실행 파일 빌드" → Run workflow 로 실행하거나, v* 태그를 올리면 실행된다.
+# 결과 파일은 각 실행 페이지 아래 Artifacts 에서 내려받는다. 태그 빌드는 Releases 에도 올라간다.
+name: 데스크톱 실행 파일 빌드
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: legacy_python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: 패키지 설치
+        run: python -m pip install -r requirements.txt pyinstaller pytest
+      - name: 백엔드 빠른 테스트
+        run: python -m pytest -q tests/test_api.py
+      - name: exe 빌드
+        run: python -m PyInstaller --noconfirm ChristmasGame.spec
+      - name: zip 만들기
+        run: python tools/package.py --exe dist/ChristmasGame.exe --out dist/ChristmasGame2026_Windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChristmasGame2026_Windows
+          path: legacy_python/dist/ChristmasGame2026_Windows.zip
+      - name: 릴리스에 올리기 (태그 빌드만)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: legacy_python/dist/ChristmasGame2026_Windows.zip
+
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest       # Apple 실리콘(M1~)
+            arch: AppleSilicon
+          - runner: macos-15-intel     # 인텔 Mac (러너가 없으면 이 항목만 실패)
+            arch: Intel
+    runs-on: ${{ matrix.runner }}
+    continue-on-error: ${{ matrix.arch == 'Intel' }}
+    defaults:
+      run:
+        working-directory: legacy_python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: 패키지 설치
+        run: python -m pip install -r requirements.txt pyinstaller pytest
+      - name: 백엔드 빠른 테스트
+        run: python -m pytest -q tests/test_api.py
+      - name: .app 빌드
+        run: python -m PyInstaller --noconfirm ChristmasGame_mac.spec
+      - name: 실행 확인 (서버가 뜨는지)
+        run: |
+          export CG_DATA_DIR="$RUNNER_TEMP/cgdata"
+          ./dist/ChristmasGame.app/Contents/MacOS/ChristmasGame --headless --port 8299 &
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8299/ || true)
+            if [ "$code" = "200" ] || [ "$code" = "302" ]; then echo "server up ($code)"; kill %1; exit 0; fi
+            sleep 1
+          done
+          echo "server did not start"; exit 1
+      - name: zip 만들기
+        run: |
+          mkdir -p pkg/ChristmasGame2026
+          ditto dist/ChristmasGame.app pkg/ChristmasGame2026/ChristmasGame.app
+          cp -R docs pkg/ChristmasGame2026/설명서
+          cp tools/mac_첫_실행_안내.txt pkg/ChristmasGame2026/먼저_읽어주세요_Mac.txt
+          cd pkg && ditto -c -k --sequesterRsrc --keepParent ChristmasGame2026 ../dist/ChristmasGame2026_Mac_${{ matrix.arch }}.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChristmasGame2026_Mac_${{ matrix.arch }}
+          path: legacy_python/dist/ChristmasGame2026_Mac_${{ matrix.arch }}.zip
+      - name: 릴리스에 올리기 (태그 빌드만)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: legacy_python/dist/ChristmasGame2026_Mac_${{ matrix.arch }}.zip

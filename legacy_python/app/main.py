@@ -8,6 +8,7 @@ import logging
 import os
 import sys
 import threading
+import subprocess
 import time
 import webbrowser
 
@@ -128,6 +129,8 @@ def run_gui():
         path = config.data_dir()
         if os.name == "nt":
             os.startfile(path)  # noqa
+        elif sys.platform == "darwin":
+            subprocess.Popen(["open", path])
         else:
             messagebox.showinfo("데이터 폴더", path)
 

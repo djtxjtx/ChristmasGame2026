@@ -24,6 +24,14 @@ def data_dir():
     elif os.name == "nt":
         base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
         path = os.path.join(base, APP_NAME)
+    elif sys.platform == "darwin":
+        # macOS: ~/Library/Application Support/ChristmasGame2026 (Flutter 교사 앱과 같은 위치).
+        # 예전 방식(~/.christmasgame2026)에 데이터가 이미 있으면 그 폴더를 계속 쓴다(데이터 이동·삭제 없음).
+        old = os.path.join(os.path.expanduser("~"), "." + APP_NAME.lower())
+        if os.path.exists(os.path.join(old, "christmas.db")):
+            path = old
+        else:
+            path = os.path.join(os.path.expanduser("~"), "Library", "Application Support", APP_NAME)
     else:
         path = os.path.join(os.path.expanduser("~"), "." + APP_NAME.lower())
     os.makedirs(path, exist_ok=True)
