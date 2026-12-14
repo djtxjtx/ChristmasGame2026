@@ -12,11 +12,14 @@
 ```
 app/                 서버 (config, db, bootstrap, server, admin_api, play, shop, promo, games_registry, netinfo, security, main,
                      levels, rank_groups, help_i18n, roster, crowd, pickup, event_state, final_results, supervisor,
-                     treasure, announce, helpreq, tag_setup, stations, station_api, student_notices, shopflag)
+                     treasure, announce, helpreq, tag_setup, stations, station_api, student_notices, shopflag,
+                     market, market_api, market_voice, hangul)
 app/seed/            최초 1회만 쓰는 초기 구성안(JSON). 코드에는 게임 목록이 없다.
 games/<모듈>/        미니게임 모듈 (manifest.json + game.js + game.css + assets/). _template = 샘플 게임 템플릿
 static/student/      학생용 모바일 사이트 (common.js, framework.js = 공통 게임 프레임워크)
 static/admin/        교사용 관리자 사이트
+static/market/       산타 마켓 키오스크(/kiosk)·관리 화면(/santa-market)
+static/teacher/      선생님 휴대폰 호출판(/teacher)
 tools/               harness.html(게임 단독 실행), loadtest.py, build_windows.bat
 tests/               pytest
 docs/                한국어·중국어 설명서
