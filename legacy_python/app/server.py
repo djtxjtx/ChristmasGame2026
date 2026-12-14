@@ -745,6 +745,10 @@ def register(app):
                                        "student_required": student_required, "current_student": current_student,
                                        "page": page, "message_page": message_page})
     # v4.1.9 학생 알림 상자·알림함 (app/student_notices.py)
+    from . import easy_admin as _easy   # v4.4.0 쉬운 관리 모드(/admin/easy) — 기존 관리자 API 를 그대로 씀
+    _easy.register(app, helpers={"page": page, "err": err, "body": body, "admin_required": admin_required, "is_admin": is_admin,
+                                 "ADMIN_DIR": ADMIN_DIR})
+
     from . import coinadj as _coinadj   # v4.3.1~v4.3.2 관리자 코인 차감·되돌리기·코인 조정 기록
     _coinadj.register(app, helpers={"err": err, "body": body, "admin_required": admin_required})
 

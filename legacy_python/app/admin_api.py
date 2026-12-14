@@ -49,6 +49,8 @@ def register_admin(app, helpers):
             return page("admin_login.html", folder=ADMIN_DIR, mode="setup")
         if not is_admin():
             return page("admin_login.html", folder=ADMIN_DIR, mode="login")
+        if session.get("easy") and not session.get("expert_ok"):
+            return redirect("/admin/easy#expert")   # v4.4.0 쉬운 관리 모드로 들어온 세션: 전문가 모드는 비밀번호 한 번 더
         return page("admin.html", folder=ADMIN_DIR)
 
     @app.route("/api/admin/setup", methods=["POST"])
@@ -76,16 +78,27 @@ def register_admin(app, helpers):
             _login_fail["count"] += 1
             if _login_fail["count"] >= 5:
                 _login_fail.update(count=0, until=now + 60)
-            return err("비밀번호가 맞지 않습니다.", 401)
+            return err("비밀번호가 맞지 않아요. 대문자/한글 입력 상태를 확인해 주세요", 401)
         _login_fail["count"] = 0
         session.permanent = True
         session["admin"] = True
         session["apv"] = db.get_setting("admin_pw_ver", 0)
-        return ok()
+        # v4.4.0 시작 모드: 로그인 화면에서 들어오면(start) 설정대로 쉬운/전문가 모드. 그 밖의 로그인은 예전처럼 전문가 화면.
+        go = "/admin"
+        if body().get("start"):
+            easy = db.get_setting("admin_start_mode", "easy") != "expert"
+            session["easy"] = easy
+            session["expert_ok"] = not easy
+            go = "/admin/easy" if easy else "/admin"
+        else:
+            session.pop("easy", None)
+        return ok(go=go)
 
     @app.route("/api/admin/logout", methods=["POST"])
     def admin_logout():
         session.pop("admin", None)
+        session.pop("easy", None)
+        session.pop("expert_ok", None)
         return ok()
 
     @app.route("/api/admin/password", methods=["POST"])
@@ -294,7 +307,9 @@ def register_admin(app, helpers):
         msg = f"{len(done)}명에게 지급했습니다."
         if errors:
             msg += " 제외: " + " / ".join(errors)
-        return ok(message=msg, done=done, errors=errors)
+        key = str(b.get("request_key") or "")
+        lids = {r["student_id"]: r["id"] for r in db.q("SELECT id, student_id FROM coin_ledger WHERE ref LIKE ?", (f"award:{key}:%",))}
+        return ok(message=msg, done=done, errors=errors, ledger_ids=lids)   # v4.4.0 쉬운 모드 [되돌리기]용(지급 취소 = 기존 cancel)
 
     @app.route("/api/admin/awards")
     @admin_required

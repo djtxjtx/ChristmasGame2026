@@ -160,3 +160,5 @@ def init_all(backup=True):
     market.ensure()   # v4.2.0~v4.2.2 산타 마켓 표(CREATE IF NOT EXISTS)·기본 설정·'전달 대기'→'완료' — 바꾸기 전 자동 백업
     from . import coinadj
     coinadj.ensure()   # v4.3.1 관리자 코인 차감: 빠른 사유 목록·되돌리기 시간 기본값(없을 때만)
+    from . import easy_admin
+    easy_admin.ensure()   # v4.4.0 쉬운 관리 모드 설정 기본값(시작 모드 = 쉬운 모드, 타일, 자주 쓰는 공지, 자동 로그아웃 2시간)

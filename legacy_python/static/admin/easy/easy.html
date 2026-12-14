@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko" data-size="0"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>쉬운 관리 모드 - 크리스마스 미션</title>
+<link rel="stylesheet" href="/static/student/css/station.css?v=440">
+<link rel="stylesheet" href="/static/admin/easy/easy.css?v=440">
+</head>
+<body class="easy">
+<header id="bar">
+  <div class="bar-row">
+    <button type="button" id="home-btn" class="eb">🏠 처음 화면</button>
+    <button type="button" id="back-btn" class="eb">← 뒤로</button>
+    <span class="sp"></span>
+    <span class="fs-label" id="fs-label">글자 크기</span>
+    <button type="button" class="eb fs-btn" data-size="0" aria-label="글자 보통">가<small> 보통</small></button>
+    <button type="button" class="eb fs-btn" data-size="1" aria-label="글자 크게">가<small> 크게</small></button>
+    <button type="button" class="eb fs-btn" data-size="2" aria-label="글자 아주 크게">가<small> 아주 크게</small></button>
+    <button type="button" id="help-btn" class="eb">❓ 도와주세요</button>
+  </div>
+  <h1 id="title">무엇을 할까요?</h1>
+  <ol id="steps" class="steps" hidden></ol>
+</header>
+<div id="msg" class="msg" role="alert" hidden><p id="msg-text"></p><button type="button" id="msg-ok" class="eb main">확인</button></div>
+<main id="screen"></main>
+<div id="dlg" class="dlg" hidden role="dialog" aria-modal="true"><div class="dlg-box" id="dlg-box"></div></div>
+<script src="/static/market/hangul.js?v=440"></script>
+<script src="/static/student/js/station_common.js?v=440"></script>
+<script src="/static/admin/easy/easy.js?v=440"></script>
+</body></html>

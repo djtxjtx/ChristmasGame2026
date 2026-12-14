@@ -122,6 +122,7 @@
   if (window.XStations) TABS.splice(5, 0, ['stations', '현장 게임 관리', function () { XStations.tab(main, every); }]);   // v4.1 현장 보드게임 (admin_stations.js)
   if (window.XCoins) TABS.splice(4, 0, ['coinlog', '코인 조정 기록', function () { XCoins.tab(main); }]);   // v4.3.1 (admin_coins.js)
   if (window.XMarket) TABS.splice(TABS.length - 2, 0, ['market', '🎅 산타 마켓', function () { XMarket.tab(main, every); }]);   // v4.2 산타 마켓 (admin_market.js)
+  if (window.XEasySettings) TABS.splice(TABS.length - 1, 0, ['easy', '🙂 쉬운 관리 모드', function () { XEasySettings.tab(main); }]);   // v4.4.0 (admin_easy_settings.js)
   // v4.1.10 선물 상점 끔(서버가 <html data-shop> 하나로 알려 줌): [상품]·[교환 승인] 메뉴를 숨긴다.
   // 화면 자체는 남겨 [설정]의 '상점 데이터 보기(읽기 전용)'로 열 수 있다(쓰기는 서버가 403).
   var SHOP_ON = document.documentElement.getAttribute('data-shop') !== 'off';

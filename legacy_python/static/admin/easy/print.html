@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>쉬운 관리 모드 사용 안내</title>
+<style>
+/* v4.4.0 A4 한 장 사용 안내 — 일마다 3단계 이하, 큰 글씨, 흰 종이·검은 글자 */
+@page { size: A4 portrait; margin: 12mm; }
+* { box-sizing: border-box; }
+body { margin: 0; color: #000; background: #fff; font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-size: 13pt; line-height: 1.35; }
+.sheet { width: 186mm; min-height: 0; margin: 0 auto; }
+h1 { font-size: 20pt; margin: 0 0 2mm; }
+.top { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1mm solid #000; padding-bottom: 2mm; margin-bottom: 3mm; }
+.contact { font-size: 14pt; font-weight: bold; text-align: right; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+.box { border: 0.6mm solid #000; border-radius: 3mm; padding: 2.5mm 3.5mm; }
+.box h2 { font-size: 15pt; margin: 0 0 1.5mm; }
+.box ol { margin: 0; padding-left: 6mm; }
+.box li { margin: 0.5mm 0; }
+.tip { margin-top: 3mm; font-size: 13pt; border: 0.6mm dashed #000; border-radius: 3mm; padding: 2.5mm 3.5mm; }
+.no-print { margin: 12px auto; width: 186mm; }
+.no-print button { min-height: 64px; font-size: 20px; padding: 10px 20px; border: 3px solid #000; border-radius: 12px; background: #0b3d91; color: #fff; }
+@media print { .no-print { display: none; } }
+</style></head>
+<body>
+<div class="no-print"><button type="button" onclick="window.print()">🖨 지금 인쇄하기</button></div>
+<div class="sheet" id="sheet">
+  <div class="top"><div><h1>🎄 쉬운 관리 모드 사용 안내</h1><div>관리자 컴퓨터에서 로그인하면 큰 버튼 화면이 나와요.</div></div>
+    <div class="contact">모르면 연락하세요<br><span id="c-name">{{contact_name}}</span><br>☎ <span id="c-phone">{{contact_phone}}</span></div></div>
+  <div class="grid">
+    <div class="box"><h2>👦 학생 찾기</h2><ol><li>[👦 학생 찾기]를 누르세요.</li><li>이름이나 첫 글자(ㄱㅎㄴ)를 쓰세요.</li><li>학생 카드의 버튼을 누르세요.</li></ol></div>
+    <div class="box"><h2>🪙 코인 주기 · 빼기</h2><ol><li>학생을 고르고 [주기]나 [빼기]를 누르세요.</li><li>숫자를 쓰고 이유를 고르세요.</li><li>문장을 읽고 [네]를 누르세요. {{undo_text}} 안에는 [되돌리기].</li></ol></div>
+    <div class="box"><h2>📢 공지 올리기</h2><ol><li>알릴 내용을 쓰세요(자주 쓰는 공지 버튼도 있어요).</li><li>미리 보기를 확인하세요.</li><li>[📢 올리기]. 다 알렸으면 [⬇ 내리기].</li></ol></div>
+    <div class="box"><h2>🎲 보드게임 결과 · 줄 보기</h2><ol><li>테이블 카드를 보세요(비어 있음·경기 중·결과 기다림).</li><li>[📝 결과 넣기]를 누르세요.</li><li>결과를 고르고 저장하세요.</li></ol></div>
+    <div class="box"><h2>🎅 산타 마켓</h2><ol><li>[🛒 결제 화면 열기]를 누르세요.</li><li>잘못 결제했으면 아래 목록을 보세요.</li><li>[↩ 환불하기] → [네, 환불합니다].</li></ol></div>
+    <div class="box"><h2>📊 오늘 현황</h2><ol><li>[📊 오늘 현황]을 누르세요.</li><li>큰 숫자 카드를 보세요. 저절로 새로 바뀌어요.</li></ol></div>
+  </div>
+  <div class="tip">🏠 길을 잃으면 <b>[🏠 처음 화면]</b> · ← 한 단계 전은 <b>[← 뒤로]</b> · 모르면 <b>[❓ 도와주세요]</b> (🔊 읽어 주기) · 글자가 작으면 위의 <b>[가 크게]</b> · {{logout_text}} 동안 아무것도 안 하면 저절로 로그아웃돼요.</div>
+</div>
+</body></html>
