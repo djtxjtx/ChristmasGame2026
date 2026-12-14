@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f2a45">
+<meta name="format-detection" content="telephone=no">
+<link rel="stylesheet" href="/static/student/css/app.css?v=3100">
+<title>연결 테스트</title></head>
+<body><div class="wrap"><div class="snow-top"></div>
+<div class="card"><h1>📶 학원 Wi-Fi 연결 테스트</h1>
+<p id="r1" class="notice">확인 중…</p>
+<p class="muted" id="detail"></p>
+<ol class="muted">
+<li>학원 Wi-Fi(공유기)에 연결되어 있어야 해요. 모바일 데이터(LTE/5G)는 잠시 꺼 주세요.</li>
+<li>"인터넷 연결 없음" 알림이 떠도 Wi-Fi 연결을 유지해 주세요. (휴대폰 설정: Wi-Fi → 이 네트워크 → 인터넷 없이 연결 유지)</li>
+<li>이 화면이 보이면 서버와 연결된 것이에요!</li>
+</ol>
+<div class="btn-row"><button class="btn btn-primary" id="again" type="button">다시 테스트</button><a class="btn btn-green" href="/login">로그인하러 가기</a></div></div>
+<div class="promo-slot" data-slot="net_test" hidden></div>
+</div>
+<script src="/static/student/js/common.js?v=3100"></script>
+<script>
+(function(){function t(){var s=performance.now();document.getElementById('r1').textContent='확인 중…';
+XC.api('GET','/api/ping').then(function(d){var ms=Math.round(performance.now()-s);var ok=d.ok;var el=document.getElementById('r1');
+el.className='notice '+(ok?'ok':'no');el.textContent=ok?('✅ 서버 연결 성공! (응답 '+ms+'ms)'):'❌ 서버 응답 이상';
+document.getElementById('detail').textContent='접속 주소: '+location.host+' · 브라우저: '+navigator.userAgent.slice(0,80);
+}).catch(function(){var el=document.getElementById('r1');el.className='notice no';el.textContent='❌ 서버에 연결할 수 없어요. Wi-Fi를 확인해 주세요.';});}
+document.getElementById('again').onclick=t;t();XC.loadPromo();})();
+</script></body></html>

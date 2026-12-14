@@ -1,0 +1,69 @@
+/* 모든 규칙은 .g-typing-magic 아래에만 적용 */
+.g-typing-magic { position: absolute; inset: 0; overflow: hidden; color: #fff; box-sizing: border-box;
+  background: linear-gradient(#18305e, #2b1a4f); display: flex; flex-direction: column; padding: 10px 12px 8px; gap: 8px;
+  -webkit-user-select: none; user-select: none; }
+.g-typing-magic * { box-sizing: border-box; }
+.g-typing-magic .tm-top { display: flex; justify-content: space-between; align-items: center; font-size: 15px; color: #cfe0ff; min-height: 20px; }
+.g-typing-magic .tm-dots { letter-spacing: 2px; }
+.g-typing-magic .tm-card { background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.35); border-radius: 18px;
+  padding: 14px 10px; text-align: center; }
+.g-typing-magic .tm-label { font-size: 13px; color: #ffe27a; margin-bottom: 4px; }
+.g-typing-magic .tm-word { font-size: 34px; font-weight: 800; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
+.g-typing-magic .tm-word.long { font-size: 26px; }
+.g-typing-magic .tm-form { display: flex; gap: 8px; margin: 0; }
+.g-typing-magic .tm-input { flex: 1; min-width: 0; height: 54px; border-radius: 14px; border: 3px solid #ffd23f; padding: 0 12px;
+  font-size: 22px; background: #fff; color: #222; outline: none; -webkit-user-select: text; user-select: text; touch-action: manipulation; }
+.g-typing-magic .tm-input:disabled { background: #d9dce6; border-color: #9aa; }
+.g-typing-magic .tm-ok { min-width: 76px; height: 54px; border: 0; border-radius: 14px; background: #2ecc71; color: #fff;
+  font-size: 20px; font-weight: 800; touch-action: manipulation; }
+.g-typing-magic .tm-ok:disabled { background: #6c7488; }
+.g-typing-magic .tm-fb { min-height: 26px; text-align: center; font-size: 18px; font-weight: 700; }
+.g-typing-magic .tm-fb.good { color: #7dffb0; } .g-typing-magic .tm-fb.mid { color: #ffe27a; } .g-typing-magic .tm-fb.bad { color: #ff9a9a; }
+.g-typing-magic .tm-deco { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; font-size: 72px; }
+.g-typing-magic .tm-deco .tm-spark { position: absolute; font-size: 28px; animation: g-typing-magic-fly .9s ease-out forwards; }
+.g-typing-magic.kb .tm-deco { display: none; }
+.g-typing-magic.kb .tm-card { padding: 8px 10px; }
+.g-typing-magic.kb .tm-word { font-size: 28px; } .g-typing-magic.kb .tm-word.long { font-size: 22px; }
+.g-typing-magic .tm-start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 16px; background: rgba(10,20,50,.88); text-align: center; padding: 20px; }
+.g-typing-magic .tm-start p { margin: 0; font-size: 17px; line-height: 1.5; color: #dfe8ff; }
+.g-typing-magic .tm-start button { min-height: 64px; min-width: 220px; border: 0; border-radius: 32px; background: #ffd23f; color: #3a2a00;
+  font-size: 22px; font-weight: 800; touch-action: manipulation; }
+.g-typing-magic .tm-start[hidden] { display: none; }
+@keyframes g-typing-magic-fly { from { transform: translateY(0) scale(.6); opacity: 1; } to { transform: translateY(-90px) scale(1.3); opacity: 0; } }
+/* ---------- 글자 블록 모드 (초등 저학년) ---------- */
+.g-typing-magic.blocks .tm-word { font-size: 44px; letter-spacing: 4px; }
+.g-typing-magic .tm-slots { display: flex; justify-content: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.g-typing-magic .tm-slot { width: 52px; height: 52px; border-radius: 12px; border: 3px dashed rgba(255,255,255,.55);
+  display: inline-flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 800; color: #7dffb0; }
+.g-typing-magic .tm-slot.on { border-style: solid; border-color: #7dffb0; background: rgba(125,255,176,.15); }
+.g-typing-magic .tm-blocks { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(64px, 1fr)); gap: 12px;
+  padding: 4px 6px; touch-action: manipulation; }
+.g-typing-magic .tm-block { min-height: 76px; min-width: 64px; border: 0; border-radius: 20px; background: #fff7e0; color: #3a2a00;
+  font-size: 38px; font-weight: 800; box-shadow: 0 5px 0 #c9a227; touch-action: manipulation; font-family: inherit; }
+.g-typing-magic .tm-block:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #c9a227; }
+.g-typing-magic .tm-block.used, .g-typing-magic .tm-block:disabled { background: #4a5a7a; color: #9fb0d0; box-shadow: none; }
+.g-typing-magic .tm-block.help { animation: g-typing-magic-help .5s ease-in-out infinite alternate; }
+.g-typing-magic .tm-block.shake { animation: g-typing-magic-shake .45s ease-in-out; background: #ffb3b3; }
+.g-typing-magic.blocks .tm-deco { font-size: 48px; }
+@keyframes g-typing-magic-shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-10px) rotate(-4deg); }
+  40% { transform: translateX(10px) rotate(4deg); } 60% { transform: translateX(-7px); } 80% { transform: translateX(7px); } }
+@keyframes g-typing-magic-help { from { box-shadow: 0 0 0 0 #ffd23f, 0 5px 0 #c9a227; } to { box-shadow: 0 0 0 8px #ffd23f, 0 5px 0 #c9a227; background: #fff3a8; } }
+/* ---------- 낱말 그림 · 글자 블록으로 바꾸기 · 큰 터치 ---------- */
+.g-typing-magic [hidden] { display: none !important; }
+.g-typing-magic .tm-pic { font-size: 64px; line-height: 1.1; margin: 2px 0 4px; }
+.g-typing-magic.kb .tm-pic { font-size: 36px; }
+.g-typing-magic .tm-word.xlong { font-size: 20px; line-height: 1.35; }
+.g-typing-magic.blocks .tm-word.long { font-size: 30px; letter-spacing: 1px; }
+.g-typing-magic.blocks .tm-word.xlong { font-size: 22px; letter-spacing: 0; }
+.g-typing-magic .tm-slots.many .tm-slot { width: 36px; height: 40px; font-size: 22px; border-width: 2px; }
+.g-typing-magic .tm-switch { width: 100%; min-height: 56px; border: 3px solid #fff; border-radius: 28px; background: #ff8a3d; color: #fff;
+  font-size: 20px; font-weight: 800; touch-action: manipulation; font-family: inherit; flex-shrink: 0; }
+.g-typing-magic .tm-start .tm-switch { width: auto; min-width: 220px; }
+.g-typing-magic.kb .tm-switch { min-height: 48px; font-size: 17px; }
+.g-typing-magic .tm-switch:disabled { background: #6c7488; }
+/* 큰 터치(lv1·보조 모드): 버튼 64px 이상 */
+.g-typing-magic.tm-big .tm-ok, .g-typing-magic.tm-big .tm-input { height: 64px; }
+.g-typing-magic.tm-big .tm-switch, .g-typing-magic.tm-big.kb .tm-switch { min-height: 64px; }
+.g-typing-magic.tm-big .tm-start button { min-height: 72px; }
+.g-typing-magic.tm-big .tm-block { min-height: 80px; min-width: 64px; }

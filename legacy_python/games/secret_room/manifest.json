@@ -1,0 +1,184 @@
+{
+  "module": "secret_room",
+  "manifest_version": 1,
+  "title": "산타의 비밀 방",
+  "description": "산타 할아버지의 비밀 방에 갇혔어요! 방 안 물건을 살펴서 숨은 단서를 찾고, 문 자물쇠의 비밀번호를 맞혀 탈출해요.",
+  "howto": "물건을 손가락으로 눌러서 살펴봐요. 찾은 물건은 아래 가방 칸에 들어가요. 가방 물건을 손가락으로 끌어서 다른 물건이나 방 안 물건 위에 놓으면 함께 쓸 수 있어요. (가방 물건을 한 번 누르고, 쓸 곳을 눌러도 돼요) 단서 숫자를 모두 찾으면 문 자물쇠를 맞춰 탈출해요. 막히면 💡 힌트를 눌러요(높은 단계는 힌트를 쓰면 점수가 조금 줄어요). lv1 은 다음에 누를 물건이 반짝반짝 빛나요.",
+  "howto_cards": [
+    {
+      "icon": "🔍",
+      "gesture": "tap",
+      "text": "물건을 눌러 살펴요", "text_ru": "Нажми на предмет и смотри", "text_zh": "点物品仔细看"
+    },
+    {
+      "icon": "🎒",
+      "gesture": "drag",
+      "text": "가방 물건을 끌어요", "text_ru": "Перетащи вещь из сумки", "text_zh": "拖动包里的东西"
+    },
+    {
+      "icon": "🔢",
+      "text": "숨은 숫자를 찾아요", "text_ru": "Найди спрятанные цифры", "text_zh": "找出藏起来的数字"
+    },
+    {
+      "icon": "🔒",
+      "text": "숫자를 맞춰 탈출해요", "text_ru": "Введи код и выйди", "text_zh": "输对密码就能逃出"
+    }
+  ],
+  "icon_emoji": "🗝️",
+  "orientation": "portrait",
+  "entry": "game.js",
+  "style": "game.css",
+  "settings_schema": {
+    "puzzle": {
+      "label": "퍼즐 (1 기본 3자리 · 2 시계 4자리 · 3 시계+편지 4자리)",
+      "type": "int",
+      "min": 1,
+      "max": 3
+    },
+    "time_limit": {
+      "label": "제한 시간(초)",
+      "type": "int",
+      "min": 120,
+      "max": 1200,
+      "adjust": "time"
+    },
+    "hint_cost": {
+      "label": "힌트 1번당 깎이는 점수",
+      "type": "int",
+      "min": 0,
+      "max": 200
+    },
+    "guide": {
+      "label": "다음에 누를 물건 반짝임 (1=켬, 0=끔)",
+      "type": "int",
+      "min": 0,
+      "max": 1,
+      "adjust": "assist"
+    },
+    "star1": {
+      "label": "별 1개 기준 점수 (탈출하면 300점 이상)",
+      "type": "int",
+      "min": 0,
+      "max": 1200
+    },
+    "star2": {
+      "label": "별 2개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 1200
+    },
+    "star3": {
+      "label": "별 3개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 1200
+    }
+  },
+  "default_settings": {
+    "lv1": {
+      "puzzle": 1,
+      "time_limit": 240,
+      "hint_cost": 0,
+      "guide": 1,
+      "star1": 300,
+      "star2": 750,
+      "star3": 950
+    },
+    "lv2": {
+      "puzzle": 1,
+      "time_limit": 240,
+      "hint_cost": 0,
+      "guide": 0,
+      "star1": 300,
+      "star2": 720,
+      "star3": 930
+    },
+    "lv3": {
+      "puzzle": 2,
+      "time_limit": 210,
+      "hint_cost": 30,
+      "guide": 0,
+      "star1": 300,
+      "star2": 700,
+      "star3": 900
+    },
+    "lv4": {
+      "puzzle": 2,
+      "time_limit": 200,
+      "hint_cost": 50,
+      "guide": 0,
+      "star1": 300,
+      "star2": 680,
+      "star3": 880
+    },
+    "lv5": {
+      "puzzle": 3,
+      "time_limit": 240,
+      "hint_cost": 50,
+      "guide": 0,
+      "star1": 300,
+      "star2": 680,
+      "star3": 880
+    },
+    "lv6": {
+      "puzzle": 3,
+      "time_limit": 210,
+      "hint_cost": 50,
+      "guide": 0,
+      "star1": 300,
+      "star2": 680,
+      "star3": 880
+    }
+  },
+  "result_schema": {
+    "score": {
+      "type": "int",
+      "min": 0,
+      "max": 1200
+    },
+    "escaped": {
+      "type": "int",
+      "min": 0,
+      "max": 1
+    },
+    "hints": {
+      "type": "int",
+      "min": 0,
+      "max": 100
+    },
+    "wrong": {
+      "type": "int",
+      "min": 0,
+      "max": 1000
+    },
+    "clues": {
+      "type": "int",
+      "min": 0,
+      "max": 4
+    }
+  },
+  "validation": {
+    "max_score": 1200,
+    "min_duration_sec": {
+      "setting": "puzzle",
+      "times": 3,
+      "plus": 6
+    },
+    "max_duration_sec": {
+      "setting": "time_limit",
+      "plus": 30
+    },
+    "max_score_per_sec": 150
+  },
+  "default_rewards": {
+    "coins_by_stars": [
+      0,
+      10,
+      20,
+      30
+    ],
+    "reward_limit": 1,
+    "min_stars_complete": 1
+  },
+  "score_unit": "점"
+}

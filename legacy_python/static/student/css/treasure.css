@@ -1,0 +1,23 @@
+/* v3.7 숨은 보물 발견 화면 + 지도 '찾은 보물' 칸. 320px 에서도 가로 넘침 없음. */
+.tr-card { position: relative; overflow: hidden; }
+.tr-emoji { font-size: 72px; line-height: 1.1; margin: 4px 0; }
+.tr-card[data-state="new"] .tr-emoji { animation: tr-pop .7s ease-out both; }
+.tr-title { font-size: 1.35rem; overflow-wrap: anywhere; word-break: keep-all; }
+.tr-sub { font-size: 1.05rem; font-weight: 700; margin: .4em 0; overflow-wrap: anywhere; }
+.tr-note:empty, .tr-sub:empty, .tr-progress:empty { display: none; }
+.tr-progress { display: inline-block; background: #fff6dc; color: #7a5300; border-radius: 999px; padding: 6px 14px; font-weight: 800; margin: 6px 0 14px; }
+.tr-confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
+.tr-confetti i { position: absolute; top: -20px; width: 10px; height: 14px; border-radius: 2px; opacity: .9; animation: tr-fall 2.6s linear forwards; }
+@keyframes tr-pop { 0% { transform: scale(.3) rotate(-20deg); } 70% { transform: scale(1.2) rotate(8deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes tr-fall { to { transform: translateY(110vh) rotate(540deg); } }
+@media (prefers-reduced-motion: reduce) { .tr-card .tr-emoji, .tr-confetti i { animation: none; } .tr-confetti { display: none; } }
+
+/* 지도: 찾은 보물 n/m + 힌트 */
+.tr-map { margin: 12px 0; }
+.tr-map h2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 6px; }
+.tr-map .tr-count { background: #fff6dc; color: #7a5300; border-radius: 999px; padding: 2px 12px; font-size: 1rem; }
+.tr-hints { list-style: none; margin: 0; padding: 0; }
+.tr-hints li { display: flex; gap: 8px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); min-width: 0; }
+.tr-hints li .e { flex: 0 0 auto; font-size: 1.3rem; }
+.tr-hints li .t { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.tr-hints li.found .t { color: var(--muted); }

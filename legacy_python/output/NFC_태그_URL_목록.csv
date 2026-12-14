@@ -1,0 +1,14 @@
+﻿태그 코드,태그 이름,종류,연결된 게임(현재),설치 장소,활성,NFC 기록용 URL,QR 파일
+GAME01,산타의 선물 받기,GAME,산타의 선물 받기,,예,http://192.168.0.10:8080/t/GAME01,qr/QR_GAME01.png
+GAME02,크리스마스 기억 카드,GAME,크리스마스 기억 카드,,예,http://192.168.0.10:8080/t/GAME02,qr/QR_GAME02.png
+GAME03,눈꽃 미로 탈출,GAME,눈꽃 미로 탈출,,예,http://192.168.0.10:8080/t/GAME03,qr/QR_GAME03.png
+GAME04,장난꾸러기 요정 잡기,GAME,장난꾸러기 요정 잡기,,예,http://192.168.0.10:8080/t/GAME04,qr/QR_GAME04.png
+GAME05,크리스마스 다른 그림 찾기,GAME,크리스마스 다른 그림 찾기,,예,http://192.168.0.10:8080/t/GAME05,qr/QR_GAME05.png
+GAME06,산타의 눈길 달리기,GAME,산타의 눈길 달리기,,예,http://192.168.0.10:8080/t/GAME06,qr/QR_GAME06.png
+GAME07,크리스마스 타자 마법,GAME,크리스마스 타자 마법,,예,http://192.168.0.10:8080/t/GAME07,qr/QR_GAME07.png
+GAME08,마법의 암호 해독,GAME,마법의 암호 해독,,예,http://192.168.0.10:8080/t/GAME08,qr/QR_GAME08.png
+GAME09,크리스마스 보석 팡,GAME,크리스마스 보석 팡,,예,http://192.168.0.10:8080/t/GAME09,qr/QR_GAME09.png
+GAME10,산타의 비밀 방,GAME,산타의 비밀 방,,예,http://192.168.0.10:8080/t/GAME10,qr/QR_GAME10.png
+JOIN,학생 회원가입,JOIN,,,예,http://192.168.0.10:8080/t/JOIN,qr/QR_JOIN.png
+REAL01,엉덩이 상자 공 털기,REAL,,,예,http://192.168.0.10:8080/t/REAL01,qr/QR_REAL01.png
+SHOP,산타의 선물 상점,SHOP,,,예,http://192.168.0.10:8080/t/SHOP,qr/QR_SHOP.png

@@ -1,0 +1,271 @@
+{
+  "module": "santa_run",
+  "manifest_version": 1,
+  "title": "산타의 눈길 달리기",
+  "description": "산타가 눈길을 신나게 달려요! 눈더미는 뛰어넘고, 낮은 나뭇가지는 미끄러져 지나가며 선물을 모아요.",
+  "howto": "화면 위쪽을 톡 누르면 산타가 점프해요(공중에서 한 번 더 누르면 2단 점프!). 오른쪽 아래 '슬라이딩' 버튼을 꾹 누르고 있으면 몸을 낮춰 나뭇가지 밑으로 지나가요. 멀리 달리고 선물을 많이 모을수록 점수가 올라가요. 노란 화살표가 보이면 점프, 슬라이딩 버튼이 깜빡이면 꾹 눌러요!",
+  "howto_cards": [
+    {
+      "icon": "👆",
+      "gesture": "tap",
+      "text": "화면을 톡! 점프", "text_ru": "Нажми на экран — прыжок", "text_zh": "点屏幕就跳"
+    },
+    {
+      "icon": "⬇️",
+      "text": "버튼 꾹! 슬라이딩", "text_ru": "Держи кнопку — скольжение", "text_zh": "按住按钮滑行"
+    },
+    {
+      "icon": "🎁",
+      "text": "선물을 모아요", "text_ru": "Собирай подарки", "text_zh": "收集礼物"
+    },
+    {
+      "icon": "⛄",
+      "text": "눈더미에 쿵!", "text_ru": "Осторожно, сугроб!", "text_zh": "小心雪堆！",
+      "bad": true
+    }
+  ],
+  "icon_emoji": "🎅",
+  "orientation": "portrait",
+  "entry": "game.js",
+  "style": "game.css",
+  "settings_schema": {
+    "time_limit": {
+      "label": "제한 시간(초)",
+      "type": "int",
+      "min": 20,
+      "max": 180,
+      "adjust": "time"
+    },
+    "lives": {
+      "label": "목숨 수(1이면 한 번 부딪히면 끝)",
+      "type": "int",
+      "min": 1,
+      "max": 5
+    },
+    "start_speed": {
+      "label": "처음 속도(m/초)",
+      "type": "float",
+      "min": 3,
+      "max": 11,
+      "adjust": "speed"
+    },
+    "speed_gain": {
+      "label": "1초마다 빨라지는 정도(m/초)",
+      "type": "float",
+      "min": 0,
+      "max": 0.3,
+      "adjust": "speed"
+    },
+    "max_speed": {
+      "label": "최고 속도(m/초, 처음 속도보다 작으면 처음 속도도 이 값으로)",
+      "type": "float",
+      "min": 5,
+      "max": 14,
+      "adjust": "speed"
+    },
+    "obstacle_gap": {
+      "label": "장애물 최소 간격(초)",
+      "type": "float",
+      "min": 0.8,
+      "max": 3,
+      "adjust": "interval"
+    },
+    "high_ratio": {
+      "label": "나뭇가지(위에 걸린 장애물, 슬라이딩) 비율(0~1)",
+      "type": "float",
+      "min": 0,
+      "max": 0.7
+    },
+    "double_jump": {
+      "label": "2단 점프(0=끔, 1=켬)",
+      "type": "int",
+      "min": 0,
+      "max": 1,
+      "adjust": "assist"
+    },
+    "jump_float": {
+      "label": "둥실 점프(0=보통, 1=천천히 떨어짐)",
+      "type": "int",
+      "min": 0,
+      "max": 1,
+      "adjust": "assist"
+    },
+    "gift_points": {
+      "label": "선물 1개 점수",
+      "type": "int",
+      "min": 1,
+      "max": 15
+    },
+    "warn": {
+      "label": "장애물 미리 알림(0=끔, 1=켬)",
+      "type": "int",
+      "min": 0,
+      "max": 1,
+      "adjust": "assist"
+    },
+    "star1": {
+      "label": "별 1개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 4700
+    },
+    "star2": {
+      "label": "별 2개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 4700
+    },
+    "star3": {
+      "label": "별 3개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 4700
+    }
+  },
+  "default_settings": {
+    "lv1": {
+      "time_limit": 40,
+      "lives": 5,
+      "start_speed": 4.0,
+      "speed_gain": 0.03,
+      "max_speed": 5.5,
+      "obstacle_gap": 2.0,
+      "high_ratio": 0.05,
+      "double_jump": 1,
+      "jump_float": 1,
+      "gift_points": 10,
+      "warn": 1,
+      "star1": 130,
+      "star2": 250,
+      "star3": 310
+    },
+    "lv2": {
+      "time_limit": 40,
+      "lives": 4,
+      "start_speed": 5.2,
+      "speed_gain": 0.04,
+      "max_speed": 7.0,
+      "obstacle_gap": 1.7,
+      "high_ratio": 0.12,
+      "double_jump": 1,
+      "jump_float": 1,
+      "gift_points": 10,
+      "warn": 1,
+      "star1": 150,
+      "star2": 310,
+      "star3": 370
+    },
+    "lv3": {
+      "time_limit": 45,
+      "lives": 3,
+      "start_speed": 6.2,
+      "speed_gain": 0.05,
+      "max_speed": 8.0,
+      "obstacle_gap": 1.5,
+      "high_ratio": 0.2,
+      "double_jump": 1,
+      "jump_float": 0,
+      "gift_points": 10,
+      "warn": 1,
+      "star1": 200,
+      "star2": 400,
+      "star3": 480
+    },
+    "lv4": {
+      "time_limit": 45,
+      "lives": 3,
+      "start_speed": 7.0,
+      "speed_gain": 0.06,
+      "max_speed": 9.0,
+      "obstacle_gap": 1.3,
+      "high_ratio": 0.26,
+      "double_jump": 0,
+      "jump_float": 0,
+      "gift_points": 10,
+      "warn": 0,
+      "star1": 230,
+      "star2": 440,
+      "star3": 520
+    },
+    "lv5": {
+      "time_limit": 45,
+      "lives": 3,
+      "start_speed": 8.0,
+      "speed_gain": 0.06,
+      "max_speed": 10.0,
+      "obstacle_gap": 1.2,
+      "high_ratio": 0.32,
+      "double_jump": 0,
+      "jump_float": 0,
+      "gift_points": 10,
+      "warn": 0,
+      "star1": 250,
+      "star2": 490,
+      "star3": 570
+    },
+    "lv6": {
+      "time_limit": 50,
+      "lives": 3,
+      "start_speed": 9.0,
+      "speed_gain": 0.07,
+      "max_speed": 11.5,
+      "obstacle_gap": 1.1,
+      "high_ratio": 0.38,
+      "double_jump": 0,
+      "jump_float": 0,
+      "gift_points": 10,
+      "warn": 0,
+      "star1": 310,
+      "star2": 600,
+      "star3": 700
+    }
+  },
+  "result_schema": {
+    "score": {
+      "type": "int",
+      "min": 0,
+      "max": 4700
+    },
+    "distance": {
+      "type": "int",
+      "min": 0,
+      "max": 2600
+    },
+    "gifts": {
+      "type": "int",
+      "min": 0,
+      "max": 130
+    },
+    "hits": {
+      "type": "int",
+      "min": 0,
+      "max": 5
+    }
+  },
+  "validation": {
+    "min_duration_sec": 2,
+    "max_duration_sec": {
+      "setting": "time_limit",
+      "plus": 30
+    },
+    "max_score_per_sec": {
+      "setting": "max_speed",
+      "plus": 11
+    },
+    "max_score": {
+      "setting": "time_limit",
+      "times": 25
+    }
+  },
+  "default_rewards": {
+    "coins_by_stars": [
+      0,
+      10,
+      20,
+      30
+    ],
+    "reward_limit": 1,
+    "min_stars_complete": 1
+  },
+  "score_unit": "점"
+}

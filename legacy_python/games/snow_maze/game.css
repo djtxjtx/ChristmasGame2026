@@ -1,0 +1,12 @@
+/* 모든 규칙은 .g-snow-maze 아래에만 적용 */
+.g-snow-maze { position: absolute; inset: 0; overflow: hidden; background: #16325c; touch-action: none; user-select: none; -webkit-user-select: none; }
+.g-snow-maze .sm-canvas { display: block; position: absolute; left: 0; top: 0; touch-action: none; }
+.g-snow-maze .sm-pad { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box; background: rgba(8, 20, 40, .85); }
+.g-snow-maze .sm-btn { flex: 1 1 0; min-width: 48px; min-height: 52px; margin: 0; padding: 0; border: 0; border-radius: 14px;
+  background: linear-gradient(#f4f9ff, #c9def5); color: #1d4f8a; font-size: 26px; font-weight: bold; line-height: 1;
+  box-shadow: 0 4px 0 #6d93bf; touch-action: none; -webkit-tap-highlight-color: transparent; font-family: inherit; }
+.g-snow-maze .sm-btn.on { transform: translateY(3px); box-shadow: 0 1px 0 #6d93bf; background: linear-gradient(#d9ebff, #a9c8ec); }
+/* lv1·보조 모드(ctx.bigTouch): 방향 버튼을 더 크게 (320px 화면에서 64×64px 이상) */
+.g-snow-maze.sm-big .sm-pad { gap: 8px; padding-left: 8px; padding-right: 8px; }
+.g-snow-maze.sm-big .sm-btn { min-width: 64px; min-height: 68px; font-size: 32px; border-radius: 16px; }

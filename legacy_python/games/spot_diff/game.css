@@ -1,0 +1,18 @@
+/* 모든 규칙은 .g-spot-diff 아래에만 적용 */
+.g-spot-diff { position: absolute; inset: 0; background: #0d2244; overflow: hidden; touch-action: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; font-family: inherit; }
+.g-spot-diff .sd-canvas { position: absolute; left: 0; top: 0; display: block; touch-action: none; }
+.g-spot-diff .sd-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 60px; display: flex; align-items: center;
+  justify-content: space-between; gap: 8px; padding: 0 10px; box-sizing: border-box; background: rgba(0,0,0,.35); color: #fff; }
+.g-spot-diff .sd-found { font-size: 18px; font-weight: 700; white-space: nowrap; }
+.g-spot-diff .sd-msg { flex: 1; text-align: center; font-size: 15px; color: #ffe27a; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.g-spot-diff .sd-hint { min-width: 96px; min-height: 48px; border: 0; border-radius: 24px; background: #ffd23f; color: #3a2a00;
+  font-size: 16px; font-weight: 700; padding: 0 14px; touch-action: manipulation; }
+.g-spot-diff .sd-hint:disabled { background: #6c7488; color: #ccd; }
+.g-spot-diff .sd-hint[hidden] { display: none; }
+/* 큰 터치(lv1·보조 모드): 아래 막대·힌트 버튼을 크게 (터치 64px 이상) */
+.g-spot-diff.sd-big .sd-bar { height: 84px; }
+.g-spot-diff.sd-big .sd-hint { min-height: 68px; min-width: 120px; font-size: 18px; border-radius: 34px; }
+.g-spot-diff.sd-big .sd-found { font-size: 20px; }
+.g-spot-diff .sd-hint.sd-new { animation: g-spot-diff-pop .5s ease-out 2; }
+@keyframes g-spot-diff-pop { 50% { transform: scale(1.15); } }

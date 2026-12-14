@@ -1,0 +1,13 @@
+name: christmas_game_workspace
+publish_to: none
+environment:
+  sdk: ^3.10.0
+workspace:
+  - packages/core
+  - packages/server
+  - apps/student_web
+  - packages/game_kit
+  - tool/game_harness
+  # BEGIN GENERATED GAME PACKAGES (tool/gen_game_registry.dart — 손으로 고치지 마세요)
+  - packages/games/_template
+  # END GENERATED GAME PACKAGES

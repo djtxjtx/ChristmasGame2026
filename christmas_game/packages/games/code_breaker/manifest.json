@@ -1,0 +1,170 @@
+{
+  "module": "code_breaker",
+  "manifest_version": 1,
+  "title": "마법의 암호 해독",
+  "description": "산타의 마법 금고가 암호로 잠겼어요! 그림 암호, 숫자 규칙, 수수께끼를 풀어서 금고를 열어 주세요.",
+  "howto": "문제를 읽고 정답을 골라 눌러요. 숫자 문제는 화면의 숫자 버튼으로 답해요. 낮은 단계는 글자 문제도 보기에서 고르고, 높은 단계는 입력 칸에 답을 쓰고 '확인'을 눌러요. 빨리 맞힐수록 점수가 더 올라가요!",
+  "howto_cards": [
+    {
+      "icon": "🔐",
+      "gesture": "tap",
+      "text": "답을 골라 눌러요", "text_ru": "Выбери ответ и нажми", "text_zh": "选出答案点一下"
+    },
+    {
+      "icon": "🔢",
+      "text": "숫자 버튼을 눌러요", "text_ru": "Нажимай кнопки с цифрами", "text_zh": "按数字按钮"
+    },
+    {
+      "icon": "⚡",
+      "text": "빨리 풀면 점수 더", "text_ru": "Быстрее — больше очков", "text_zh": "越快分越高"
+    }
+  ],
+  "icon_emoji": "🔐",
+  "orientation": "portrait",
+  "entry": "game.js",
+  "style": "game.css",
+  "settings_schema": {
+    "question_count": {
+      "label": "문제 수",
+      "type": "int",
+      "min": 3,
+      "max": 20
+    },
+    "time_limit": {
+      "label": "제한 시간(초)",
+      "type": "int",
+      "min": 60,
+      "max": 800,
+      "adjust": "time"
+    },
+    "level": {
+      "label": "문제 수준 (1 초1~2 · 2 초3~4 · 3 초5~6 · 4 중1~2 · 5 중3·고1 · 6 고2~3)",
+      "type": "int",
+      "min": 1,
+      "max": 6
+    },
+    "word_choice": {
+      "label": "글자 문제를 보기 4개로 (1=글자판 없음, 0=직접 입력)",
+      "type": "int",
+      "min": 0,
+      "max": 1
+    },
+    "star1": {
+      "label": "별 1개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 3000
+    },
+    "star2": {
+      "label": "별 2개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 3000
+    },
+    "star3": {
+      "label": "별 3개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 3000
+    }
+  },
+  "default_settings": {
+    "lv1": {
+      "question_count": 4,
+      "time_limit": 150,
+      "level": 1,
+      "word_choice": 1,
+      "star1": 200,
+      "star2": 320,
+      "star3": 500
+    },
+    "lv2": {
+      "question_count": 4,
+      "time_limit": 150,
+      "level": 2,
+      "word_choice": 1,
+      "star1": 200,
+      "star2": 320,
+      "star3": 500
+    },
+    "lv3": {
+      "question_count": 5,
+      "time_limit": 180,
+      "level": 3,
+      "word_choice": 0,
+      "star1": 250,
+      "star2": 400,
+      "star3": 620
+    },
+    "lv4": {
+      "question_count": 5,
+      "time_limit": 180,
+      "level": 4,
+      "word_choice": 0,
+      "star1": 250,
+      "star2": 400,
+      "star3": 620
+    },
+    "lv5": {
+      "question_count": 6,
+      "time_limit": 210,
+      "level": 5,
+      "word_choice": 0,
+      "star1": 300,
+      "star2": 480,
+      "star3": 740
+    },
+    "lv6": {
+      "question_count": 7,
+      "time_limit": 240,
+      "level": 6,
+      "word_choice": 0,
+      "star1": 350,
+      "star2": 560,
+      "star3": 860
+    }
+  },
+  "result_schema": {
+    "score": {
+      "type": "int",
+      "min": 0,
+      "max": 3000
+    },
+    "correct": {
+      "type": "int",
+      "min": 0,
+      "max": 20
+    },
+    "answered": {
+      "type": "int",
+      "min": 0,
+      "max": 20
+    }
+  },
+  "validation": {
+    "max_score": {
+      "setting": "question_count",
+      "times": 150
+    },
+    "min_duration_sec": {
+      "setting": "question_count",
+      "times": 1.4
+    },
+    "max_duration_sec": {
+      "setting": "time_limit",
+      "plus": 30
+    },
+    "max_score_per_sec": 110
+  },
+  "default_rewards": {
+    "coins_by_stars": [
+      0,
+      10,
+      20,
+      30
+    ],
+    "reward_limit": 1,
+    "min_stars_complete": 1
+  },
+  "score_unit": "점"
+}

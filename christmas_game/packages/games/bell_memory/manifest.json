@@ -1,0 +1,249 @@
+{
+  "module": "bell_memory",
+  "manifest_version": 1,
+  "title": "루돌프의 종소리 기억하기",
+  "description": "루돌프의 종이 차례로 반짝이며 소리를 내요. 똑같은 차례로 종을 눌러요. 맞히면 차례가 하나씩 길어져요.",
+  "howto": "종이 반짝이는 동안(잘 보세요 👀)에는 기다려요. '이제 눌러요 👆'가 나오면 본 차례 그대로 종을 눌러요. 틀리면 목숨이 하나 줄고 같은 차례를 다시 보여 줘요. 목표 길이까지 성공하면 미션 성공! 오른쪽 위 🔊 버튼으로 소리를 끌 수 있어요(불빛만으로도 할 수 있어요).",
+  "icon_emoji": "🔔",
+  "orientation": "portrait",
+  "entry": "game.js",
+  "style": "game.css",
+  "howto_cards": [
+    {
+      "icon": "👀",
+      "text": "불빛을 잘 봐요", "text_ru": "Смотри на огоньки", "text_zh": "仔细看灯光"
+    },
+    {
+      "icon": "👆",
+      "gesture": "tap",
+      "text": "같은 순서로 콕!", "text_ru": "Нажми в том же порядке!", "text_zh": "按同样的顺序点！"
+    },
+    {
+      "icon": "⭐",
+      "text": "점점 길어져요", "text_ru": "Будет всё длиннее", "text_zh": "会越来越长"
+    }
+  ],
+  "settings_schema": {
+    "bells": {
+      "label": "종 개수",
+      "type": "int",
+      "min": 3,
+      "max": 6
+    },
+    "start_len": {
+      "label": "시작 길이",
+      "type": "int",
+      "min": 2,
+      "max": 6
+    },
+    "goal_len": {
+      "label": "목표 길이",
+      "type": "int",
+      "min": 3,
+      "max": 12
+    },
+    "flash_ms": {
+      "label": "깜빡임 간격(ms)",
+      "type": "int",
+      "min": 250,
+      "max": 1500,
+      "adjust": "interval"
+    },
+    "lives": {
+      "label": "목숨",
+      "type": "int",
+      "min": 1,
+      "max": 5
+    },
+    "time_limit": {
+      "label": "제한 시간(초)",
+      "type": "int",
+      "min": 60,
+      "max": 400,
+      "adjust": "time"
+    },
+    "hint_on_wrong": {
+      "label": "틀리면 정답 종 한 번 더 반짝임(0/1)",
+      "type": "int",
+      "min": 0,
+      "max": 1,
+      "adjust": "assist"
+    },
+    "silent_last": {
+      "label": "마지막 N라운드 소리 없이 불빛만",
+      "type": "int",
+      "min": 0,
+      "max": 3
+    },
+    "reverse_last": {
+      "label": "마지막 N라운드 거꾸로 누르기",
+      "type": "int",
+      "min": 0,
+      "max": 3
+    },
+    "star1": {
+      "label": "별 1개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 2000
+    },
+    "star2": {
+      "label": "별 2개 기준 점수(목표 길이 성공)",
+      "type": "int",
+      "min": 0,
+      "max": 2000
+    },
+    "star3": {
+      "label": "별 3개 기준 점수(목숨 그대로·빨리 성공)",
+      "type": "int",
+      "min": 0,
+      "max": 2000
+    }
+  },
+  "default_settings": {
+    "lv1": {
+      "bells": 3,
+      "start_len": 2,
+      "goal_len": 5,
+      "flash_ms": 900,
+      "lives": 3,
+      "time_limit": 150,
+      "hint_on_wrong": 1,
+      "silent_last": 0,
+      "reverse_last": 0,
+      "star1": 90,
+      "star2": 170,
+      "star3": 300
+    },
+    "lv2": {
+      "bells": 4,
+      "start_len": 2,
+      "goal_len": 6,
+      "flash_ms": 800,
+      "lives": 3,
+      "time_limit": 150,
+      "hint_on_wrong": 0,
+      "silent_last": 0,
+      "reverse_last": 0,
+      "star1": 140,
+      "star2": 230,
+      "star3": 360
+    },
+    "lv3": {
+      "bells": 4,
+      "start_len": 3,
+      "goal_len": 7,
+      "flash_ms": 700,
+      "lives": 3,
+      "time_limit": 140,
+      "hint_on_wrong": 0,
+      "silent_last": 0,
+      "reverse_last": 0,
+      "star1": 180,
+      "star2": 280,
+      "star3": 410
+    },
+    "lv4": {
+      "bells": 5,
+      "start_len": 3,
+      "goal_len": 8,
+      "flash_ms": 600,
+      "lives": 3,
+      "time_limit": 140,
+      "hint_on_wrong": 0,
+      "silent_last": 0,
+      "reverse_last": 0,
+      "star1": 250,
+      "star2": 360,
+      "star3": 490
+    },
+    "lv5": {
+      "bells": 6,
+      "start_len": 3,
+      "goal_len": 9,
+      "flash_ms": 550,
+      "lives": 2,
+      "time_limit": 140,
+      "hint_on_wrong": 0,
+      "silent_last": 1,
+      "reverse_last": 0,
+      "star1": 330,
+      "star2": 450,
+      "star3": 550
+    },
+    "lv6": {
+      "bells": 6,
+      "start_len": 4,
+      "goal_len": 10,
+      "flash_ms": 450,
+      "lives": 2,
+      "time_limit": 140,
+      "hint_on_wrong": 0,
+      "silent_last": 0,
+      "reverse_last": 2,
+      "star1": 390,
+      "star2": 520,
+      "star3": 620
+    }
+  },
+  "result_schema": {
+    "score": {
+      "type": "int",
+      "min": 0,
+      "max": 1400
+    },
+    "rounds": {
+      "type": "int",
+      "min": 0,
+      "max": 12
+    },
+    "max_len": {
+      "type": "int",
+      "min": 0,
+      "max": 12
+    },
+    "lives_left": {
+      "type": "int",
+      "min": 0,
+      "max": 5
+    },
+    "success": {
+      "type": "int",
+      "min": 0,
+      "max": 1
+    },
+    "mistakes": {
+      "type": "int",
+      "min": 0,
+      "max": 100
+    }
+  },
+  "validation": {
+    "max_score": {
+      "setting": "goal_len",
+      "times": 65,
+      "plus": 570
+    },
+    "min_duration_sec": {
+      "setting": "flash_ms",
+      "times": 0.003
+    },
+    "max_duration_sec": {
+      "setting": "time_limit",
+      "plus": 30
+    },
+    "max_score_per_sec": 30
+  },
+  "_validation_note": "max_score: 라운드 점수 합 10×(시작~목표) ≤ 65×목표(목표≤12), 보너스 목숨×30 ≤150 + 남은 시간 ≤ 420 → +570. min_duration: 종 3번 보여주는 시간(가장 짧은 설정 기준). 실제 단계 설정에서는 종을 보여 주는 시간만 12초 이상이다. 검증 규칙이 설정 1개의 1차식만 지원해 정확한 합계식은 쓸 수 없음(보고서 참고).",
+  "default_rewards": {
+    "coins_by_stars": [
+      0,
+      10,
+      20,
+      30
+    ],
+    "reward_limit": 1,
+    "min_stars_complete": 1
+  },
+  "score_unit": "점"
+}

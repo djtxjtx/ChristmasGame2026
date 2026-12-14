@@ -1,0 +1,195 @@
+{
+  "_설명": "DB 가 처음 만들어질 때 한 번만 들어가는 초기 구성안입니다. 이후에는 관리자 화면에서 바꾸며, 이 파일을 고쳐도 이미 만들어진 DB 는 바뀌지 않습니다. 코드에는 게임 목록이 없습니다.",
+  "games": [
+    {
+      "id": "g_catch_gifts",
+      "module": "catch_gifts",
+      "name": "산타의 선물 받기",
+      "tag": "GAME01",
+      "active": true
+    },
+    {
+      "id": "g_memory_cards",
+      "module": "memory_cards",
+      "name": "크리스마스 기억 카드",
+      "tag": "GAME02",
+      "active": true
+    },
+    {
+      "id": "g_snow_maze",
+      "module": "snow_maze",
+      "name": "눈꽃 미로 탈출",
+      "tag": "GAME03",
+      "active": true
+    },
+    {
+      "id": "g_elf_tap",
+      "module": "elf_tap",
+      "name": "장난꾸러기 요정 잡기",
+      "tag": "GAME04",
+      "active": true
+    },
+    {
+      "id": "g_spot_diff",
+      "module": "spot_diff",
+      "name": "크리스마스 다른 그림 찾기",
+      "tag": "GAME05",
+      "active": true
+    },
+    {
+      "id": "g_santa_run",
+      "module": "santa_run",
+      "name": "산타의 눈길 달리기",
+      "tag": "GAME06",
+      "active": true
+    },
+    {
+      "id": "g_typing_magic",
+      "module": "typing_magic",
+      "name": "크리스마스 타자 마법",
+      "tag": "GAME07",
+      "active": true
+    },
+    {
+      "id": "g_code_breaker",
+      "module": "code_breaker",
+      "name": "마법의 암호 해독",
+      "tag": "GAME08",
+      "active": true
+    },
+    {
+      "id": "g_jewel_pop",
+      "module": "jewel_pop",
+      "name": "크리스마스 보석 팡",
+      "tag": "GAME09",
+      "active": true
+    },
+    {
+      "id": "g10-bell-memory",
+      "module": "bell_memory",
+      "name": "루돌프의 종소리 기억하기",
+      "tag": "GAME10",
+      "active": true
+    },
+    {
+      "id": "g_sample",
+      "module": "_template",
+      "name": "샘플 게임",
+      "tag": null,
+      "active": false
+    }
+  ],
+  "special_tags": [
+    {
+      "code": "JOIN",
+      "name": "학생 회원가입",
+      "kind": "JOIN"
+    },
+    {
+      "code": "SHOP",
+      "name": "산타의 선물 상점",
+      "kind": "SHOP"
+    }
+  ],
+  "promo_slots": [
+    {
+      "key": "auth_footer",
+      "label": "회원가입·로그인 화면 하단",
+      "enabled": 1,
+      "max_items": 3,
+      "per_page": 1,
+      "rotate_sec": 5
+    },
+    {
+      "key": "map_banner",
+      "label": "미션 지도 하단 배너",
+      "enabled": 1,
+      "max_items": 5,
+      "per_page": 1,
+      "rotate_sec": 5
+    },
+    {
+      "key": "game_intro",
+      "label": "게임 설명·시작 화면",
+      "enabled": 1,
+      "max_items": 3,
+      "per_page": 1,
+      "rotate_sec": 5
+    },
+    {
+      "key": "game_result",
+      "label": "게임 결과 화면",
+      "enabled": 1,
+      "max_items": 3,
+      "per_page": 1,
+      "rotate_sec": 5
+    },
+    {
+      "key": "all_clear",
+      "label": "전체 미션 완료 축하 화면",
+      "enabled": 1,
+      "max_items": 6,
+      "per_page": 3,
+      "rotate_sec": 0
+    },
+    {
+      "key": "shop_top",
+      "label": "선물 상점 상단",
+      "enabled": 1,
+      "max_items": 3,
+      "per_page": 1,
+      "rotate_sec": 5
+    },
+    {
+      "key": "product_badge",
+      "label": "상점 상품 카드의 협찬 표시",
+      "enabled": 1,
+      "max_items": 1,
+      "per_page": 1,
+      "rotate_sec": 0
+    },
+    {
+      "key": "ranking_board",
+      "label": "실시간 랭킹 화면(대형 화면 포함)",
+      "enabled": 1,
+      "max_items": 8,
+      "per_page": 4,
+      "rotate_sec": 8
+    },
+    {
+      "key": "print_card",
+      "label": "NFC 태그 안내 카드·QR 인쇄물",
+      "enabled": 1,
+      "max_items": 4,
+      "per_page": 4,
+      "rotate_sec": 0
+    },
+    {
+      "key": "net_test",
+      "label": "네트워크 연결 테스트 페이지",
+      "enabled": 0,
+      "max_items": 2,
+      "per_page": 1,
+      "rotate_sec": 5
+    }
+  ],
+  "sponsor_tiers": [
+    "메인 협찬",
+    "일반 협찬",
+    "상품 협찬"
+  ],
+  "sample_sponsor": {
+    "name": "예시 협찬사",
+    "memo": "샘플 데이터입니다. 실제 기업이 아니며 기본 비활성화 상태입니다. 실제 협찬사가 정해지면 수정하거나 보관하세요.",
+    "alt_text": "예시 협찬사",
+    "short_text": "예시 문구입니다",
+    "long_text": "이 문구는 협찬·홍보 기능을 시험하기 위한 예시입니다.",
+    "slots": [
+      "map_banner",
+      "game_result",
+      "shop_top",
+      "ranking_board",
+      "print_card"
+    ]
+  }
+}

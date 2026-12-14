@@ -1,0 +1,189 @@
+{
+  "module": "memory_cards",
+  "manifest_version": 1,
+  "title": "크리스마스 기억 카드",
+  "description": "뒤집힌 카드 속에 크리스마스 그림이 숨어 있어요. 같은 그림 두 장을 찾아 짝을 맞춰 보세요!",
+  "howto": "처음에 모든 카드를 잠깐 보여 줘요. 잘 기억해 두세요! 그다음 카드를 손가락으로 눌러 두 장씩 뒤집어요. 같은 그림이면 짝 성공(100점), 틀리면 10점이 깎여요. 모든 짝을 빨리 맞출수록 남은 시간 1초마다 보너스 점수를 받아요.",
+  "howto_cards": [
+    {
+      "icon": "🃏",
+      "gesture": "tap",
+      "text": "카드를 톡 눌러요", "text_ru": "Нажми на карточку", "text_zh": "点一下卡片"
+    },
+    {
+      "icon": "👀",
+      "text": "그림을 잘 봐요", "text_ru": "Запомни картинки", "text_zh": "仔细看图案"
+    },
+    {
+      "icon": "🎄",
+      "text": "같은 그림 두 장!", "text_ru": "Найди две одинаковые!", "text_zh": "找出两张一样的！"
+    }
+  ],
+  "icon_emoji": "🃏",
+  "orientation": "portrait",
+  "entry": "game.js",
+  "style": "game.css",
+  "settings_schema": {
+    "pairs": {
+      "label": "카드 짝 수",
+      "type": "int",
+      "min": 3,
+      "max": 10
+    },
+    "time_limit": {
+      "label": "제한 시간(초)",
+      "type": "int",
+      "min": 20,
+      "max": 180,
+      "adjust": "time"
+    },
+    "peek_sec": {
+      "label": "처음에 카드를 보여 주는 시간(초)",
+      "type": "float",
+      "min": 0,
+      "max": 5,
+      "adjust": "interval"
+    },
+    "time_bonus": {
+      "label": "모두 맞췄을 때 남은 1초당 보너스 점수",
+      "type": "int",
+      "min": 0,
+      "max": 5
+    },
+    "pair_hint": {
+      "label": "짝 반짝 도움(0 = 끔, 1 = 두 번 연속 틀리면 짝을 잠깐 보여 줌)",
+      "type": "int",
+      "min": 0,
+      "max": 1,
+      "adjust": "assist"
+    },
+    "star1": {
+      "label": "별 1개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 100000
+    },
+    "star2": {
+      "label": "별 2개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 100000
+    },
+    "star3": {
+      "label": "별 3개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 100000
+    }
+  },
+  "default_settings": {
+    "lv1": {
+      "pairs": 4,
+      "time_limit": 90,
+      "peek_sec": 2.5,
+      "time_bonus": 3,
+      "pair_hint": 0,
+      "star1": 420,
+      "star2": 540,
+      "star3": 590
+    },
+    "lv2": {
+      "pairs": 5,
+      "time_limit": 90,
+      "peek_sec": 2.0,
+      "time_bonus": 3,
+      "pair_hint": 0,
+      "star1": 470,
+      "star2": 620,
+      "star3": 680
+    },
+    "lv3": {
+      "pairs": 6,
+      "time_limit": 100,
+      "peek_sec": 1.5,
+      "time_bonus": 3,
+      "pair_hint": 0,
+      "star1": 560,
+      "star2": 730,
+      "star3": 810
+    },
+    "lv4": {
+      "pairs": 7,
+      "time_limit": 100,
+      "peek_sec": 1.2,
+      "time_bonus": 3,
+      "pair_hint": 0,
+      "star1": 620,
+      "star2": 820,
+      "star3": 900
+    },
+    "lv5": {
+      "pairs": 8,
+      "time_limit": 110,
+      "peek_sec": 1.0,
+      "time_bonus": 3,
+      "pair_hint": 0,
+      "star1": 710,
+      "star2": 930,
+      "star3": 1020
+    },
+    "lv6": {
+      "pairs": 10,
+      "time_limit": 120,
+      "peek_sec": 0.6,
+      "time_bonus": 3,
+      "pair_hint": 0,
+      "star1": 840,
+      "star2": 1120,
+      "star3": 1220
+    }
+  },
+  "result_schema": {
+    "score": {
+      "type": "int",
+      "min": 0,
+      "max": 1900
+    },
+    "matched": {
+      "type": "int",
+      "min": 0,
+      "max": 10
+    },
+    "misses": {
+      "type": "int",
+      "min": 0,
+      "max": 1000
+    }
+  },
+  "validation": {
+    "max_score": {
+      "setting": "time_limit",
+      "times": 5,
+      "plus": 1000
+    },
+    "min_duration_sec": {
+      "setting": "pairs",
+      "times": 0.8
+    },
+    "max_duration_sec": {
+      "setting": "time_limit",
+      "plus": 15
+    },
+    "max_score_per_sec": {
+      "setting": "time_limit",
+      "times": 3,
+      "plus": 100
+    }
+  },
+  "default_rewards": {
+    "coins_by_stars": [
+      0,
+      10,
+      20,
+      30
+    ],
+    "reward_limit": 1,
+    "min_stars_complete": 1
+  },
+  "score_unit": "점"
+}

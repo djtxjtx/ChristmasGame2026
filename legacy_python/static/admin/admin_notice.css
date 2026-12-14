@@ -1,0 +1,21 @@
+/* v3.7 관리자: 🙋 도움 요청 · 📢 전체 공지 */
+.xn-help-panel { border: 2px solid #e3e7ee; }
+.xn-help-panel.has-open { border-color: #e5533d; background: #fff7f5; }
+.xn-help-head { align-items: center; }
+.xn-help-count { font-weight: 800; color: #6b7280; }
+.xn-help-count.on { background: #e5533d; color: #fff; border-radius: 10px; padding: 1px 10px; }
+.xn-help-row { border: 1px solid #f0c9c1; background: #fff; border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
+.xn-help-row.going { border-color: #9cc0ef; background: #f4f8ff; }
+.xn-help-who { font-size: 16px; }
+.xn-help-meta { color: #4b5563; margin: 4px 0 6px; overflow-wrap: anywhere; }
+.xn-reason-tag { display: inline-block; background: #fff1c2; color: #6b4300; border-radius: 8px; padding: 1px 8px; font-weight: 700; }
+.xn-help-histbox summary { cursor: pointer; margin-top: 6px; }
+.xn-mute { white-space: nowrap; }
+.xn-ann-input { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.xn-ann-input input { flex: 1 1 360px; min-width: 0; font-size: 16px; padding: 8px 10px; }
+.xn-quick { margin: 8px 0; }
+.xn-quick-btn { background: #f3f6fb; }
+.xn-quick-edit { width: 100%; box-sizing: border-box; font-size: 14px; }
+.xn-ann-row { padding: 6px 8px; border-radius: 8px; background: #eef5ff; margin: 4px 0; overflow-wrap: anywhere; }
+.xn-ann-row.important { background: #fff0e6; }
+.xn-hist-text { overflow-wrap: anywhere; max-width: 420px; }

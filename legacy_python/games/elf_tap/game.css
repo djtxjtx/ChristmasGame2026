@@ -1,0 +1,3 @@
+/* 모든 규칙은 .g-elf-tap 아래에만 적용 */
+.g-elf-tap { position: absolute; inset: 0; overflow: hidden; background: #2a1a4a; touch-action: none; user-select: none; -webkit-user-select: none; }
+.g-elf-tap .et-canvas { display: block; position: absolute; left: 0; top: 0; touch-action: none; }

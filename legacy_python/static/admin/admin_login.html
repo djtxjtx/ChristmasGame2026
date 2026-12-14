@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>관리자 로그인</title><link rel="stylesheet" href="/static/admin/admin.css?v=3100"></head>
+<body class="login" data-mode="{{mode}}">
+<form class="box" id="f">
+  <h1>🎄 교사용 관리자</h1>
+  <div id="m-login"><p>관리자 비밀번호를 입력하세요.</p></div>
+  <div id="m-setup" hidden><p><b>처음 실행입니다.</b> 관리자 비밀번호(6자 이상)를 정해 주세요. 이 화면은 서버 컴퓨터에서만 보입니다.</p></div>
+  <div id="m-remote" hidden><p>관리자 비밀번호가 아직 설정되지 않았습니다. <b>서버 컴퓨터</b>에서 http://localhost:포트/admin 을 열어 먼저 설정해 주세요.</p></div>
+  <input type="password" id="pw" autocomplete="current-password" placeholder="관리자 비밀번호">
+  <input type="password" id="pw2" placeholder="비밀번호 다시 입력" hidden>
+  <p class="err" id="err"></p>
+  <button type="submit" id="go">로그인</button>
+</form>
+<script>
+(function(){var mode=document.body.getAttribute('data-mode');var $=function(i){return document.getElementById(i)};
+if(mode==='setup'){$('m-login').hidden=true;$('m-setup').hidden=false;$('pw2').hidden=false;$('go').textContent='비밀번호 설정';$('pw').autocomplete='new-password';}
+if(mode==='remote_setup'){$('m-login').hidden=true;$('m-remote').hidden=false;$('pw').hidden=true;$('go').hidden=true;}
+$('f').onsubmit=function(e){e.preventDefault();$('err').textContent='';
+ if(mode==='setup'&&$('pw').value!==$('pw2').value){$('err').textContent='두 비밀번호가 다릅니다.';return;}
+ fetch(mode==='setup'?'/api/admin/setup':'/api/admin/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('pw').value})})
+ .then(function(r){return r.json()}).then(function(d){if(d.ok)location.reload();else $('err').textContent=d.error||'실패';});};})();
+</script></body></html>

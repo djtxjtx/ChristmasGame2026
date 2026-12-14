@@ -1,0 +1,136 @@
+{
+  "module": "_template",
+  "manifest_version": 1,
+  "title": "샘플 게임",
+  "description": "새 미니게임을 만들 때 복사해서 쓰는 견본 게임입니다. 반짝이는 별을 눌러 점수를 얻어요.",
+  "howto": "화면에 나타나는 별을 손가락으로 눌러요. 제한 시간 안에 많이 누를수록 별을 더 받아요.",
+  "icon_emoji": "⭐",
+  "orientation": "portrait",
+  "entry": "game.js",
+  "style": "game.css",
+  "settings_schema": {
+    "time_limit": {
+      "label": "제한 시간(초)",
+      "type": "int",
+      "min": 5,
+      "max": 300,
+      "adjust": "time"
+    },
+    "spawn_sec": {
+      "label": "별이 나오는 간격(초)",
+      "type": "float",
+      "min": 0.2,
+      "max": 5,
+      "adjust": "interval"
+    },
+    "star1": {
+      "label": "별 1개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 100000
+    },
+    "star2": {
+      "label": "별 2개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 100000
+    },
+    "star3": {
+      "label": "별 3개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 100000
+    }
+  },
+  "default_settings": {
+    "lv1": {
+      "time_limit": 20,
+      "spawn_sec": 1.2,
+      "star1": 5,
+      "star2": 10,
+      "star3": 15
+    },
+    "lv2": {
+      "time_limit": 20,
+      "spawn_sec": 1.2,
+      "star1": 5,
+      "star2": 10,
+      "star3": 15
+    },
+    "lv3": {
+      "time_limit": 20,
+      "spawn_sec": 0.9,
+      "star1": 8,
+      "star2": 14,
+      "star3": 20
+    },
+    "lv4": {
+      "time_limit": 20,
+      "spawn_sec": 0.8,
+      "star1": 9,
+      "star2": 16,
+      "star3": 22
+    },
+    "lv5": {
+      "time_limit": 20,
+      "spawn_sec": 0.7,
+      "star1": 10,
+      "star2": 18,
+      "star3": 25
+    },
+    "lv6": {
+      "time_limit": 20,
+      "spawn_sec": 0.6,
+      "star1": 11,
+      "star2": 20,
+      "star3": 28
+    }
+  },
+  "result_schema": {
+    "score": {
+      "type": "int",
+      "min": 0,
+      "max": 1000
+    },
+    "taps": {
+      "type": "int",
+      "min": 0,
+      "max": 5000
+    }
+  },
+  "validation": {
+    "min_duration_sec": {
+      "setting": "time_limit",
+      "times": 0.8
+    },
+    "max_duration_sec": {
+      "setting": "time_limit",
+      "plus": 30
+    },
+    "max_score_per_sec": 4,
+    "max_score": 1000
+  },
+  "default_rewards": {
+    "coins_by_stars": [
+      0,
+      10,
+      20,
+      30
+    ],
+    "reward_limit": 1,
+    "min_stars_complete": 1
+  },
+  "score_unit": "점",
+  "howto_cards": [
+    {
+      "icon": "⭐",
+      "gesture": "tap",
+      "text": "별을 콕 눌러요", "text_ru": "Нажми на звезду", "text_zh": "点一下星星"
+    },
+    {
+      "icon": "⏱️",
+      "text": "빨리 많이 눌러요", "text_ru": "Нажимай быстро и много", "text_zh": "快快多点几下"
+    }
+  ],
+  "_howto_video_예시": "howto.mp4 를 이 폴더에 넣고 \"howto_video\": \"howto.mp4\" 를 쓰면 소개 화면에 영상이 나옵니다(10초 이내, 2MB 이하 권장)."
+}

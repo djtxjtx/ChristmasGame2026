@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f2a45">
+<meta name="format-detection" content="telephone=no">
+<link rel="stylesheet" href="/static/student/css/app.css?v=3100">
+<link rel="stylesheet" href="/static/student/css/help.css?v=3100">
+<link rel="stylesheet" href="/static/student/css/mygifts.css?v=3100">
+<title>산타의 선물 상점</title></head>
+<body data-help-sync><div class="wrap">
+<div class="topbar"><a class="chip" href="/map" style="text-decoration:none">← 지도</a><span class="who">🎁 선물 상점</span><span class="chip gold" id="coins">🪙 -</span><button class="help-q" type="button" data-help="shop" aria-label="도움말">?</button></div>
+<div class="promo-slot" data-slot="shop_top" hidden></div>
+<div id="notices"></div>
+<div class="notice no shop-closed" id="shop-closed" hidden></div>
+<section class="mygifts" id="mygifts" hidden><h2 class="mg-title">🎁 내 선물</h2><div id="mygifts-list"></div></section>
+<div class="card"><p style="margin:0">사용 가능 코인 <b id="avail">-</b> · 승인 대기 중 예약 <b id="reserved">-</b></p>
+<p class="muted" style="margin:6px 0 0">교환 신청을 하면 코인이 <b>예약</b>되고, 선생님이 승인하면 그때 차감돼요. 거절되면 코인은 그대로예요.</p></div>
+<div class="products" id="products"></div>
+<div class="card"><h2>내 교환 신청</h2><ul class="orders" id="orders"></ul></div>
+</div>
+<script src="/static/student/js/common.js?v=3100"></script>
+<script src="/static/student/js/help.js?v=3100"></script>
+<link rel="stylesheet" href="/static/student/css/notice_bar.css?v=3100">
+<script src="/static/student/js/notice_bar.js?v=3100"></script>
+<script src="/static/student/js/shop.js?v=3100"></script>
+<script src="/static/student/js/mygifts.js?v=3100"></script></body></html>

@@ -1,0 +1,20 @@
+name: cg_server
+publish_to: none
+resolution: workspace
+environment:
+  sdk: ^3.10.0
+dependencies:
+  cg_core:
+    path: ../core
+  shelf: any
+  shelf_router: any
+  sqlite3: any
+  crypto: any
+  qr: any
+  image: any
+  archive: any
+  path: any
+  mime: any
+  pointycastle: ^4.0.0
+dev_dependencies:
+  test: any

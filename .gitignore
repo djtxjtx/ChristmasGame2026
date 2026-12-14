@@ -1,0 +1,14 @@
+# 빌드 결과물·실행 파일 (용량이 커서 저장소에 넣지 않음)
+legacy_python/dist/
+**/build/
+**/.dart_tool/
+**/node_modules/
+**/__pycache__/
+**/.pytest_cache/
+*.pyc
+.flutter-plugins
+.flutter-plugins-dependencies
+# 테스트·개발 중 만든 데이터 폴더
+**/test_data/
+*.db-shm
+*.db-wal

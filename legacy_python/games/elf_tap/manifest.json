@@ -1,0 +1,220 @@
+{
+  "module": "elf_tap",
+  "manifest_version": 1,
+  "title": "장난꾸러기 요정 잡기",
+  "description": "장난꾸러기 요정들이 눈 구멍에서 빼꼼 나타나요! 사라지기 전에 재빨리 눌러서 잡아 주세요. 하지만 잠자는 산타는 깨우면 안 돼요.",
+  "howto": "🧝 요정이 눈 구멍에서 나타나면 손가락으로 톡 눌러요(구멍 칸 안 어디를 눌러도 돼요). 빨리 누를수록 점수를 더 받아요(한 번에 10~20점). 💤 잠자는 🎅 산타가 나오는 단계에서는 산타를 누르면 20점이 깎여요. 높은 단계에서는 요정이 두 마리씩 나오기도 해요. 시간이 끝날 때까지 최대한 많이 잡아 보세요!",
+  "howto_cards": [
+    {
+      "icon": "🧝",
+      "gesture": "tap",
+      "text": "요정을 톡 눌러요", "text_ru": "Нажми на эльфа", "text_zh": "点一下小精灵"
+    },
+    {
+      "icon": "⚡",
+      "text": "빨리 누르면 좋아요", "text_ru": "Нажимай быстрее", "text_zh": "点得越快越好"
+    },
+    {
+      "icon": "🎅",
+      "text": "산타는 누르지 마요", "text_ru": "Санту не нажимай!", "text_zh": "不要点圣诞老人",
+      "bad": true
+    }
+  ],
+  "icon_emoji": "🧝",
+  "orientation": "portrait",
+  "entry": "game.js",
+  "style": "game.css",
+  "settings_schema": {
+    "time_limit": {
+      "label": "제한 시간(초)",
+      "type": "int",
+      "min": 15,
+      "max": 80,
+      "adjust": "time"
+    },
+    "spawn_sec": {
+      "label": "요정이 나타나는 간격(초)",
+      "type": "float",
+      "min": 0.4,
+      "max": 3,
+      "adjust": "interval"
+    },
+    "show_sec": {
+      "label": "요정이 보이는 시간(초)",
+      "type": "float",
+      "min": 0.6,
+      "max": 4,
+      "adjust": "interval"
+    },
+    "decoy_ratio": {
+      "label": "잠자는 산타 비율(0~0.5, 0 = 산타 없음)",
+      "type": "float",
+      "min": 0,
+      "max": 0.5
+    },
+    "hole_cols": {
+      "label": "구멍 가로 개수(2~4)",
+      "type": "int",
+      "min": 2,
+      "max": 4
+    },
+    "hole_rows": {
+      "label": "구멍 세로 개수(2~5)",
+      "type": "int",
+      "min": 2,
+      "max": 5
+    },
+    "max_at_once": {
+      "label": "동시에 나오는 수(1 또는 2)",
+      "type": "int",
+      "min": 1,
+      "max": 2
+    },
+    "star1": {
+      "label": "별 1개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 100000
+    },
+    "star2": {
+      "label": "별 2개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 100000
+    },
+    "star3": {
+      "label": "별 3개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 100000
+    }
+  },
+  "default_settings": {
+    "lv1": {
+      "time_limit": 30,
+      "spawn_sec": 1.1,
+      "show_sec": 1.9,
+      "decoy_ratio": 0,
+      "hole_cols": 2,
+      "hole_rows": 3,
+      "max_at_once": 1,
+      "star1": 130,
+      "star2": 180,
+      "star3": 340
+    },
+    "lv2": {
+      "time_limit": 30,
+      "spawn_sec": 0.95,
+      "show_sec": 1.5,
+      "decoy_ratio": 0.08,
+      "hole_cols": 3,
+      "hole_rows": 3,
+      "max_at_once": 1,
+      "star1": 120,
+      "star2": 180,
+      "star3": 320
+    },
+    "lv3": {
+      "time_limit": 30,
+      "spawn_sec": 0.85,
+      "show_sec": 1.25,
+      "decoy_ratio": 0.12,
+      "hole_cols": 3,
+      "hole_rows": 3,
+      "max_at_once": 2,
+      "star1": 180,
+      "star2": 270,
+      "star3": 410
+    },
+    "lv4": {
+      "time_limit": 30,
+      "spawn_sec": 0.75,
+      "show_sec": 1.1,
+      "decoy_ratio": 0.16,
+      "hole_cols": 3,
+      "hole_rows": 4,
+      "max_at_once": 2,
+      "star1": 160,
+      "star2": 260,
+      "star3": 410
+    },
+    "lv5": {
+      "time_limit": 30,
+      "spawn_sec": 0.65,
+      "show_sec": 0.95,
+      "decoy_ratio": 0.2,
+      "hole_cols": 3,
+      "hole_rows": 4,
+      "max_at_once": 2,
+      "star1": 160,
+      "star2": 310,
+      "star3": 460
+    },
+    "lv6": {
+      "time_limit": 30,
+      "spawn_sec": 0.58,
+      "show_sec": 0.85,
+      "decoy_ratio": 0.22,
+      "hole_cols": 3,
+      "hole_rows": 4,
+      "max_at_once": 2,
+      "star1": 170,
+      "star2": 360,
+      "star3": 520
+    }
+  },
+  "result_schema": {
+    "score": {
+      "type": "int",
+      "min": 0,
+      "max": 4020
+    },
+    "caught": {
+      "type": "int",
+      "min": 0,
+      "max": 210
+    },
+    "missed": {
+      "type": "int",
+      "min": 0,
+      "max": 210
+    },
+    "wrong": {
+      "type": "int",
+      "min": 0,
+      "max": 210
+    },
+    "avg_reaction_ms": {
+      "type": "int",
+      "min": 0,
+      "max": 4000
+    }
+  },
+  "validation": {
+    "max_score": {
+      "setting": "time_limit",
+      "times": 50,
+      "plus": 20
+    },
+    "min_duration_sec": {
+      "setting": "time_limit",
+      "times": 0.9
+    },
+    "max_duration_sec": {
+      "setting": "time_limit",
+      "plus": 15
+    },
+    "max_score_per_sec": 50
+  },
+  "default_rewards": {
+    "coins_by_stars": [
+      0,
+      10,
+      20,
+      30
+    ],
+    "reward_limit": 1,
+    "min_stars_complete": 1
+  },
+  "score_unit": "점"
+}

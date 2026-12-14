@@ -1,0 +1,23 @@
+/* v3.6 [내 선물] 카드 — 320~430px, QR 160px 이상, 가로 넘침 없음 */
+.mygifts { margin: 12px 0; }
+.mygifts[hidden] { display: none; }
+.mg-title { color: #fff; margin: 4px 2px 8px; font-size: 1.25rem; }
+.shop-closed[hidden] { display: none; }
+.mg-card { background: #fff; border-radius: 18px; padding: 14px; margin: 0 0 12px; box-shadow: 0 6px 20px rgba(0,0,0,.18);
+  text-align: center; overflow: hidden; max-width: 100%; box-sizing: border-box; }
+.mg-card.mg-approved { border: 4px solid var(--green, #1b7f4b); }
+.mg-card.mg-pending, .mg-card.mg-rejected, .mg-card.mg-delivered { padding: 10px 12px; }
+.mg-top { display: flex; align-items: center; gap: 12px; text-align: left; min-width: 0; }
+.mg-img { flex: 0 0 auto; width: 64px; height: 64px; border-radius: 12px; background: #f3f5f9; display: flex; align-items: center; justify-content: center; font-size: 2rem; overflow: hidden; }
+.mg-img img { width: 100%; height: 100%; object-fit: cover; }
+.mg-approved .mg-img { width: 84px; height: 84px; }
+.mg-name { font-size: 1.25rem; font-weight: 800; min-width: 0; overflow-wrap: anywhere; }
+.mg-label { margin-top: 12px; color: var(--muted, #5d6779); font-weight: 700; }
+.mg-code { font-size: 2.6rem; font-weight: 900; letter-spacing: .25em; padding-left: .25em; font-family: ui-monospace, Menlo, Consolas, monospace; line-height: 1.2; }
+.mg-qr { display: block; width: min(200px, 70vw); height: auto; min-width: 160px; aspect-ratio: 1 / 1; margin: 8px auto; image-rendering: pixelated; background: #fff; }
+.mg-show { font-size: 1.15rem; font-weight: 800; color: var(--red, #c62828); margin-top: 4px; }
+.mg-done { font-size: 1.3rem; font-weight: 800; color: var(--green, #1b7f4b); margin-top: 8px; }
+.mg-wait { margin-top: 8px; font-weight: 700; color: #7a5a00; }
+.mg-no { margin-top: 8px; font-weight: 700; color: var(--red, #c62828); }
+.mg-reason { margin-top: 4px; overflow-wrap: anywhere; }
+@media (max-width: 360px) { .mg-code { font-size: 2.2rem; letter-spacing: .18em; } }

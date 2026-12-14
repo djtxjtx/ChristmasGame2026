@@ -1,0 +1,250 @@
+{
+  "module": "spot_diff",
+  "manifest_version": 1,
+  "title": "크리스마스 다른 그림 찾기",
+  "description": "똑같아 보이는 두 크리스마스 그림 속에 숨은 다른 곳을 찾아요! 그림은 할 때마다 새로 바뀌어요.",
+  "howto": "위아래 두 그림을 잘 비교해 보고, 다른 곳을 손가락으로 톡 눌러요. 아무 그림이나 눌러도 돼요. 틀린 곳을 마구 누르면 점수가 깎여요. 20초가 지나면 💡 힌트 버튼이 나와요(누르면 다른 곳 하나가 반짝, 점수가 조금 줄어요).",
+  "howto_cards": [
+    {
+      "icon": "👆",
+      "gesture": "tap",
+      "text": "다른 곳을 콕!", "text_ru": "Нажми на отличие!", "text_zh": "点出不同的地方！"
+    },
+    {
+      "icon": "🔍",
+      "text": "두 그림을 잘 봐요", "text_ru": "Сравни две картинки", "text_zh": "仔细看两张图"
+    },
+    {
+      "icon": "❌",
+      "text": "마구 누르면 안 돼요", "text_ru": "Не нажимай наугад", "text_zh": "不要乱点",
+      "bad": true
+    },
+    {
+      "icon": "💡",
+      "text": "전구를 누르면 반짝", "text_ru": "Лампочка подскажет", "text_zh": "点灯泡会有提示"
+    }
+  ],
+  "icon_emoji": "🔍",
+  "orientation": "portrait",
+  "entry": "game.js",
+  "style": "game.css",
+  "settings_schema": {
+    "time_limit": {
+      "label": "제한 시간(초)",
+      "type": "int",
+      "min": 30,
+      "max": 300,
+      "adjust": "time"
+    },
+    "diff_count": {
+      "label": "다른 곳 개수",
+      "type": "int",
+      "min": 2,
+      "max": 8
+    },
+    "objects": {
+      "label": "그림 속 물건 수(적을수록 쉬움)",
+      "type": "int",
+      "min": 6,
+      "max": 30
+    },
+    "obj_scale": {
+      "label": "물건 크기 배율(1=보통, 1.3=크게)",
+      "type": "float",
+      "min": 0.8,
+      "max": 1.6
+    },
+    "small_diffs": {
+      "label": "작은 다른 곳 포함(0=아니오, 1=예)",
+      "type": "int",
+      "min": 0,
+      "max": 1
+    },
+    "wrong_penalty": {
+      "label": "틀린 터치 감점",
+      "type": "int",
+      "min": 0,
+      "max": 100
+    },
+    "hint_on": {
+      "label": "힌트 버튼 사용(0=끔, 1=켬)",
+      "type": "int",
+      "min": 0,
+      "max": 1,
+      "adjust": "assist"
+    },
+    "hint_count": {
+      "label": "힌트 개수",
+      "type": "int",
+      "min": 0,
+      "max": 5
+    },
+    "hint_cost": {
+      "label": "힌트 1회 감점",
+      "type": "int",
+      "min": 0,
+      "max": 200
+    },
+    "hint_delay": {
+      "label": "힌트 버튼이 나오는 시간(초)",
+      "type": "int",
+      "min": 0,
+      "max": 120
+    },
+    "star1": {
+      "label": "별 1개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 1000
+    },
+    "star2": {
+      "label": "별 2개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 1000
+    },
+    "star3": {
+      "label": "별 3개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 1000
+    }
+  },
+  "default_settings": {
+    "lv1": {
+      "time_limit": 120,
+      "diff_count": 3,
+      "objects": 8,
+      "obj_scale": 1.3,
+      "small_diffs": 0,
+      "wrong_penalty": 15,
+      "hint_on": 1,
+      "hint_count": 2,
+      "hint_cost": 30,
+      "hint_delay": 20,
+      "star1": 450,
+      "star2": 790,
+      "star3": 910
+    },
+    "lv2": {
+      "time_limit": 110,
+      "diff_count": 4,
+      "objects": 10,
+      "obj_scale": 1.15,
+      "small_diffs": 0,
+      "wrong_penalty": 15,
+      "hint_on": 1,
+      "hint_count": 2,
+      "hint_cost": 30,
+      "hint_delay": 20,
+      "star1": 510,
+      "star2": 790,
+      "star3": 910
+    },
+    "lv3": {
+      "time_limit": 100,
+      "diff_count": 4,
+      "objects": 12,
+      "obj_scale": 1.0,
+      "small_diffs": 0,
+      "wrong_penalty": 20,
+      "hint_on": 1,
+      "hint_count": 2,
+      "hint_cost": 30,
+      "hint_delay": 20,
+      "star1": 500,
+      "star2": 780,
+      "star3": 900
+    },
+    "lv4": {
+      "time_limit": 95,
+      "diff_count": 5,
+      "objects": 13,
+      "obj_scale": 1.0,
+      "small_diffs": 1,
+      "wrong_penalty": 20,
+      "hint_on": 1,
+      "hint_count": 1,
+      "hint_cost": 30,
+      "hint_delay": 20,
+      "star1": 540,
+      "star2": 780,
+      "star3": 900
+    },
+    "lv5": {
+      "time_limit": 90,
+      "diff_count": 5,
+      "objects": 15,
+      "obj_scale": 0.95,
+      "small_diffs": 1,
+      "wrong_penalty": 25,
+      "hint_on": 1,
+      "hint_count": 1,
+      "hint_cost": 30,
+      "hint_delay": 20,
+      "star1": 530,
+      "star2": 780,
+      "star3": 900
+    },
+    "lv6": {
+      "time_limit": 100,
+      "diff_count": 6,
+      "objects": 17,
+      "obj_scale": 0.9,
+      "small_diffs": 1,
+      "wrong_penalty": 25,
+      "hint_on": 1,
+      "hint_count": 1,
+      "hint_cost": 30,
+      "hint_delay": 20,
+      "star1": 440,
+      "star2": 780,
+      "star3": 900
+    }
+  },
+  "result_schema": {
+    "score": {
+      "type": "int",
+      "min": 0,
+      "max": 1000
+    },
+    "found": {
+      "type": "int",
+      "min": 0,
+      "max": 8
+    },
+    "wrong": {
+      "type": "int",
+      "min": 0,
+      "max": 1000
+    },
+    "hints": {
+      "type": "int",
+      "min": 0,
+      "max": 5
+    }
+  },
+  "validation": {
+    "min_duration_sec": {
+      "setting": "diff_count",
+      "times": 1.2
+    },
+    "max_duration_sec": {
+      "setting": "time_limit",
+      "plus": 30
+    },
+    "max_score_per_sec": 420,
+    "max_score": 1000
+  },
+  "default_rewards": {
+    "coins_by_stars": [
+      0,
+      10,
+      20,
+      30
+    ],
+    "reward_limit": 1,
+    "min_stars_complete": 1
+  },
+  "score_unit": "점"
+}

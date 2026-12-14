@@ -1,0 +1,5 @@
+/* 이 파일의 규칙은 모두 .g-template 아래에만 적용한다 (다른 게임에 영향 없음). */
+.g-template { position: absolute; inset: 0; background: radial-gradient(circle at 50% 30%, #1d3f73, #0b1830); overflow: hidden; }
+.g-template .tstar { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border: 0; background: none;
+  font-size: 46px; line-height: 64px; text-align: center; padding: 0; animation: g-template-pop .25s ease-out; touch-action: none; }
+@keyframes g-template-pop { from { transform: scale(.2); } to { transform: scale(1); } }

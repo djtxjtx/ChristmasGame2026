@@ -1,0 +1,14 @@
+/* 모든 규칙은 .g-jewel-pop 아래에만 적용 */
+.g-jewel-pop { position: absolute; inset: 0; display: flex; flex-direction: column; box-sizing: border-box; padding: 6px 0 8px;
+  background: radial-gradient(circle at 50% 20%, #1b4d7a, #07182e 75%); color: #fff; overflow: hidden; touch-action: none;
+  -webkit-user-select: none; user-select: none; }
+.g-jewel-pop .jp-info { flex: 0 0 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; }
+.g-jewel-pop .jp-moves { font-size: 17px; font-weight: 800; background: rgba(255,255,255,.12); border-radius: 20px; padding: 5px 12px; }
+.g-jewel-pop .jp-combo { font-size: 20px; font-weight: 900; color: #ffe066; text-shadow: 0 2px 0 #a3471a; }
+.g-jewel-pop .jp-combo.jp-bump { animation: g-jewel-pop-bump .3s ease-out; }
+.g-jewel-pop .jp-wrap { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.g-jewel-pop .jp-canvas { display: block; touch-action: none; border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
+@keyframes g-jewel-pop-bump { from { transform: scale(1.6); } to { transform: scale(1); } }
+/* lv1·보조 모드(ctx.bigTouch): 판을 화면 너비 가득 (6칸 × 53px @320px — 6×64=384px 라서 64px 칸은 불가능) */
+.g-jewel-pop.jp-big { padding: 4px 0 6px; }
+.g-jewel-pop.jp-big .jp-canvas { border-radius: 8px; }

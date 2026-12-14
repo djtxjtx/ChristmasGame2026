@@ -1,0 +1,27 @@
+/* v3.6 시상 화면 (/board?mode=awards) — 교실 대형 화면(가로) 기준, 고정 크기 칸 */
+body.awards-page { margin: 0; min-height: 100vh; background: radial-gradient(circle at 50% 0, #1d4f7a, #0b1d33 70%); color: #fff;
+  display: flex; flex-direction: column; overflow: hidden; }
+#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+.aw-head { text-align: center; padding: 18px 12px 4px; }
+.aw-head h1 { margin: 0; font-size: clamp(28px, 4vw, 52px); }
+.aw-head p { margin: 4px 0 0; color: #cfe0f2; font-size: clamp(14px, 1.6vw, 22px); }
+.aw-main { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 10px 24px; min-height: 0; }
+.aw-stage { height: 34vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  background: rgba(255,255,255,.07); border-radius: 22px; padding: 10px; overflow: hidden; }
+.aw-stage .band { font-size: clamp(18px, 2.2vw, 30px); color: #ffe08a; }
+.aw-stage .rank { font-size: clamp(36px, 5vw, 72px); font-weight: 900; margin: 4px 0; }
+.aw-stage .names { font-size: clamp(30px, 4.4vw, 64px); font-weight: 800; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.15; }
+.aw-stage .names small { font-size: .45em; color: #cfe0f2; font-weight: 600; margin-left: 6px; }
+.aw-stage.pop { animation: awpop .6s ease-out; }
+@keyframes awpop { 0% { transform: scale(.85); opacity: .2; } 100% { transform: scale(1); opacity: 1; } }
+.aw-wait { font-size: clamp(22px, 3vw, 40px); color: #cfe0f2; }
+.aw-bands { flex: 1; display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 12px; min-height: 0; }
+.aw-band { background: rgba(255,255,255,.1); border-radius: 16px; padding: 10px 12px; overflow: hidden; min-width: 0; }
+.aw-band h2 { margin: 0 0 6px; font-size: clamp(16px, 1.7vw, 24px); color: #ffe08a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aw-row { display: flex; gap: 8px; align-items: baseline; font-size: clamp(14px, 1.5vw, 22px); padding: 3px 0; min-width: 0; }
+.aw-row b { flex: none; width: 3.2em; }
+.aw-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aw-row.hidden span { color: #7f97b2; }
+.aw-empty { color: #b9c9db; }
+.aw-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 24px 12px; color: #b9c9db; font-size: 14px; }
+.aw-foot .promo-slot { width: 520px; max-width: 60vw; height: 64px; }

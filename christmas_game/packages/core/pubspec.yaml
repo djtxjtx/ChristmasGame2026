@@ -1,0 +1,9 @@
+name: cg_core
+publish_to: none
+resolution: workspace
+environment:
+  sdk: ^3.10.0
+dependencies:
+  crypto: any
+dev_dependencies:
+  test: any

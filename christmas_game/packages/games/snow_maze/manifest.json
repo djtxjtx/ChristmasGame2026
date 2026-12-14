@@ -1,0 +1,228 @@
+{
+  "module": "snow_maze",
+  "manifest_version": 1,
+  "title": "눈꽃 미로 탈출",
+  "description": "눈으로 만든 미로에 갇혔어요! 열쇠를 찾고 선물을 모아서 출구로 탈출해요.",
+  "howto": "미로 위를 손가락으로 쓱 밀면(스와이프) 그쪽 길을 따라 쭉 움직여요. 아래 화살표 버튼을 누르면 한 칸씩, 꾹 누르고 있으면 계속 움직여요. 🔑 열쇠를 모두 찾아야 🚪 문이 열려요(열쇠 하나에 50점). 🎁 선물은 하나에 50점, 탈출하면 300점, 빨리 탈출할수록 남은 시간 보너스를 받아요. 길 안내가 켜진 단계에서는 오래 헤매면 반짝이는 점이 길을 알려 줘요.",
+  "howto_cards": [
+    {
+      "icon": "⛄",
+      "gesture": "swipe",
+      "text": "밀거나 버튼을 눌러요", "text_ru": "Проведи пальцем или нажми", "text_zh": "滑动或按按钮"
+    },
+    {
+      "icon": "🔑",
+      "text": "열쇠를 모두 찾아요", "text_ru": "Найди все ключи", "text_zh": "找到所有钥匙"
+    },
+    {
+      "icon": "🎁",
+      "text": "선물도 모아요", "text_ru": "Собирай и подарки", "text_zh": "也要收集礼物"
+    },
+    {
+      "icon": "🚪",
+      "text": "문으로 나가요", "text_ru": "Выходи через дверь", "text_zh": "从门出去"
+    }
+  ],
+  "icon_emoji": "❄️",
+  "orientation": "portrait",
+  "entry": "game.js",
+  "style": "game.css",
+  "settings_schema": {
+    "maze_cols": {
+      "label": "미로 가로 칸 수",
+      "type": "int",
+      "min": 5,
+      "max": 13
+    },
+    "maze_rows": {
+      "label": "미로 세로 칸 수",
+      "type": "int",
+      "min": 5,
+      "max": 17
+    },
+    "gifts": {
+      "label": "선물 개수",
+      "type": "int",
+      "min": 0,
+      "max": 6
+    },
+    "keys": {
+      "label": "출구를 여는 데 필요한 열쇠 수",
+      "type": "int",
+      "min": 1,
+      "max": 3
+    },
+    "time_limit": {
+      "label": "제한 시간(초)",
+      "type": "int",
+      "min": 30,
+      "max": 200,
+      "adjust": "time"
+    },
+    "hint_on": {
+      "label": "길 안내 힌트 켜기(0 = 끔, 1 = 켬)",
+      "type": "int",
+      "min": 0,
+      "max": 1,
+      "adjust": "assist"
+    },
+    "hint_sec": {
+      "label": "길 안내 힌트: 진전 없이 지난 시간(초, 0 = 기본 12초)",
+      "type": "int",
+      "min": 0,
+      "max": 60
+    },
+    "star1": {
+      "label": "별 1개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 100000
+    },
+    "star2": {
+      "label": "별 2개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 100000
+    },
+    "star3": {
+      "label": "별 3개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 100000
+    }
+  },
+  "default_settings": {
+    "lv1": {
+      "maze_cols": 5,
+      "maze_rows": 6,
+      "keys": 1,
+      "gifts": 1,
+      "time_limit": 120,
+      "hint_on": 1,
+      "hint_sec": 12,
+      "star1": 350,
+      "star2": 540,
+      "star3": 630
+    },
+    "lv2": {
+      "maze_cols": 6,
+      "maze_rows": 7,
+      "keys": 1,
+      "gifts": 2,
+      "time_limit": 120,
+      "hint_on": 0,
+      "hint_sec": 15,
+      "star1": 350,
+      "star2": 540,
+      "star3": 680
+    },
+    "lv3": {
+      "maze_cols": 7,
+      "maze_rows": 9,
+      "keys": 1,
+      "gifts": 2,
+      "time_limit": 110,
+      "hint_on": 0,
+      "hint_sec": 15,
+      "star1": 350,
+      "star2": 500,
+      "star3": 630
+    },
+    "lv4": {
+      "maze_cols": 8,
+      "maze_rows": 10,
+      "keys": 2,
+      "gifts": 2,
+      "time_limit": 110,
+      "hint_on": 0,
+      "hint_sec": 15,
+      "star1": 400,
+      "star2": 550,
+      "star3": 680
+    },
+    "lv5": {
+      "maze_cols": 9,
+      "maze_rows": 12,
+      "keys": 2,
+      "gifts": 3,
+      "time_limit": 115,
+      "hint_on": 0,
+      "hint_sec": 15,
+      "star1": 400,
+      "star2": 580,
+      "star3": 720
+    },
+    "lv6": {
+      "maze_cols": 11,
+      "maze_rows": 14,
+      "keys": 3,
+      "gifts": 3,
+      "time_limit": 120,
+      "hint_on": 0,
+      "hint_sec": 15,
+      "star1": 450,
+      "star2": 640,
+      "star3": 780
+    }
+  },
+  "result_schema": {
+    "score": {
+      "type": "int",
+      "min": 0,
+      "max": 1350
+    },
+    "gifts": {
+      "type": "int",
+      "min": 0,
+      "max": 6
+    },
+    "keys": {
+      "type": "int",
+      "min": 0,
+      "max": 3
+    },
+    "has_key": {
+      "type": "int",
+      "min": 0,
+      "max": 1
+    },
+    "escaped": {
+      "type": "int",
+      "min": 0,
+      "max": 1
+    },
+    "time_left": {
+      "type": "int",
+      "min": 0,
+      "max": 200
+    }
+  },
+  "validation": {
+    "max_score": {
+      "setting": "time_limit",
+      "times": 3,
+      "plus": 750
+    },
+    "min_duration_sec": 3,
+    "max_duration_sec": {
+      "setting": "time_limit",
+      "plus": 15
+    },
+    "max_score_per_sec": {
+      "setting": "time_limit",
+      "times": 2.5,
+      "plus": 30
+    }
+  },
+  "default_rewards": {
+    "coins_by_stars": [
+      0,
+      10,
+      20,
+      30
+    ],
+    "reward_limit": 1,
+    "min_stars_complete": 1
+  },
+  "score_unit": "점"
+}

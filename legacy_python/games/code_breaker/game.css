@@ -1,0 +1,64 @@
+/* 모든 규칙은 .g-code-breaker 아래에만 적용 */
+.g-code-breaker { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px;
+  box-sizing: border-box; background: radial-gradient(circle at 50% 0%, #3b1d6e, #160b33 70%); color: #fff;
+  font-family: inherit; overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.g-code-breaker * { box-sizing: border-box; }
+.g-code-breaker .cb-card { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 6px;
+  background: rgba(255,255,255,.08); border: 2px solid rgba(255,215,120,.5); border-radius: 16px; padding: 10px 12px; }
+.g-code-breaker .cb-prog { font-size: 13px; color: #ffd978; font-weight: 700; }
+.g-code-breaker .cb-title { font-size: 18px; font-weight: 800; }
+.g-code-breaker .cb-text { font-size: 17px; line-height: 1.45; word-break: keep-all; }
+.g-code-breaker .cb-visual { margin-top: auto; margin-bottom: auto; display: flex; flex-direction: column; gap: 6px; align-items: center;
+  background: rgba(0,0,0,.28); border-radius: 12px; padding: 10px 6px; }
+.g-code-breaker .cb-line { font-size: 24px; line-height: 1.3; text-align: center; letter-spacing: 1px; word-break: keep-all; font-weight: 700; }
+.g-code-breaker .cb-visual[hidden] { display: none; }
+.g-code-breaker .cb-answer { flex: 0 0 auto; display: grid; gap: 8px; }
+.g-code-breaker .cb-answer.cb-choice { grid-template-columns: 1fr 1fr; }
+.g-code-breaker button { font: inherit; color: inherit; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.g-code-breaker .cb-choice { min-height: 60px; padding: 6px; border-radius: 14px; font-size: 18px; font-weight: 700; word-break: keep-all;
+  background: linear-gradient(#2f8f5b, #1d6b40); box-shadow: 0 4px 0 #11432a; }
+.g-code-breaker .cb-choice:active, .g-code-breaker .cb-key:active, .g-code-breaker .cb-text-ok:active { transform: translateY(3px); box-shadow: none; }
+.g-code-breaker .cb-pad-display { height: 50px; border-radius: 12px; background: #0b0620; border: 2px solid #ffd978; font-size: 30px;
+  font-weight: 800; letter-spacing: 6px; display: flex; align-items: center; justify-content: center; color: #ffe9a8; }
+.g-code-breaker .cb-pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.g-code-breaker .cb-key { min-height: 50px; border-radius: 12px; font-size: 24px; font-weight: 800; background: #4a3a8c; box-shadow: 0 3px 0 #251a52; }
+.g-code-breaker .cb-key.cb-del { background: #6b3a5a; }
+.g-code-breaker .cb-key.cb-ok { background: #c0392b; font-size: 20px; box-shadow: 0 3px 0 #6e1d14; }
+.g-code-breaker .cb-text-row { display: flex; gap: 8px; }
+.g-code-breaker .cb-input { flex: 1; min-width: 0; height: 54px; border-radius: 12px; border: 2px solid #ffd978; background: #fff; color: #222;
+  font-size: 22px; padding: 0 12px; -webkit-user-select: text; user-select: text; touch-action: manipulation; }
+.g-code-breaker .cb-text-ok { min-width: 76px; min-height: 54px; border-radius: 12px; font-size: 19px; font-weight: 800; background: #c0392b; box-shadow: 0 3px 0 #6e1d14; }
+.g-code-breaker .cb-text-tip { font-size: 13px; opacity: .75; text-align: center; }
+.g-code-breaker.cb-locked .cb-answer { opacity: .6; }
+.g-code-breaker .cb-fb { position: absolute; left: 12px; right: 12px; top: 30%; padding: 18px 10px; border-radius: 18px; text-align: center;
+  background: rgba(10,40,20,.94); border: 3px solid #6fe39b; animation: g-code-breaker-pop .2s ease-out; pointer-events: none; }
+.g-code-breaker .cb-fb.cb-bad { background: rgba(60,10,10,.94); border-color: #ff8a80; }
+.g-code-breaker .cb-fb-icon { font-size: 48px; }
+.g-code-breaker .cb-fb-text { font-size: 22px; font-weight: 800; word-break: keep-all; }
+@keyframes g-code-breaker-pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+/* 문제 카드가 넘칠 때 (game.js fitCard) */
+.g-code-breaker.cb-compact { gap: 6px; padding-top: 6px; }
+.g-code-breaker.cb-compact .cb-card { padding: 6px 10px; gap: 4px; }
+.g-code-breaker.cb-compact .cb-key { min-height: 48px; font-size: 21px; }
+.g-code-breaker.cb-compact .cb-pad-display { height: 44px; font-size: 26px; }
+.g-code-breaker.cb-compact .cb-line { font-size: 20px; line-height: 1.25; }
+.g-code-breaker.cb-compact .cb-text { font-size: 15px; line-height: 1.35; }
+.g-code-breaker.cb-compact .cb-choice { min-height: 52px; font-size: 16px; }
+.g-code-breaker.cb-tight .cb-prog { display: none; }
+.g-code-breaker.cb-tight .cb-title { font-size: 15px; }
+.g-code-breaker.cb-tight .cb-line { font-size: 17px; }
+.g-code-breaker.cb-tight .cb-visual { padding: 6px 4px; gap: 3px; }
+.g-code-breaker.cb-tight .cb-text { font-size: 14px; }
+/* lv1·보조 모드(ctx.bigTouch → .cb-big): 모든 누르는 곳 64×64px 이상 — 작은 화면에서 줄어들 때(cb-compact/cb-tight)도 유지 */
+.g-code-breaker.cb-big { padding-left: 8px; padding-right: 8px; }
+.g-code-breaker.cb-big .cb-choice,
+.g-code-breaker.cb-big.cb-compact .cb-choice,
+.g-code-breaker.cb-big.cb-tight .cb-choice { min-height: 64px; min-width: 64px; font-size: 19px; }
+.g-code-breaker.cb-big .cb-key,
+.g-code-breaker.cb-big.cb-compact .cb-key,
+.g-code-breaker.cb-big.cb-tight .cb-key { min-height: 64px; min-width: 64px; font-size: 26px; }
+.g-code-breaker.cb-big .cb-pad { gap: 5px; }
+.g-code-breaker.cb-big.cb-tight .cb-choice { font-size: 17px; }
+.g-code-breaker.cb-big.cb-tight .cb-pad-display { height: 40px; font-size: 24px; }
+.g-code-breaker.cb-big .cb-input { height: 64px; }
+.g-code-breaker.cb-big .cb-text-ok { min-width: 76px; min-height: 64px; }

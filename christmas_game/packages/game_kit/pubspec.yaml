@@ -1,0 +1,19 @@
+name: cg_game_kit
+description: "크리스마스 미션 미니게임 공통 프레임워크 (Flutter, v4.0). 게임은 MiniGame 만 구현한다."
+publish_to: none
+version: 4.0.0
+resolution: workspace
+
+environment:
+  sdk: ^3.10.0
+  flutter: ">=3.38.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  web: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

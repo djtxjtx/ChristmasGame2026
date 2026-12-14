@@ -1,0 +1,69 @@
+/* v3.4 도움말 번역(ru·zh): 언어 선택, [?] 버튼, 아래에서 올라오는 도움말 시트, 그림 카드 번역 줄.
+ * 러시아어는 한국어보다 길다 → 줄바꿈 허용(overflow-wrap:anywhere), 가로 넘침 금지. */
+
+/* ---------- 언어 선택 ---------- */
+.help-lang { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 8px 0; min-width: 0; }
+.help-lang-label { font-weight: 800; font-size: .9rem; color: var(--muted, #5d6779); white-space: nowrap; }
+.help-lang-btns { display: flex; gap: 6px; flex: 1 1 auto; min-width: 0; }
+.help-lang-btn { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 6px; border-radius: 12px; border: 2px solid var(--line, #e3e7ee); background: #fff; color: var(--ink, #1d2433);
+  font-weight: 800; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.help-lang-btn.on { background: var(--green, #1b7f4b); border-color: var(--green, #1b7f4b); color: #fff; }
+.help-lang.dark .help-lang-label { color: #dfe6f0; }
+.help-lang.dark .help-lang-btn { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.35); color: #fff; }
+.help-lang.dark .help-lang-btn.on { background: #fff; color: var(--ink, #1d2433); border-color: #fff; }
+.help-lang.compact { margin: 4px 0; gap: 4px 6px; }
+.help-lang.compact .help-lang-label { font-size: .8rem; }
+.help-lang.compact .help-lang-btn { min-height: 40px; font-size: .85rem; border-radius: 10px; }
+
+/* ---------- [?] 버튼 ---------- */
+.help-q { flex: 0 0 auto; width: 44px; height: 44px; min-width: 44px; border-radius: 50%; border: 2px solid rgba(255,255,255,.55); background: rgba(255,255,255,.18); color: #fff;
+  font-size: 1.25rem; font-weight: 900; line-height: 1; padding: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.help-q.light { border-color: var(--line, #e3e7ee); background: #eef1f6; color: var(--ink, #1d2433); }
+.help-q-row { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.card .help-q-row { margin: -4px 0 4px; }
+.overlay .help-q { position: absolute; top: calc(12px + var(--sat, 0px)); right: calc(12px + var(--sar, 0px)); }
+.card.center { position: relative; }
+.card .help-q.corner { position: absolute; top: 10px; right: 10px; }
+
+/* ---------- 도움말 시트 ---------- */
+.help-sheet-back { position: fixed; inset: 0; z-index: 900; background: rgba(5,15,30,.55); display: flex; align-items: flex-end; justify-content: center; }
+.help-sheet { width: 100%; max-width: 480px; max-height: 86vh; max-height: calc(var(--app-h, 100vh) * .86); overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch;
+  background: #fff; color: var(--ink, #1d2433); border-radius: 20px 20px 0 0; padding: 12px 14px calc(14px + var(--sab, 0px)); box-shadow: 0 -8px 24px rgba(0,0,0,.3);
+  animation: help-up .22s ease-out; text-align: left; box-sizing: border-box; overscroll-behavior: contain; }
+@keyframes help-up { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+.help-sheet-head { display: flex; align-items: center; gap: 8px; }
+.help-sheet-title { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
+.help-sheet-x { flex: 0 0 auto; width: 44px; height: 44px; border: 0; border-radius: 12px; background: #eef1f6; color: var(--ink, #1d2433); font-size: 1.1rem; font-weight: 900; }
+.help-sheet-list { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+.help-item { display: flex; gap: 10px; align-items: flex-start; background: #f5f8fc; border-radius: 14px; padding: 10px; min-width: 0; }
+.help-icon { flex: 0 0 auto; font-size: 26px; line-height: 1.1; }
+.help-texts { flex: 1 1 auto; min-width: 0; }
+.help-main { margin: 0; font-weight: 700; font-size: .98rem; line-height: 1.45; overflow-wrap: anywhere; word-break: keep-all; white-space: normal; }
+.help-main:lang(ru) { word-break: normal; }
+.help-ko { margin: 4px 0 0; font-size: .82rem; color: var(--muted, #5d6779); line-height: 1.4; overflow-wrap: anywhere; word-break: keep-all; }
+.help-more { width: 100%; margin: 4px 0 8px; min-height: 44px; font-size: .9rem; }
+.help-close { min-height: 52px; }
+
+/* ---------- 그림 카드 번역 줄 (한국어 아래 작은 글씨) ---------- */
+.hc-sub { font-size: .72rem; font-weight: 700; line-height: 1.2; text-align: center; color: #2f5d8a; max-width: 100%; overflow-wrap: anywhere; word-break: normal; hyphens: auto; }
+.hc-sub:lang(zh-CN) { font-size: .78rem; word-break: break-all; }
+.hc-text { max-width: 100%; overflow-wrap: anywhere; }
+.hc { min-width: 0; }
+.start-demo-sub { color: #fff; font-size: .95rem; font-weight: 800; text-shadow: 0 2px 6px rgba(0,0,0,.6); background: rgba(0,0,0,.25); padding: 2px 12px; border-radius: 999px;
+  max-width: 92%; text-align: center; overflow-wrap: anywhere; }
+/* 번역 줄이 있을 때(ru·zh) 그림 영역을 살짝 줄여 카드가 너무 길어지지 않게 */
+html[data-hl="ru"] .howto-cards .hc-pic, html[data-hl="zh"] .howto-cards .hc-pic { height: 64px; }
+@media (max-height: 600px) { html[data-hl="ru"] .howto-cards .hc-pic, html[data-hl="zh"] .howto-cards .hc-pic { height: 54px; } }
+
+/* 소개 화면: 언어 선택 한 줄 */
+.intro .help-lang { margin: 0; }
+.intro-top .help-q { width: 40px; height: 40px; min-width: 40px; font-size: 1.1rem; }
+
+/* 내 정보(/me) */
+.me-row { display: flex; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line, #e3e7ee); font-weight: 700; }
+.me-row span:first-child { color: var(--muted, #5d6779); font-weight: 600; }
+form.card { position: relative; }
+form.card > h2 { padding-right: 48px; }
+/* 좁은 화면: 언어 버튼이 잘리지 않게 다음 줄로 */
+.help-lang-btns { flex: 1 1 230px; }
+.help-main:lang(zh-CN), .help-main:lang(ru) { word-break: normal; }

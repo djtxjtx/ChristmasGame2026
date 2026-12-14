@@ -1,0 +1,30 @@
+# 새 게임을 만들 때: 이 폴더를 packages/games/<모듈>/ 로 복사하고
+#   1) name 을 cg_game_<모듈> 로,  2) lib/_template.dart → lib/<모듈>.dart 로,
+#   3) manifest.json 의 "module" 을 <모듈> 로 바꾼 뒤
+#   dart run tool/gen_game_registry.dart  (저장소 christmas_game/ 에서) → 다시 빌드.
+name: cg_game__template
+description: "샘플 게임(템플릿) — 새 미니게임은 이 패키지를 복사해서 만든다."
+publish_to: none
+version: 1.0.0
+resolution: workspace
+
+environment:
+  sdk: ^3.10.0
+  flutter: ">=3.38.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cg_game_kit:
+    path: ../../game_kit
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+# 게임 전용 그림·소리가 있으면 assets/ 에 넣고 아래 주석을 푼다 → ctx.asset('파일명').
+# (템플릿은 그림 파일 없이 코드로 그린다.)
+# flutter:
+#   assets:
+#     - assets/

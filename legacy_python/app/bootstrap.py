@@ -1,0 +1,151 @@
+"""처음 실행 시 기본 설정과 초기 구성안을 넣는다. 이미 있는 값은 절대 덮어쓰지 않는다."""
+import json
+import os
+import secrets
+import time
+
+from . import config, db, games_registry
+
+DEFAULT_SETTINGS = {
+    "port": config.DEFAULT_PORT,
+    "host_ip_override": "",
+    "mode": "tour",                 # free | tour | ordered
+    "qr_enabled": True,
+    "tag_token_in_url": False,      # 태그 URL 에 관리용 토큰 추가 (물리 인증 아님)
+    "all_complete_bonus": 0,        # 전체 미션 완료 보너스(기본 0 = 지급 안 함)
+    "max_pause_sec": 300,           # 한 판에서 허용하는 총 일시정지 시간
+    "session_idle_expire_sec": 900,
+    "allow_signup": True,           # 현장 회원가입 허용 (끄면 회원가입 카드 → "선생님께 로그인 카드를 받으세요")
+    "login_qr_enabled": True,       # v3.5: 로그인 카드의 바로 로그인 QR(/l/<token>) 사용
+    "show_ranking_to_students": True,
+    "ranking_size": 20,
+    # 홍보 기본값 (협찬사 0개가 정상 기본 상태)
+    "promo_default_mode": "hidden",   # hidden | academy | recruit | celebrate
+    "promo_global_off": False,
+    "promo_stats_enabled": True,
+    "event_name": "크리스마스 마법 대모험 2026",
+    "host_text": "",
+    "host_logo_key": None,
+    "organizer_text": "",
+    "organizer_logo_key": None,
+    "academy_name": "",
+    "academy_text": "",
+    "academy_logo_key": None,
+    "recruit_text": "이 자리에서 함께할 협찬사를 기다립니다",
+    "celebrate_text": "메리 크리스마스! 즐거운 미션 되세요",
+    "promo_links_enabled": False,
+    "duel_enabled": True,
+    "level_down_coin_pct": 80,   # '한 단계 쉽게'(lv1 보조 모드 포함) 코인 비율(%)
+    "level_up_coin_pct": 100,
+    "allow_level_shift": True,   # 학생이 게임마다 '한 단계 쉽게/어렵게'를 고를 수 있음    # '한 단계 어렵게'(lv6 도전 모드 포함) 코인 비율(%)
+    "duel_max_bet": 50,
+    "duel_tap_seconds": 10,
+    "wifi_ssid": "",          # 학원(행사) Wi-Fi 이름 — Wi-Fi 자동 연결 QR·안내 인쇄용
+    "wifi_password": "",
+    "wifi_security": "WPA",   # WPA | WEP | nopass
+    "wifi_hidden": False,
+    "crowd_free_max": 2,      # 혼잡도: 이 값 이하 = 🟢 여유 (app/crowd.py)
+    "crowd_busy_min": 6,      # 혼잡도: 이 값 이상 = 🔴 붐빔, 사이 = 🟡 보통
+}
+
+# 현실 게임 기본 활동(처음 한 번만 추가, 이후 관리자가 수정·삭제)
+DEFAULT_REAL_GAMES = [
+    {"id": "r_box_ball", "name": "엉덩이 상자 공 털기", "coins": 30, "stars": 1, "ready_sec": 5, "play_sec": 60, "tag": "REAL01"},
+]
+
+SEED_FILE = os.path.join(os.path.dirname(__file__), "seed", "initial_setup.json")
+
+
+def ensure_defaults():
+    conn = db.connect()
+    existing = {r["key"] for r in conn.execute("SELECT key FROM settings")}
+    for k, v in DEFAULT_SETTINGS.items():
+        if k not in existing:
+            db.set_setting(k, v)
+    if "real_games_seeded" not in existing:
+        acts = db.get_setting("offline_activities", None)
+        acts = acts if isinstance(acts, list) else []
+        names = {a.get("name") for a in acts}
+        for g in DEFAULT_REAL_GAMES:
+            if g["name"] not in names:
+                acts.append({k: v for k, v in g.items() if k != "tag"})
+            conn.execute("INSERT OR IGNORE INTO tags(code,name,kind,game_id,active,token,created_at) VALUES(?,?, 'REAL', ?, 1, ?, ?)",
+                         (g["tag"], g["name"], g["id"], secrets.token_urlsafe(6), __import__("time").time()))
+        db.set_setting("offline_activities", acts)
+        db.set_setting("real_games_seeded", True)
+    if "secret_key" not in existing:
+        db.set_setting("secret_key", secrets.token_hex(32))
+
+
+def seed_if_empty():
+    with open(SEED_FILE, encoding="utf-8") as f:
+        seed = json.load(f)
+    now = time.time()
+    mods = games_registry.load_modules()
+    with db.tx() as c:
+        if c.execute("SELECT COUNT(*) FROM promo_slots").fetchone()[0] == 0:
+            for i, s in enumerate(seed["promo_slots"]):
+                c.execute(
+                    "INSERT INTO promo_slots(key,label,enabled,max_items,per_page,rotate_sec,sort_order) VALUES(?,?,?,?,?,?,?)",
+                    (s["key"], s["label"], s["enabled"], s["max_items"], s["per_page"], s["rotate_sec"], i),
+                )
+        if c.execute("SELECT COUNT(*) FROM sponsor_tiers").fetchone()[0] == 0:
+            for i, name in enumerate(seed["sponsor_tiers"]):
+                c.execute("INSERT INTO sponsor_tiers(name,sort_order) VALUES(?,?)", (name, i))
+        if c.execute("SELECT COUNT(*) FROM sponsors").fetchone()[0] == 0 and seed.get("sample_sponsor"):
+            s = seed["sample_sponsor"]
+            c.execute(
+                "INSERT INTO sponsors(name,memo,alt_text,short_text,long_text,slots_json,active,is_sample,created_at,updated_at,tier_id)"
+                " VALUES(?,?,?,?,?,?,0,1,?,?,(SELECT id FROM sponsor_tiers ORDER BY sort_order LIMIT 1 OFFSET 1))",
+                (s["name"], s["memo"], s["alt_text"], s["short_text"], s["long_text"], json.dumps(s["slots"]), now, now),
+            )
+        if c.execute("SELECT COUNT(*) FROM games").fetchone()[0] == 0:
+            for i, g in enumerate(seed["games"]):
+                mod = mods.get(g["module"])
+                man = mod["manifest"] if mod else {}
+                rewards = man.get("default_rewards", {})
+                active = 1 if (g.get("active") and mod and mod["valid"]) else 0
+                c.execute(
+                    "INSERT INTO games(id,module,name,description,howto,icon_emoji,orientation,coins_by_stars_json,reward_limit,"
+                    "min_stars_complete,active,sort_order,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (
+                        g["id"], g["module"], g["name"], man.get("description", ""), man.get("howto", ""),
+                        man.get("icon_emoji", "🎄"), man.get("orientation", "portrait"),
+                        json.dumps(rewards.get("coins_by_stars", [0, 10, 20, 30])),
+                        int(rewards.get("reward_limit", 1)), int(rewards.get("min_stars_complete", 1)),
+                        active, (i + 1) * 10, now, now,
+                    ),
+                )
+                if g.get("tag"):
+                    c.execute(
+                        "INSERT OR IGNORE INTO tags(code,name,kind,game_id,active,token,created_at) VALUES(?,?,?,?,1,?,?)",
+                        (g["tag"], g["name"], "GAME", g["id"], secrets.token_urlsafe(6), now),
+                    )
+            for t in seed["special_tags"]:
+                c.execute(
+                    "INSERT OR IGNORE INTO tags(code,name,kind,active,token,created_at) VALUES(?,?,?,1,?,?)",
+                    (t["code"], t["name"], t["kind"], secrets.token_urlsafe(6), now),
+                )
+
+
+def init_all(backup=True):
+    if backup:
+        db.backup_db("startup")
+    db.init_db()
+    ensure_defaults()
+    seed_if_empty()
+    from . import levels
+    levels.migrate_v6()
+    from . import data_migrations
+    data_migrations.run_all()   # app/seed/migrations/*.json (게임 교체 등, 1회씩)
+    from . import event_state
+    event_state.ensure_defaults()   # 행사 상태(진행 중/종료됨)
+    from . import final_results
+    final_results.ensure_schema()   # 확정 순위 표(final_snapshots) — 테이블 추가만
+    from . import announce, helpreq
+    announce.ensure_schema()        # v3.7 전체 공지(announcements) — CREATE IF NOT EXISTS 만
+    helpreq.ensure_schema()         # v3.7 도움 요청(help_requests) — CREATE IF NOT EXISTS 만
+    from . import treasure
+    treasure.ensure_schema()   # v3.7 숨은 보물(treasures·treasure_finds 표, students.treasure_coins 열) — 추가만, 시작 백업 뒤
+    from . import tag_setup
+    tag_setup.ensure_schema()  # v3.8 등록 도우미(tag_setup_tokens 표, tags.verified_host·verified_by 열) — 추가만, 시작 백업 뒤

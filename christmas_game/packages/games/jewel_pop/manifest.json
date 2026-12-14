@@ -1,0 +1,176 @@
+{
+  "module": "jewel_pop",
+  "manifest_version": 1,
+  "title": "크리스마스 보석 팡",
+  "description": "반짝이는 크리스마스 장식을 같은 모양 3개 이상 한 줄로 맞춰서 팡팡 터뜨려요! 연달아 터지면 콤보 점수가 쑥쑥 올라가요.",
+  "howto": "장식 하나를 손가락으로 누른 채 옆 칸 쪽으로 쓱 밀어서 자리를 바꿔요. 장식을 한 번 누르고 바로 옆 장식을 눌러도 바뀌어요. 같은 모양이 3개 이상 가로나 세로로 줄을 서면 터져요! 시간이 끝날 때까지 많이 터뜨려요. 낮은 단계에서는 5초 동안 가만히 있으면 바꿀 수 있는 두 장식이 깜빡깜빡 알려 줘요.",
+  "howto_cards": [
+    {
+      "icon": "💎",
+      "gesture": "swipe",
+      "text": "옆으로 밀어 바꿔요", "text_ru": "Сдвинь, чтобы поменять", "text_zh": "滑动交换位置"
+    },
+    {
+      "icon": "🎄",
+      "text": "같은 것 3개를 맞춰요", "text_ru": "Собери 3 одинаковых", "text_zh": "凑齐三个一样的"
+    },
+    {
+      "icon": "⏱️",
+      "text": "시간 안에 많이 터뜨려요", "text_ru": "Лопай как можно больше", "text_zh": "在时间内多消除"
+    }
+  ],
+  "icon_emoji": "💎",
+  "orientation": "portrait",
+  "entry": "game.js",
+  "style": "game.css",
+  "settings_schema": {
+    "grid_size": {
+      "label": "판 크기 (6~8칸)",
+      "type": "int",
+      "min": 6,
+      "max": 8
+    },
+    "kinds": {
+      "label": "장식 종류 수",
+      "type": "int",
+      "min": 4,
+      "max": 6
+    },
+    "hint": {
+      "label": "5초 가만히 있으면 바꿀 곳 깜빡임 (1=켬, 0=끔)",
+      "type": "int",
+      "min": 0,
+      "max": 1,
+      "adjust": "assist"
+    },
+    "time_limit": {
+      "label": "제한 시간(초)",
+      "type": "int",
+      "min": 30,
+      "max": 300,
+      "adjust": "time"
+    },
+    "star1": {
+      "label": "별 1개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 75000
+    },
+    "star2": {
+      "label": "별 2개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 75000
+    },
+    "star3": {
+      "label": "별 3개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 75000
+    }
+  },
+  "default_settings": {
+    "lv1": {
+      "grid_size": 6,
+      "kinds": 4,
+      "hint": 1,
+      "time_limit": 60,
+      "star1": 200,
+      "star2": 450,
+      "star3": 1000
+    },
+    "lv2": {
+      "grid_size": 6,
+      "kinds": 5,
+      "hint": 1,
+      "time_limit": 60,
+      "star1": 200,
+      "star2": 400,
+      "star3": 900
+    },
+    "lv3": {
+      "grid_size": 7,
+      "kinds": 5,
+      "hint": 0,
+      "time_limit": 60,
+      "star1": 250,
+      "star2": 500,
+      "star3": 1100
+    },
+    "lv4": {
+      "grid_size": 7,
+      "kinds": 6,
+      "hint": 0,
+      "time_limit": 70,
+      "star1": 300,
+      "star2": 600,
+      "star3": 1200
+    },
+    "lv5": {
+      "grid_size": 8,
+      "kinds": 6,
+      "hint": 0,
+      "time_limit": 75,
+      "star1": 300,
+      "star2": 650,
+      "star3": 1300
+    },
+    "lv6": {
+      "grid_size": 8,
+      "kinds": 6,
+      "hint": 0,
+      "time_limit": 60,
+      "star1": 250,
+      "star2": 500,
+      "star3": 1050
+    }
+  },
+  "result_schema": {
+    "score": {
+      "type": "int",
+      "min": 0,
+      "max": 75000
+    },
+    "moves": {
+      "type": "int",
+      "min": 0,
+      "max": 1000
+    },
+    "best_combo": {
+      "type": "int",
+      "min": 0,
+      "max": 60
+    },
+    "pieces": {
+      "type": "int",
+      "min": 0,
+      "max": 30000
+    }
+  },
+  "validation": {
+    "max_score": {
+      "setting": "time_limit",
+      "times": 250
+    },
+    "min_duration_sec": {
+      "setting": "time_limit",
+      "times": 0.9
+    },
+    "max_duration_sec": {
+      "setting": "time_limit",
+      "plus": 30
+    },
+    "max_score_per_sec": 250
+  },
+  "default_rewards": {
+    "coins_by_stars": [
+      0,
+      10,
+      20,
+      30
+    ],
+    "reward_limit": 1,
+    "min_stars_complete": 1
+  },
+  "score_unit": "점"
+}

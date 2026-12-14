@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="/static/student/css/app.css?v=3100"><title>홍보 미리보기</title>
+<style>.pv-label{color:#fff;font-size:12px;margin:14px 0 -6px;opacity:.8}.fake-btns{display:flex;gap:8px}.fake-btns .btn{flex:1}</style></head>
+<body><div class="wrap">
+<!-- 관리자용 미리보기: 저장된 설정을 학생과 같은 CSS·스크립트로 그린다. 노출 통계에는 집계하지 않는다(nocount). -->
+<div class="topbar"><span class="who">🎅 김산타</span><span class="chip gold">🪙 120</span></div>
+<p class="pv-label">회원가입·로그인 화면 하단</p><div class="promo-slot" data-slot="auth_footer" hidden></div>
+<p class="pv-label">미션 지도 하단 배너 (아래 버튼 위치가 바뀌지 않는지 확인)</p><div class="promo-slot" data-slot="map_banner" hidden></div>
+<div class="fake-btns"><span class="btn btn-green">🎁 선물 상점</span><span class="btn btn-ghost">🏆 랭킹</span></div>
+<p class="pv-label">게임 설명·시작 화면</p><div class="promo-slot" data-slot="game_intro" hidden></div>
+<p class="pv-label">게임 결과 화면</p><div class="promo-slot" data-slot="game_result" hidden></div>
+<p class="pv-label">전체 완료 축하 화면</p><div class="promo-slot tall" data-slot="all_clear" hidden></div>
+<p class="pv-label">선물 상점 상단</p><div class="promo-slot" data-slot="shop_top" hidden></div>
+<p class="pv-label">랭킹 화면</p><div class="promo-slot" data-slot="ranking_board" hidden></div>
+<p class="pv-label">연결 테스트 페이지</p><div class="promo-slot" data-slot="net_test" hidden></div>
+<p class="pv-label">(숨김 처리된 슬롯은 보이지 않습니다)</p>
+</div>
+<script>window.XC_PROMO_NOCOUNT = true;</script>
+<script src="/static/student/js/common.js?v=3100"></script>
+<script>XC.loadPromo();</script></body></html>

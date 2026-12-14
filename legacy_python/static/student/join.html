@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f2a45">
+<meta name="format-detection" content="telephone=no">
+<link rel="stylesheet" href="/static/student/css/app.css?v=3100">
+<link rel="stylesheet" href="/static/student/css/help.css?v=3100">
+<title>회원가입 - 크리스마스 미션</title></head>
+<body><div class="wrap"><div class="snow-top"></div>
+<h1 class="title-light" data-event-name>크리스마스 미션</h1>
+<div id="nfc-guide"></div>
+<form class="card" id="f" autocomplete="off" novalidate>
+  <h2>🎅 회원가입</h2>
+  <button class="help-q light corner" type="button" data-help="join" aria-label="도움말">?</button>
+  <div data-help-lang></div>
+  <label class="field">이름 (아이디)
+    <input class="inp" id="name" name="name" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="10" placeholder="예: 김산타">
+    <span class="hint">한글 2~10자. 이 이름이 아이디이자 랭킹에 보이는 이름이에요.</span></label>
+  <div class="field"><b>학년</b><div class="grade-grid" id="grades" role="radiogroup" aria-label="학년"></div></div>
+  <label class="field">비밀번호
+    <input class="inp" id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password" maxlength="8" placeholder="숫자 4~8자리">
+    <span class="hint">행사 전용 숫자 비밀번호예요. 다른 곳에서 쓰는 비밀번호는 쓰지 마세요.</span></label>
+  <p class="error" id="err" role="alert"></p>
+  <button class="btn btn-primary btn-block" id="go" type="submit">가입하고 시작하기</button>
+  <p class="center muted" style="margin-top:14px">이미 가입했나요? <a href="/login">로그인</a></p>
+</form>
+<div class="promo-slot" data-slot="auth_footer" hidden></div>
+</div>
+<script src="/static/student/js/common.js?v=3100"></script>
+<script src="/static/student/js/help.js?v=3100"></script>
+<script src="/static/student/js/auth.js?v=3100"></script></body></html>

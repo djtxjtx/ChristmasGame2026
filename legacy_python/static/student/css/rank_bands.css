@@ -1,0 +1,25 @@
+/* v3.4 학년대별 랭킹: 학생 탭(320~430px, 터치 48px, 탭이 많으면 가로 스크롤) + 교실 화면(/board) 학년대 칸 */
+.rank-tabs { display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch;
+  padding: 2px 2px 6px; margin: 8px 0 0; scrollbar-width: thin; max-width: 100%; }
+.rank-tabs .rank-tab { flex: 0 0 auto; min-height: 48px; min-width: 64px; padding: 0 14px; border: 0; border-radius: 24px;
+  background: rgba(255,255,255,.16); color: #fff; font-size: .98rem; font-weight: 800; white-space: nowrap; cursor: pointer;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; font-family: inherit; }
+.rank-tabs .rank-tab[aria-selected="true"] { background: var(--gold); color: var(--ink); }
+.rank-band-title { margin: 0 0 6px; font-size: 1.05rem; }
+.rank-table td { overflow-wrap: anywhere; }
+
+/* 교실 화면: (가) 학년대 나란히 — 칸 크기는 학년대 수와 관계없이 같다 */
+body.board .band-grid { display: grid; grid-template-columns: repeat(auto-fill, 276px); grid-auto-rows: 318px;
+  gap: 14px; justify-content: center; margin: 10px 0; }
+body.board .band-cell { width: 276px; height: 318px; overflow: hidden; background: var(--card); border-radius: 16px;
+  box-shadow: 0 6px 20px rgba(0,0,0,.18); padding: 10px 12px; display: flex; flex-direction: column; }
+body.board .band-cell h2 { font-size: 1.4rem; margin: 0 0 4px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.board .band-cell .band-count { text-align: center; color: var(--muted); font-size: .95rem; margin-bottom: 4px; }
+body.board .band-cell ol { list-style: none; margin: 0; padding: 0; }
+body.board .band-cell li { display: flex; align-items: center; gap: 6px; height: 46px; border-bottom: 1px solid var(--line); font-size: 1.15rem; }
+body.board .band-cell li .r { width: 38px; text-align: center; font-weight: 900; flex: 0 0 38px; }
+body.board .band-cell li .n { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 800; }
+body.board .band-cell li .c { flex: 0 0 auto; font-weight: 800; white-space: nowrap; }
+body.board .band-cell .band-empty { margin: auto 0; text-align: center; color: var(--muted); font-size: 1.2rem; font-weight: 700; }
+body.board.mode-bands h1 { font-size: 2.2rem; margin: .1em 0 .1em; }
+body.board .rank-band-title { font-size: 2rem; text-align: center; }

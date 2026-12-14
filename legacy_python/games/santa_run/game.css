@@ -1,0 +1,12 @@
+/* 모든 규칙은 .g-santa-run 아래에만 적용 */
+.g-santa-run { position: absolute; inset: 0; overflow: hidden; background: #0e2a52; touch-action: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.g-santa-run .sr-canvas { position: absolute; left: 0; top: 0; display: block; touch-action: none; }
+.g-santa-run .sr-slide { position: absolute; right: 14px; bottom: 16px; min-width: 112px; min-height: 72px; padding: 0 16px;
+  border: 3px solid #fff; border-radius: 36px; background: rgba(30,136,229,.85); color: #fff; font-size: 20px; font-weight: 800;
+  touch-action: none; box-shadow: 0 4px 0 rgba(0,0,0,.35); }
+.g-santa-run .sr-slide.on { background: #ffb300; color: #3a2a00; transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.35); }
+.g-santa-run .sr-slide.warn:not(.on) { animation: g-santa-run-warn .45s ease-in-out infinite alternate; }
+@keyframes g-santa-run-warn { from { background: rgba(30,136,229,.85); } to { background: #ff7043; transform: scale(1.06); } }
+/* 큰 터치(lv1·보조 모드): 슬라이딩 버튼을 더 크게 (64px 이상) */
+.g-santa-run.sr-big .sr-slide { min-width: 128px; min-height: 80px; font-size: 22px; border-radius: 40px; }

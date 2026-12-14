@@ -1,0 +1,54 @@
+/* v3.6 선물 수령 처리 · 일괄 승인 (admin_orders.js, pickup.js) */
+.kpi.kpi-alert { background:#fdecec; outline:3px solid #c62828; }
+.kpi.kpi-alert b { color:#c62828; }
+.ord-sub { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 12px; }
+.ord-sub button { font-size:15px; padding:9px 16px; }
+.ord-sub button.on { background:#1d2433; color:#fff; border-color:#1d2433; }
+.ord-sub .badge { display:inline-block; min-width:20px; padding:0 6px; margin-left:6px; border-radius:10px; background:#c62828; color:#fff; font-size:12px; }
+.ord-filters input[type=text] { min-width:140px; }
+.ord-tool { position:sticky; top:0; z-index:5; }
+.ord-tool .sel-n { font-weight:700; }
+.ord-tbl td.chk, .ord-tbl th.chk { width:34px; text-align:center; }
+.ord-tbl td.chk input { width:20px; height:20px; }
+.ord-tbl tr.sel { background:#eaf4ff; }
+.ord-fail { color:#c62828; font-size:12px; font-weight:700; }
+.ord-result { font-size:17px; font-weight:700; }
+.ord-preview table { width:100%; border-collapse:collapse; margin:8px 0; }
+.ord-preview th, .ord-preview td { border-bottom:1px solid #e3e7ee; padding:6px 8px; text-align:left; }
+.ord-preview .big { font-size:20px; }
+.ord-presets { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0; }
+.ord-presets button.on { background:#1d2433; color:#fff; }
+.ord-code { font-family:ui-monospace, Consolas, monospace; font-weight:700; letter-spacing:1px; }
+
+/* 수령 처리 */
+.pk { max-width:720px; }
+.pk-input { width:100%; box-sizing:border-box; font-size:40px; letter-spacing:6px; text-align:center; padding:14px 10px; border:3px solid #1b7f4b;
+  border-radius:14px; font-family:ui-monospace, Consolas, monospace; background:#fff; color:#1d2433; }
+.pk-input:focus { outline:4px solid #f2b632; }
+.pk-opts { display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin:10px 0; font-size:14px; }
+.pk-opts label { display:flex; gap:6px; align-items:center; }
+.pk-opts input[type=checkbox] { width:20px; height:20px; }
+.pk-msg { min-height:32px; font-size:20px; font-weight:800; padding:10px 12px; border-radius:10px; margin:10px 0; }
+.pk-msg.ok { background:#e3f5ea; color:#0f5532; }
+.pk-msg.err { background:#fdecec; color:#8e1b1b; }
+.pk-msg.info { background:#eef1f6; color:#1d2433; }
+.pk-card { border:3px solid #1b7f4b; border-radius:14px; padding:14px; margin:10px 0; background:#fff; }
+.pk-card[hidden] { display:none; }
+.pk-who { font-size:28px; font-weight:800; }
+.pk-what { font-size:22px; margin:6px 0 12px; }
+.pk-done { width:100%; font-size:24px !important; font-weight:800; padding:16px !important; min-height:64px; background:#1b7f4b !important; color:#fff !important; border-color:#1b7f4b !important; }
+.pk-hint { font-size:13px; color:#5d6779; }
+.pk-log { list-style:none; padding:0; margin:8px 0 0; font-size:14px; }
+.pk-log li { padding:6px 4px; border-bottom:1px solid #eef1f6; }
+.pk-log li.err { color:#8e1b1b; }
+.pk-cam { margin-top:10px; }
+.pk-cam video { width:100%; max-width:420px; border-radius:10px; background:#000; display:block; }
+.pk-cam[hidden] { display:none; }
+
+/* 단독 페이지(/admin/pickup) — 선생님 휴대폰에서도 사용 */
+body.pk-page { margin:0; font-family:system-ui, -apple-system, "Malgun Gothic", sans-serif; background:#f3f5f9; color:#1d2433; }
+.pk-page header { display:flex; gap:10px; align-items:center; padding:10px 14px; background:#0f2a45; color:#fff; }
+.pk-page header a { color:#fff; }
+.pk-page main { padding:12px; max-width:760px; margin:0 auto; }
+.pk-page button { font:inherit; padding:8px 12px; border-radius:8px; border:1px solid #c9d0db; background:#fff; cursor:pointer; min-height:44px; }
+@media (max-width: 480px) { .pk-input { font-size:30px; letter-spacing:3px; } .pk-who { font-size:22px; } .pk-what { font-size:18px; } }

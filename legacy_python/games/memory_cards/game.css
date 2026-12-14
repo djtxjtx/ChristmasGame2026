@@ -1,0 +1,25 @@
+/* 모든 규칙은 .g-memory-cards 아래에만 적용 */
+.g-memory-cards { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
+  background: radial-gradient(circle at 50% 20%, #1f5a3d, #0d2a1d 75%); }
+.g-memory-cards .mc-grid { position: absolute; }
+.g-memory-cards .mc-card { position: absolute; padding: 0; margin: 0; border: 0; background: none; cursor: pointer;
+  touch-action: none; perspective: 600px; -webkit-tap-highlight-color: transparent; font-family: inherit; line-height: 1; }
+.g-memory-cards .mc-inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .28s ease; }
+.g-memory-cards .mc-card.open .mc-inner { transform: rotateY(180deg); }
+.g-memory-cards .mc-face { position: absolute; inset: 0; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+.g-memory-cards .mc-back { background: repeating-linear-gradient(45deg, #c62f3d 0 8px, #d94452 8px 16px); border: 3px solid #f3d27a; box-sizing: border-box; }
+.g-memory-cards .mc-back::after { content: '❄'; color: rgba(255,255,255,.85); font-size: .6em; }
+.g-memory-cards .mc-front { transform: rotateY(180deg); border: 3px solid #fff; box-sizing: border-box; }
+.g-memory-cards .mc-card.done .mc-front { border-color: #49d17d; box-shadow: 0 0 0 3px rgba(73,209,125,.6); }
+.g-memory-cards .mc-card.bad .mc-front { border-color: #ff5a5a; }
+.g-memory-cards .mc-msg { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; color: #fff; font-size: 16px; font-weight: bold;
+  text-shadow: 0 1px 2px rgba(0,0,0,.6); pointer-events: none; }
+.g-memory-cards.lowfx .mc-inner { transition: none; }
+/* lv1·보조 모드(big-touch): 카드가 적어 크게 보이므로 글자(그림)와 안내 문구를 더 크게 */
+.g-memory-cards.mc-big .mc-msg { font-size: 19px; }
+.g-memory-cards.mc-big .mc-face { border-radius: 14px; }
+/* 보조 모드 도움: 짝 카드 반짝임 */
+.g-memory-cards .mc-card.hint .mc-back { animation: mc-hint .4s ease-in-out infinite alternate; border-color: #fff36b; }
+@keyframes mc-hint { from { box-shadow: 0 0 0 2px rgba(255,243,107,.5); } to { box-shadow: 0 0 0 6px rgba(255,243,107,.95), 0 0 18px #fff36b; } }
+.g-memory-cards.lowfx .mc-card.hint .mc-back { animation: none; box-shadow: 0 0 0 5px #fff36b; }

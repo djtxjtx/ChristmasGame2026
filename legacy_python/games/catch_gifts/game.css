@@ -1,0 +1,3 @@
+/* 모든 규칙은 .g-catch-gifts 아래에만 적용 */
+.g-catch-gifts { position: absolute; inset: 0; overflow: hidden; background: #0b1a3a; touch-action: none; user-select: none; -webkit-user-select: none; }
+.g-catch-gifts .cg-canvas { display: block; position: absolute; left: 0; top: 0; touch-action: none; }

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>선물 수령 처리</title>
+<link rel="stylesheet" href="/static/admin/pickup.css?v=3100"></head>
+<body class="pk-page">
+<!-- v3.6 선물 수령 처리 단독 화면: 관리자 PC(스캐너·웹캠) 또는 선생님 휴대폰에서 사용. 관리자 로그인 필요. -->
+<header><b>🎁 선물 수령 처리</b><span style="flex:1"></span><a href="/teacher">선생님 휴대폰</a><a href="/admin">관리자</a></header>
+<main><div id="pk-root"></div>
+<p class="pk-hint">미수령 선물이 <b id="pk-left">-</b>건 남았습니다. <a href="/admin/print/unpicked" target="_blank">미수령 목록 인쇄</a></p></main>
+<script src="/static/admin/pickup.js?v=3100"></script>
+<script>
+(function () {
+  function left() {
+    fetch('/api/admin/pickup/unpicked', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
+      if (d.admin_login) { location.href = '/admin'; return; }
+      if (d.ok) document.getElementById('pk-left').textContent = String(d.rows.length);
+    }).catch(function () { });
+  }
+  XPickup.mount(document.getElementById('pk-root'), { onChange: left });
+  left(); setInterval(function () { if (!document.hidden) left(); }, 15000);
+})();
+</script>
+</body></html>

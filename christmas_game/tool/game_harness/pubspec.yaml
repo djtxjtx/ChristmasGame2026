@@ -1,0 +1,25 @@
+name: cg_game_harness
+description: "미니게임 단독 실행 하네스 (legacy tools/harness.html 의 Flutter 판). ?module=<모듈>&level=lv3&mode=normal"
+publish_to: none
+version: 1.0.0
+resolution: workspace
+
+environment:
+  sdk: ^3.10.0
+  flutter: ">=3.38.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  web: ^1.1.0
+  cg_game_kit:
+    path: ../../packages/game_kit
+  # BEGIN GENERATED GAME PACKAGES (tool/gen_game_registry.dart — 손으로 고치지 마세요)
+  cg_game__template:
+    path: ../../packages/games/_template
+  # END GENERATED GAME PACKAGES
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

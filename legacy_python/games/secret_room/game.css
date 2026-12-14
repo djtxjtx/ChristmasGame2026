@@ -1,0 +1,156 @@
+/* 모든 규칙은 .g-secret-room 아래에만 적용 */
+.g-secret-room { position: absolute; inset: 0; display: flex; flex-direction: column; box-sizing: border-box; background: #1a1026; color: #fff;
+  overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
+.g-secret-room * { box-sizing: border-box; }
+.g-secret-room [hidden] { display: none !important; }
+.g-secret-room button { font: inherit; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: none; }
+
+.g-secret-room .sr-msg { flex: 0 0 auto; min-height: 54px; max-height: 76px; overflow: hidden; padding: 6px 10px; font-size: 15px; line-height: 1.35;
+  background: #2b1c40; border-bottom: 2px solid #5a3f80; word-break: keep-all; display: flex; align-items: center; }
+.g-secret-room .sr-msg.sr-good { background: #1d4430; border-color: #4fbf7d; }
+.g-secret-room .sr-msg.sr-bad { background: #4a1d22; border-color: #e0605f; }
+.g-secret-room .sr-msg.sr-info { background: #203a5c; border-color: #6fa8ff; }
+
+.g-secret-room .sr-scenes { position: relative; flex: 1 1 auto; min-height: 0; }
+.g-secret-room .sr-scene { position: absolute; inset: 0; overflow: hidden; }
+.g-secret-room .sr-living { background: linear-gradient(#6b2f3a, #4d2230 68%, transparent 68%); }
+.g-secret-room .sr-study { background: linear-gradient(#2f4a6b, #22364f 68%, transparent 68%); }
+.g-secret-room .sr-floor { position: absolute; left: 0; right: 0; top: 68%; bottom: 0;
+  background: repeating-linear-gradient(90deg, #7a4f2c 0 34px, #6c4425 34px 36px); }
+
+.g-secret-room .sr-obj { position: absolute; min-width: 48px; min-height: 48px; display: block; }
+.g-secret-room .sr-obj.sr-target { outline: 4px dashed #ffe066; outline-offset: 2px; border-radius: 8px; }
+
+/* 시계 */
+.g-secret-room .sr-clock-obj { width: 84px; height: 84px; }
+.g-secret-room .sr-clock { position: relative; width: 100%; height: 100%; border-radius: 50%; background: #fff8e8; border: 5px solid #8a5a2b;
+  box-shadow: 0 3px 8px rgba(0,0,0,.4); color: #3a2410; }
+.g-secret-room .sr-clock.sr-big { width: 220px; height: 220px; border-width: 10px; margin: 0 auto; }
+.g-secret-room .sr-num { position: absolute; transform: translate(-50%, -50%); font-size: 10px; font-weight: 800; line-height: 1; }
+.g-secret-room .sr-clock.sr-big .sr-num { font-size: 24px; }
+.g-secret-room .sr-hand { position: absolute; left: 50%; bottom: 50%; transform-origin: 50% 100%; border-radius: 3px; }
+.g-secret-room .sr-hour { width: 5px; height: 25%; background: #c0392b; }
+.g-secret-room .sr-min { width: 3px; height: 36%; background: #3a2410; }
+.g-secret-room .sr-clock.sr-big .sr-hour { width: 10px; }
+.g-secret-room .sr-clock.sr-big .sr-min { width: 6px; }
+.g-secret-room .sr-pin { position: absolute; left: 50%; top: 50%; width: 10%; height: 10%; transform: translate(-50%, -50%); border-radius: 50%; background: #3a2410; }
+
+/* 창문 */
+.g-secret-room .sr-window { background: linear-gradient(#0d2350, #29508f); border: 5px solid #e8d7b0; border-radius: 6px; overflow: hidden; }
+.g-secret-room .sr-window::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: #e8d7b0; }
+.g-secret-room .sr-snow { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #fff; }
+
+/* 벽난로 */
+.g-secret-room .sr-fireplace { background: repeating-linear-gradient(0deg, #a84a32 0 12px, #7d3322 12px 14px); border: 3px solid #5e2416; border-radius: 6px 6px 0 0; }
+.g-secret-room .sr-mantel { position: absolute; left: -8%; right: -8%; top: -6px; height: 14px; background: #e3cfa5; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,.4); }
+.g-secret-room .sr-hole { position: absolute; left: 18%; right: 18%; top: 34%; bottom: 0; background: #0b0606; border-radius: 40% 40% 0 0;
+  display: flex; align-items: center; justify-content: center; }
+.g-secret-room .sr-fireplace.sr-lit .sr-hole { background: radial-gradient(circle at 50% 50%, #fff6c4, #f5c04a 30%, #3b2410 75%); }
+.g-secret-room .sr-fire-digit { font-size: 26px; font-weight: 900; color: #5a1a00; text-shadow: 0 0 6px #fff; }
+.g-secret-room .sr-stocking { width: 48px; height: 48px; font-size: 34px; line-height: 48px; text-align: center; transform: rotate(-8deg); z-index: 2; }
+
+/* 트리 */
+.g-secret-room .sr-tree-art { position: absolute; inset: 0; pointer-events: none; }
+.g-secret-room .sr-tree-art.sr-big { position: relative; width: 240px; height: 300px; margin: 0 auto; }
+.g-secret-room .sr-tree-cone { position: absolute; left: 6%; right: 6%; top: 12%; bottom: 12%; background: linear-gradient(#2fa35a, #136b33);
+  clip-path: polygon(50% 0, 62% 22%, 56% 22%, 76% 46%, 68% 46%, 100% 100%, 0 100%, 32% 46%, 24% 46%, 44% 22%, 38% 22%); }
+.g-secret-room .sr-tree-trunk { position: absolute; left: 42%; right: 42%; bottom: 2%; height: 11%; background: #6b3d1b; }
+.g-secret-room .sr-tree-top { position: absolute; left: 50%; top: 2%; transform: translateX(-50%); font-size: 20px; line-height: 1; }
+.g-secret-room .sr-big .sr-tree-top { font-size: 34px; }
+.g-secret-room .sr-orn { position: absolute; transform: translate(-50%, -50%); font-size: 14px; line-height: 1; }
+.g-secret-room .sr-big .sr-orn { font-size: 28px; }
+.g-secret-room .sr-ball { width: 10px; height: 10px; border-radius: 50%; }
+.g-secret-room .sr-big .sr-ball { width: 22px; height: 22px; }
+.g-secret-room .sr-ball.sr-c0 { background: #e0303a; } .g-secret-room .sr-ball.sr-c1 { background: #3a7bff; } .g-secret-room .sr-ball.sr-c2 { background: #c34dff; }
+
+/* 양탄자 */
+.g-secret-room .sr-rug { border-radius: 50%; background: repeating-radial-gradient(ellipse at center, #b5283a 0 8px, #e2b04a 8px 11px); transition: transform .4s; z-index: 1; }
+.g-secret-room .sr-rug.sr-moved { transform: translateX(42%) rotate(6deg); }
+.g-secret-room .sr-spot { width: 52px; height: 52px; font-size: 34px; line-height: 52px; text-align: center; z-index: 3; border-radius: 50%;
+  background: rgba(255,240,170,.35); box-shadow: 0 0 14px #ffe98a; animation: g-secret-room-bob 1s ease-in-out infinite alternate; }
+@keyframes g-secret-room-bob { from { transform: translateY(0); } to { transform: translateY(-5px); } }
+
+/* 서재 */
+.g-secret-room .sr-frame { border: 7px solid #d9a93f; background: #f3ead6; border-radius: 3px; transition: transform .4s; transform-origin: 50% 0; z-index: 2; }
+.g-secret-room .sr-frame.sr-tilt { transform: rotate(14deg) translateX(18%); }
+.g-secret-room .sr-painting { position: absolute; inset: 0; background: linear-gradient(160deg, transparent 45%, #fff 45% 52%, #5f7d9e 52%), linear-gradient(#a9d2f5, #e8f4ff); }
+.g-secret-room .sr-desk { position: absolute; pointer-events: none; }
+.g-secret-room .sr-desk-top { position: absolute; left: 0; right: 0; top: 0; height: 14%; background: #8a5530; border-radius: 4px; box-shadow: 0 3px 0 #5c3519; }
+.g-secret-room .sr-leg { position: absolute; top: 14%; bottom: 0; width: 8%; background: #6e4022; }
+.g-secret-room .sr-leg-l { left: 4%; } .g-secret-room .sr-leg-r { right: 4%; }
+.g-secret-room .sr-drawer { background: #a0663b; border: 3px solid #5c3519; border-radius: 4px; transition: transform .3s; }
+.g-secret-room .sr-drawer.sr-open { transform: translateY(30%); background: #3a2414; }
+.g-secret-room .sr-knob { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: #f0c24a; }
+.g-secret-room .sr-book, .g-secret-room .sr-candle { width: 48px; height: 48px; font-size: 32px; line-height: 48px; text-align: center; }
+.g-secret-room .sr-sign { position: absolute; text-align: center; font-size: 16px; background: #f3ead6; color: #3a2410; border-radius: 6px; padding: 2px 2px; white-space: nowrap; overflow: hidden; }
+.g-secret-room .sr-door { background: linear-gradient(90deg, #6d3f1f, #8b5530 50%, #6d3f1f); border: 4px solid #4a2812; border-radius: 6px 6px 0 0; transition: transform .6s; transform-origin: 0 50%; }
+.g-secret-room .sr-door.sr-opened { transform: perspective(400px) rotateY(-60deg); }
+.g-secret-room .sr-lock { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); font-size: 34px; }
+.g-secret-room .sr-doorknob { position: absolute; right: 10%; top: 56%; width: 12px; height: 12px; border-radius: 50%; background: #f0c24a; }
+
+/* 장면 탭 · 가방 */
+.g-secret-room .sr-tabs { flex: 0 0 auto; display: flex; gap: 6px; padding: 4px 6px; background: #22152f; }
+.g-secret-room .sr-tab { flex: 1; min-height: 48px; border-radius: 12px; background: #3a2852; font-size: 17px; font-weight: 800; }
+.g-secret-room .sr-tab.sr-on { background: #c0392b; box-shadow: inset 0 -3px 0 rgba(0,0,0,.3); }
+.g-secret-room .sr-bar { flex: 0 0 auto; display: flex; gap: 4px; padding: 4px 4px 6px; background: #120a1c; }
+.g-secret-room .sr-inv { flex: 1; display: grid; grid-template-columns: repeat(5, minmax(48px, 1fr)); gap: 4px; }
+.g-secret-room .sr-slot { min-width: 48px; height: 52px; border-radius: 10px; background: #2d2040; border: 2px solid #4b3768; font-size: 30px;
+  display: flex; align-items: center; justify-content: center; touch-action: none; }
+.g-secret-room .sr-slot.sr-sel { border-color: #ffe066; background: #5a4a1a; box-shadow: 0 0 10px #ffe066; }
+.g-secret-room .sr-slot.sr-lit { text-shadow: 0 0 10px #fff3a0, 0 0 4px #fff; }
+.g-secret-room .sr-hint { flex: 0 0 52px; width: 52px; height: 52px; border-radius: 10px; background: #f0b429; font-size: 28px; }
+.g-secret-room .sr-ghost { position: absolute; z-index: 20; width: 56px; height: 56px; margin: -40px 0 0 -28px; font-size: 40px; line-height: 56px;
+  text-align: center; pointer-events: none; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
+
+/* 창 */
+.g-secret-room .sr-modal { position: absolute; inset: 0; z-index: 10; background: rgba(0,0,0,.65); display: flex; align-items: center; justify-content: center; padding: 10px; }
+.g-secret-room .sr-box { width: 100%; max-width: 380px; max-height: 100%; overflow: hidden; background: #2b1c40; border: 3px solid #ffd978; border-radius: 18px;
+  padding: 14px 12px; display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+.g-secret-room .sr-box.sr-shake { animation: g-secret-room-shake .35s; }
+@keyframes g-secret-room-shake { 25% { transform: translateX(-10px); } 50% { transform: translateX(10px); } 75% { transform: translateX(-6px); } }
+.g-secret-room .sr-zoom-text { margin: 0; font-size: 15px; line-height: 1.4; text-align: center; word-break: keep-all; }
+.g-secret-room .sr-letter-text { margin: 0; white-space: pre-line; font-size: 19px; line-height: 1.6; background: #fbf3dc; color: #3a2410; border-radius: 10px; padding: 14px; }
+.g-secret-room .sr-btn { min-height: 52px; border-radius: 12px; font-size: 18px; font-weight: 800; background: #4a3a6c; }
+.g-secret-room .sr-open-btn { background: #c0392b; }
+.g-secret-room .sr-acts { display: flex; gap: 8px; } .g-secret-room .sr-acts .sr-btn { flex: 1; }
+.g-secret-room .sr-lock-title { font-size: 20px; font-weight: 900; text-align: center; }
+.g-secret-room .sr-lock-sub { font-size: 14px; text-align: center; opacity: .85; }
+.g-secret-room .sr-wheels { display: flex; justify-content: center; gap: 8px; }
+.g-secret-room .sr-wheel { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.g-secret-room .sr-wheel-icon { font-size: 24px; }
+.g-secret-room .sr-wbtn { width: 56px; height: 48px; border-radius: 10px; background: #5b4a85; font-size: 20px; }
+.g-secret-room .sr-wnum { width: 56px; height: 56px; border-radius: 10px; background: #fff; color: #222; font-size: 34px; font-weight: 900;
+  display: flex; align-items: center; justify-content: center; }
+.g-secret-room.sr-lowfx .sr-spot { animation: none; }
+
+/* 반짝이 안내(guide=1): 다음에 누를 곳의 테두리가 숨 쉬듯 빛난다 */
+.g-secret-room .sr-guide { z-index: 5; animation: g-secret-room-guide .8s ease-in-out infinite alternate; }
+.g-secret-room .sr-obj.sr-guide:not(.sr-rug) { border-radius: 12px; }
+@keyframes g-secret-room-guide {
+  from { box-shadow: 0 0 0 3px #fff36b, 0 0 6px 2px rgba(255,243,107,.55); }
+  to   { box-shadow: 0 0 0 6px #fff36b, 0 0 22px 10px rgba(255,243,107,.95); } }
+.g-secret-room.sr-lowfx .sr-guide { animation: none; box-shadow: 0 0 0 5px #fff36b, 0 0 14px 6px rgba(255,243,107,.9); }
+.g-secret-room .sr-wheel-name { font-size: 13px; font-weight: 800; color: #ffe9a8; }
+
+/* 창밖 눈사람(⛄ 단서) */
+.g-secret-room .sr-snowview { position: absolute; inset: 0; pointer-events: none; }
+.g-secret-room .sr-snowview.sr-big { position: relative; width: 260px; max-width: 100%; height: 170px; margin: 0 auto; border-radius: 12px;
+  border: 6px solid #e8d7b0; background: linear-gradient(#0d2350, #29508f 62%, #eef4ff 62%); overflow: hidden; }
+.g-secret-room .sr-snowman { position: absolute; transform: translate(-50%, -50%); font-size: 13px; line-height: 1; }
+.g-secret-room .sr-snowview.sr-big .sr-snowman { font-size: 40px; }
+.g-secret-room .sr-snowview.sr-big .sr-snow { width: 7px; height: 7px; }
+
+/* lv1·보조 모드(ctx.bigTouch → .sr-kid): 누르는 곳 모두 64×64px 이상 */
+.g-secret-room.sr-kid .sr-obj { min-width: 64px; min-height: 64px; }
+.g-secret-room.sr-kid .sr-spot { width: 64px; height: 64px; line-height: 64px; font-size: 40px; }
+.g-secret-room.sr-kid .sr-stocking, .g-secret-room.sr-kid .sr-book, .g-secret-room.sr-kid .sr-candle { width: 64px; height: 64px; line-height: 64px; font-size: 40px; }
+.g-secret-room.sr-kid .sr-tab { min-height: 64px; }
+.g-secret-room.sr-kid .sr-inv { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
+.g-secret-room.sr-kid .sr-slot { min-width: 64px; height: 64px; font-size: 36px; }
+.g-secret-room.sr-kid .sr-hint { flex: 0 0 64px; width: 64px; height: 64px; }
+.g-secret-room.sr-kid .sr-modal { padding: 6px; }
+.g-secret-room.sr-kid .sr-box { padding: 12px 8px; }
+.g-secret-room.sr-kid .sr-wheels { gap: 6px; }
+.g-secret-room.sr-kid .sr-wbtn { width: 64px; height: 64px; font-size: 24px; }
+.g-secret-room.sr-kid .sr-wnum { width: 64px; height: 64px; }
+.g-secret-room.sr-kid .sr-btn { min-height: 64px; }

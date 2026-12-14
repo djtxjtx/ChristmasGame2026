@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f2a45">
+<meta name="format-detection" content="telephone=no">
+<link rel="stylesheet" href="/static/student/css/app.css?v=3100">
+<link rel="stylesheet" href="/static/student/css/help.css?v=3100">
+<title>미션</title></head>
+<body class="play-page" data-game-id="{{game_id}}" data-help-sync>
+<section class="play-screen" id="screen-intro" hidden><div class="intro">
+  <div class="intro-top"><a class="intro-back" href="/map" aria-label="미션 지도로">← 지도</a><button class="listen-btn" id="btn-listen" type="button" hidden>🔊 설명 듣기</button><span class="badge" id="intro-diff"></span><button class="help-q" type="button" data-help="intro" id="intro-help" aria-label="도움말">?</button></div>
+  <div class="intro-head"><div class="intro-icon" id="intro-icon">🎄</div><h1 id="intro-name"></h1></div>
+  <p class="notice" id="intro-preview" hidden>관리자 테스트 플레이 — 기록·보상에 반영되지 않습니다.</p>
+  <div class="intro-video" id="intro-video-box" hidden></div>
+  <div class="howto-cards" id="howto-cards" aria-label="게임 방법 그림 설명"></div>
+  <div class="intro-reward"><span id="intro-reward"></span><span class="coin-badge" id="intro-coins" hidden></span></div>
+  <div class="level-shift" id="level-shift" hidden>
+    <button type="button" class="ls-btn" data-step="-1" id="ls-easy">⬇ 한 단계 쉽게</button>
+    <span class="ls-now" id="ls-now"></span>
+    <button type="button" class="ls-btn" data-step="1" id="ls-hard">⬆ 한 단계 어렵게</button>
+  </div>
+  <p class="notice no" id="intro-block" hidden></p>
+  <button class="btn btn-primary btn-block start-btn" id="btn-start" type="button" disabled>▶ 시작하기</button>
+  <div class="intro-lang" id="intro-lang" data-help-lang="compact dark"></div>
+  <details class="intro-more" id="intro-more"><summary>글로 자세히 보기</summary><p id="intro-desc"></p><p id="intro-howto"></p></details>
+  <div class="promo-slot" data-slot="game_intro" hidden></div>
+</div></section>
+
+<section class="play-screen" id="screen-stage" hidden>
+  <div class="hud"><button id="btn-quit" type="button" aria-label="나가기">✕</button><span class="chip" id="hud-score" hidden></span><span class="chip" id="hud-time" hidden></span><span class="chip" id="hud-text" hidden></span><span class="sp"></span></div>
+  <div id="stage"></div>
+</section>
+
+<section class="play-screen" id="screen-result" hidden><div class="wrap">
+  <div class="card center">
+    <button class="help-q light corner" type="button" data-help="result" aria-label="도움말">?</button>
+    <h1 id="res-title"></h1>
+    <div class="res-stars" id="res-stars"></div>
+    <p style="font-size:1.2rem;font-weight:800" id="res-score"></p>
+    <p class="notice" id="res-preview" hidden>테스트 플레이 결과는 기록·보상에 반영되지 않았습니다.</p>
+    <div class="stats">
+      <div class="stat"><b id="res-coins">0</b><span>획득 코인</span></div>
+      <div class="stat"><b id="res-balance">-</b><span>사용 가능 코인</span></div>
+      <div class="stat"><b id="res-done">-</b><span>완료 미션</span></div>
+    </div>
+    <p class="muted" id="res-coin-note"></p>
+    <p>남은 미션 <b id="res-left">-</b>개</p>
+    <div class="notice ok" id="res-next-box" hidden>🧭 <span id="res-next"></span></div>
+    <div class="notice ok" id="res-allclear" hidden>🎉 모든 미션을 완료했어요!</div>
+    <div class="btn-row"><a class="btn btn-primary" href="/map">미션 지도로</a><button class="btn btn-ghost" id="btn-retry" type="button">다시 도전</button></div>
+  </div>
+  <div class="promo-slot" data-slot="game_result" hidden></div>
+</div></section>
+
+<section class="play-screen" id="screen-message" hidden><div class="wrap"><div class="card center">
+  <button class="help-q light corner" type="button" data-help="message" aria-label="도움말">?</button><div style="font-size:56px">🎄</div><h1 id="msg-title"></h1><p class="muted" id="msg-body"></p><div class="btn-row" id="msg-actions"></div></div></div></section>
+
+<div class="overlay" id="pause-overlay" hidden><button class="help-q" type="button" data-help="pause" aria-label="도움말">?</button><div class="big">⏸️</div><h2 id="pause-reason">게임이 잠시 멈췄어요</h2>
+  <p>준비되면 계속하기를 눌러 주세요.</p>
+  <button class="btn btn-primary" id="btn-resume" type="button" style="min-width:200px">계속하기</button>
+  <button class="btn btn-ghost" id="btn-quit2" type="button">그만하기</button></div>
+<div class="overlay" id="rotate-overlay" hidden><button class="help-q" type="button" data-help="rotate" aria-label="도움말">?</button><div class="rot-phone">📱</div><h2>화면을 가로로 돌려 주세요</h2><p>이 미션은 가로 화면에서 진행해요. 화면 회전 잠금이 켜져 있다면 꺼 주세요.</p></div>
+<div class="overlay" id="ending-overlay" hidden><button class="help-q" type="button" data-help="ending" aria-label="도움말">?</button><div class="big">⭐</div><h2>결과를 저장하는 중…</h2><p id="ending-text">잠시만 기다려 주세요.</p></div>
+<script src="/static/student/js/common.js?v=3100"></script>
+<script src="/static/student/js/help.js?v=3100"></script>
+<link rel="stylesheet" href="/static/student/css/notice_bar.css?v=3100">
+<script src="/static/student/js/notice_bar.js?v=3100"></script>
+<script src="/static/student/js/framework.js?v=3100"></script></body></html>

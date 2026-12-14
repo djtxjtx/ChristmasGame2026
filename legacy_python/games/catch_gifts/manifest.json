@@ -1,0 +1,195 @@
+{
+  "module": "catch_gifts",
+  "manifest_version": 1,
+  "title": "산타의 선물 받기",
+  "description": "하늘에서 선물이 쏟아져요! 산타 썰매를 움직여서 떨어지는 선물을 받아 주세요. 검은 석탄은 피해야 해요.",
+  "howto": "화면 아무 곳이나 손가락으로 누른 채 왼쪽·오른쪽으로 끌면 산타 썰매가 따라와요. 🎁 선물은 10점, 반짝이는 🌟 황금 선물은 30점! 검은 석탄에 맞으면 하트가 하나 줄고 15점이 깎여요. 하트가 모두 없어지거나 시간이 끝나면 게임이 끝나요.",
+  "howto_cards": [
+    {
+      "icon": "🛷",
+      "gesture": "drag-x",
+      "text": "좌우로 밀어요", "text_ru": "Двигай влево-вправо", "text_zh": "左右滑动"
+    },
+    {
+      "icon": "🎁",
+      "text": "선물을 받아요", "text_ru": "Лови подарки", "text_zh": "接住礼物"
+    },
+    {
+      "icon": "⚫",
+      "text": "검은 돌은 피해요", "text_ru": "Избегай чёрных камней", "text_zh": "躲开黑石头",
+      "bad": true
+    }
+  ],
+  "icon_emoji": "🎁",
+  "orientation": "portrait",
+  "entry": "game.js",
+  "style": "game.css",
+  "settings_schema": {
+    "time_limit": {
+      "label": "제한 시간(초)",
+      "type": "int",
+      "min": 15,
+      "max": 90,
+      "adjust": "time"
+    },
+    "spawn_sec": {
+      "label": "물건이 떨어지는 간격(초)",
+      "type": "float",
+      "min": 0.5,
+      "max": 2,
+      "adjust": "interval"
+    },
+    "fall_speed": {
+      "label": "떨어지는 속도(초당 화면 높이 비율)",
+      "type": "float",
+      "min": 0.15,
+      "max": 0.8,
+      "adjust": "speed"
+    },
+    "obstacle_ratio": {
+      "label": "석탄(장애물) 비율(0~0.6)",
+      "type": "float",
+      "min": 0,
+      "max": 0.6
+    },
+    "lives": {
+      "label": "하트 개수",
+      "type": "int",
+      "min": 1,
+      "max": 5
+    },
+    "sled_scale": {
+      "label": "썰매 너비 배율(1.0 = 기본)",
+      "type": "float",
+      "min": 0.8,
+      "max": 2
+    },
+    "star1": {
+      "label": "별 1개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 100000
+    },
+    "star2": {
+      "label": "별 2개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 100000
+    },
+    "star3": {
+      "label": "별 3개 기준 점수",
+      "type": "int",
+      "min": 0,
+      "max": 100000
+    }
+  },
+  "default_settings": {
+    "lv1": {
+      "time_limit": 40,
+      "spawn_sec": 1.1,
+      "fall_speed": 0.22,
+      "obstacle_ratio": 0.05,
+      "lives": 5,
+      "sled_scale": 1.5,
+      "star1": 140,
+      "star2": 230,
+      "star3": 350
+    },
+    "lv2": {
+      "time_limit": 45,
+      "spawn_sec": 0.95,
+      "fall_speed": 0.28,
+      "obstacle_ratio": 0.12,
+      "lives": 4,
+      "sled_scale": 1.3,
+      "star1": 170,
+      "star2": 280,
+      "star3": 420
+    },
+    "lv3": {
+      "time_limit": 45,
+      "spawn_sec": 0.85,
+      "fall_speed": 0.34,
+      "obstacle_ratio": 0.18,
+      "lives": 3,
+      "sled_scale": 1.15,
+      "star1": 170,
+      "star2": 290,
+      "star3": 430
+    },
+    "lv4": {
+      "time_limit": 45,
+      "spawn_sec": 0.75,
+      "fall_speed": 0.4,
+      "obstacle_ratio": 0.22,
+      "lives": 3,
+      "sled_scale": 1.0,
+      "star1": 190,
+      "star2": 310,
+      "star3": 470
+    },
+    "lv5": {
+      "time_limit": 50,
+      "spawn_sec": 0.68,
+      "fall_speed": 0.46,
+      "obstacle_ratio": 0.26,
+      "lives": 3,
+      "sled_scale": 1.0,
+      "star1": 220,
+      "star2": 360,
+      "star3": 540
+    },
+    "lv6": {
+      "time_limit": 50,
+      "spawn_sec": 0.62,
+      "fall_speed": 0.52,
+      "obstacle_ratio": 0.3,
+      "lives": 3,
+      "sled_scale": 1.0,
+      "star1": 230,
+      "star2": 380,
+      "star3": 560
+    }
+  },
+  "result_schema": {
+    "score": {
+      "type": "int",
+      "min": 0,
+      "max": 2460
+    },
+    "caught": {
+      "type": "int",
+      "min": 0,
+      "max": 200
+    },
+    "hits": {
+      "type": "int",
+      "min": 0,
+      "max": 5
+    }
+  },
+  "validation": {
+    "max_score": {
+      "setting": "time_limit",
+      "times": 27,
+      "plus": 30
+    },
+    "min_duration_sec": 2,
+    "max_duration_sec": {
+      "setting": "time_limit",
+      "plus": 15
+    },
+    "max_score_per_sec": 27
+  },
+  "default_rewards": {
+    "coins_by_stars": [
+      0,
+      10,
+      20,
+      30
+    ],
+    "reward_limit": 1,
+    "min_stars_complete": 1
+  },
+  "score_unit": "점"
+}

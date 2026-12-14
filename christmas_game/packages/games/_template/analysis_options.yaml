@@ -1,0 +1,9 @@
+analyzer:
+  exclude:
+    - build/**
+include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    # 패키지 이름은 cg_game_<모듈> 규칙을 따른다. 템플릿 모듈 이름이 '_template' 이라 밑줄이 두 개다.
+    package_names: false
