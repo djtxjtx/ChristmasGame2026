@@ -29,6 +29,10 @@ typedef Json = Map<String, Object?>;
 
 List<Json> _maps(Object? v) => [for (final x in (v as List? ?? const [])) (x as Map).cast<String, Object?>()];
 
+/// 예비 경로: 서버 HTML 인쇄 페이지를 브라우저로 연다(기본은 PDF 미리보기 `printPdf`).
+Future<void> _openHtml(WidgetRef ref, String path, String name) =>
+    openPrintPage(ref.read(apiClientProvider), path, dataDir: ref.read(engineInfoProvider).dataDir, name: name);
+
 Future<void> _copy(String text) async {
   await Clipboard.setData(ClipboardData(text: text));
   showToast('복사했습니다: ${text.length > 80 ? '${text.substring(0, 80)}…' : text}');
@@ -405,6 +409,12 @@ class _TagsScreenState extends ConsumerState<TagsScreen> {
                     child: const Text('태그 안내 카드·QR 인쇄'),
                   ),
                   OutlinedButton(
+                    key: const Key('tags-print-join'),
+                    onPressed: () => printPdf(context, ref, (ps) => ps.joinCard()),
+                    child: const Text('회원가입 안내 카드 인쇄'),
+                  ),
+                  TextButton(onPressed: () => _openHtml(ref, '/admin/print/tags', 'tags'), child: const Text('브라우저로 열기')),
+                  OutlinedButton(
                     key: const Key('tags-csv'),
                     onPressed: () => saveDownloadWith(
                       ref.read(filePickersProvider),
@@ -653,6 +663,7 @@ class _TagSetupPanelState extends ConsumerState<TagSetupPanel> with PollingMixin
               onPressed: () => printPdf(context, ref, (ps) => ps.numberStickers()),
               child: const Text('🏷 번호 스티커만 인쇄'),
             ),
+            TextButton(onPressed: () => _openHtml(ref, '/admin/print/tag_order', 'tag_order'), child: const Text('브라우저로 열기')),
             OutlinedButton(
               key: const Key('ts-order-csv'),
               onPressed: () =>

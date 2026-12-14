@@ -58,6 +58,13 @@ def main(src, lic=None):
     sub.populate(text="".join(chr(c) for c in range(0x20, 0x7F)))
     sub.subset(f)
     f.save(os.path.join(basic_dir, "CGLatin-Regular.otf"))
+    # SIL OFL 예약 글꼴 이름: 파생 글꼴 안의 이름을 모두 바꾼다 (rename_font.py)
+    sys.path.insert(0, HERE)
+    from rename_font import rename
+    for w in ("Regular", "Bold"):
+        rename(os.path.join(basic_dir, f"CGKorean-{w}.otf"), "CGKorean")
+        rename(os.path.join(ext_dir, f"CGKoreanExt-{w}.otf"), "CGKoreanExt")
+    rename(os.path.join(basic_dir, "CGLatin-Regular.otf"), "CGLatin")
     if lic:
         shutil.copy(lic, os.path.join(basic_dir, "Pretendard-LICENSE.txt"))
         shutil.copy(lic, os.path.join(ext_dir, "Pretendard-LICENSE.txt"))

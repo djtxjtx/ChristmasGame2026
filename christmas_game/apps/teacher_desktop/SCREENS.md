@@ -9,18 +9,20 @@
 | 선물 수령 (`pickup`) | `pickup_screen.dart` | ✅ 완료 |
 | 학생 (`students`) | `students_screen.dart` | ✅ 완료 |
 | 코인·별 지급 (`awards`) | `awards_screen.dart` | ✅ 완료 |
-| 미니게임 관리 (`games`) | `games_screen.dart` | ⬜ TODO |
-| NFC 태그 관리 (`tags`) | `tags_screen.dart` | ⬜ TODO |
-| 상품 (`products`) | `products_screen.dart` | ⬜ TODO |
-| 협찬·홍보 관리 (`promo`) | `promo_screen.dart` | ⬜ TODO |
+| 미니게임 관리 (`games`) | `games_screen.dart` | ✅ 완료 |
+| NFC 태그 관리 (`tags`) | `tags_screen.dart` | ✅ 완료 |
+| 상품 (`products`) | `products_screen.dart` | ✅ 완료 |
+| 협찬·홍보 관리 (`promo`) | `promo_screen.dart` | ✅ 완료 |
 | 행사 종료·시상·결과 (`event`) | `event_results_screen.dart` | ✅ 완료 |
 | 네트워크 설정 (`network`) | `network_settings_screen.dart` | ✅ 완료 |
-| 운영 설정 (`operation`) | `operation_settings_screen.dart` | ⬜ TODO |
-| 학년·단계 (`levels`) | `levels_screen.dart` | ⬜ TODO |
-| 랭킹 학년대 (`rank_groups`) | `rank_groups_screen.dart` | ⬜ TODO |
-| 도움말 번역 (`help_texts`) | `help_texts_screen.dart` | ⬜ TODO |
+| 운영 설정 (`operation`) | `operation_settings_screen.dart` | ✅ 완료 |
+| 학년·단계 (`levels`) | `levels_screen.dart` | ✅ 완료 |
+| 랭킹 학년대 (`rank_groups`) | `rank_groups_screen.dart` | ✅ 완료 |
+| 도움말 번역 (`help_texts`) | `help_texts_screen.dart` | ✅ 완료 |
 
 레거시 브라우저 관리자 화면(`/admin`)의 메뉴 9개(대시보드·교환 승인·학생·코인·별 지급·미니게임 관리·NFC 태그 관리·상품·협찬·홍보 관리·네트워크·설정)는 모두 위 목록에 있다. "네트워크·설정" 한 화면에 있던 것은 네트워크 설정 / 운영 설정 / 학년·단계 / 랭킹 학년대 / 도움말 번역으로 나눴고, 대시보드에 있던 행사 종료 패널은 [행사 종료·시상·결과] 화면에도 모았다. `/admin/pickup`(pickup.html)은 [선물 수령]. 선생님 휴대폰 화면 `/teacher` 는 휴대폰용이라 서버 웹 화면 그대로 둔다(원격 관리).
+🙋 도움 요청·📢 전체 공지는 legacy 에서도 따로 메뉴가 없고 대시보드 패널(admin_notice.js)뿐이라 별도 화면을 만들지 않았다(대시보드에 있음).
+📱 휴대폰 화면 미리보기(320·375·430px, v4.0)는 [운영 설정]과 [협찬·홍보 관리]에서 연다(`panels/phone_preview_panel.dart`, 아래 운영 설정 참고).
 
 ## 화면 만드는 규칙 (여러 작업자가 동시에)
 
@@ -43,15 +45,15 @@
 
 | 인쇄물 | `PrintService` 메서드 | 용지 | legacy HTML (예비) | 연결된 화면 |
 |---|---|---|---|---|
-| NFC 태그 안내 카드 | `tagCards({codes, style: card\|large, kind: all\|treasure\|normal})` | A4 2열/1열 | `/admin/print/tags` | ⬜ TODO 태그 화면·협찬 화면 |
-| 회원가입(JOIN) 카드 (Wi-Fi QR + 가입 QR) | `joinCard()` | A4 | `/admin/print/tags?codes=JOIN` | ⬜ TODO 태그 화면·운영 설정 |
-| 숨은 보물 카드 | `treasureList()` | A4 | `/admin/print/tags?kind=treasure` | ⬜ TODO 태그 화면(보물) |
+| NFC 태그 안내 카드 | `tagCards({codes, style: card\|large, kind: all\|treasure\|normal})` | A4 2열/1열 | `/admin/print/tags` | ✅ 태그 화면 · ⬜ TODO 협찬 화면 |
+| 회원가입(JOIN) 카드 (Wi-Fi QR + 가입 QR) | `joinCard()` | A4 | `/admin/print/tags?codes=JOIN` | ✅ 태그 화면 · ⬜ TODO 운영 설정 |
+| 숨은 보물 카드 | `treasureList()` | A4 | `/admin/print/tags?kind=treasure` | ✅ 태그 화면(보물) |
 | 로그인 카드 (8명/장, localhost 전용) | `loginCards(ids: [...])` / `loginCards(all: true)` | A4 | `/admin/print/login_cards` | ✅ 학생·명단 등록 |
 | 입장 안내 포스터 (Wi-Fi QR) | `entrancePoster()` | A4 | `/admin/print/wifi` | ✅ 네트워크 설정 · ⬜ TODO 운영 설정(`panels/wifi_qr_panel.dart`) |
 | 시상 명단 | `awardsList()` | A4 | `/admin/print/awards` | ✅ 대시보드·행사 종료(`panels/event_panel.dart`) |
 | 미션 완주 인증서 | `certificates(ids:\|names:\|band:, doneOnly:)` | A5 | `/admin/print/certificates` | ✅ 대시보드·행사 종료(`panels/event_settings_panel.dart`) |
-| 태그 기록 순서표 (+ 번호 스티커) | `tagOrderSheet(withStickers: true)` | A4 | `/admin/print/tag_order` | ⬜ TODO 태그 화면(등록 도우미) |
-| 번호 스티커만 | `numberStickers()` | A4 | (순서표 2쪽) | ⬜ TODO 태그 화면 |
+| 태그 기록 순서표 (+ 번호 스티커) | `tagOrderSheet(withStickers: true)` | A4 | `/admin/print/tag_order` | ✅ 태그 화면(등록 도우미) |
+| 번호 스티커만 | `numberStickers()` | A4 | (순서표 2쪽) | ✅ 태그 화면(등록 도우미) |
 | 미수령 선물 목록 | `unpickedList()` | A4 | `/admin/print/unpicked` | ✅ 교환 승인·선물 수령 |
 
 - 데이터: 서버 `GET /api/admin/print_data/<tags|login_cards|poster|awards|certificates|tag_order|unpicked>` (`packages/server/lib/src/print_data.dart`) —
@@ -150,7 +152,10 @@
 
 ### 미니게임 관리 (`games`) — `lib/src/screens/games_screen.dart`
 
-- 상태: ⬜ TODO (placeholder) — 게임 표(드래그로 순서), 활성/비활성/보관, 테스트 플레이 링크(/play/<id>?preview=1 브라우저) / 게임 수정: 이름·설명·방법·힌트·아이콘(글자 수 제한 LimitedTextField), 그림 설명 카드, 보상, 운영, 단계별 설정 lv1~lv6(빈칸 = 모듈 기본값) / 학생 기록에 영향 있는 변경은 ApiClient.postConfirm + confirmDialog / 게임 이름·개수를 코드에 쓰지 않는다(CLAUDE.md 2)
+- 상태: ✅ 완료 — 게임 표(서버 manifest 기준, ▲▼ 버튼으로 순서 → `games/order`), 사용 가능한 모듈로 추가(비활성 상태로), 켜기/끄기(검증 규칙 없는 모듈은 서버 거부 → 오류 창, 모듈 오류 표시), 보관/보관 해제, 테스트 플레이(단계별 `/play/<id>?preview=1&difficulty=lvN` 브라우저, 관리자 로그인 필요 안내), 모든/게임별 난이도 기본값 되돌리기
+  - 게임 수정 창: 이름·힌트·설명·방법(LimitedTextField), 모듈 교체(게임 ID 유지, 확인 창), 보상(별 1/2/3 코인·하루 보상 제한·최소 별), 운영(동시 접속·지도 위치), 단계별 설정 lv1~lv6 표(settings_schema, 빈칸 = 모듈 기본값, 힌트 = 실제 값), 그림 카드 편집(최대 4장, 아이콘·동작·한국어/ru/zh, 기본값 되돌리기 = `howto_cards: null`)
+  - **아이콘 (v4.0)**: 이모지 직접 입력 대신 학생 웹 이모지 아틀라스(`apps/student_web/assets/emoji/emoji_index.json` + `emoji_atlas.webp`)에서 고르기 — 파일을 복사하지 않고 실행 시 찾아 읽는다(`widgets/emoji_atlas.dart`, 없으면 서버 `/assets/assets/emoji/…`). 값은 그대로 `games.icon_emoji`. 또는 그림 올리기 `POST games/<gid>/image/icon`(PNG/JPG/WebP 5MB, `remove=1` 삭제) → `games.icon_file`/`icon_url`. 학생 웹 지도는 `icon_url` 을 그림으로 보여 준다(게임 상세 제목줄은 이모지만).
+  - 공용 위젯 새 파일: `widgets/emoji_atlas.dart`(EmojiIndex·AtlasEmoji·showEmojiPicker·EmojiPickButton), `widgets/image_pick.dart`(checkImageUpload·pickCheckedImage — FilePickers 로 고르고 형식·크기 확인)
 - legacy 원본:
   - `legacy_python/static/admin/admin.js  games()`
   - `legacy_python/app/games_registry.py · levels.py`
@@ -164,7 +169,9 @@
 
 ### NFC 태그 관리 (`tags`) — `lib/src/screens/tags_screen.dart`
 
-- 상태: ⬜ TODO (placeholder) — 태그 표(코드·이름·종류·연결 게임·토큰 필수·활성·접속 수) + 추가·수정 / 태그 URL 목록 CSV 저장, QR 이미지(AdminImage), 태그 인쇄 / 휴대폰으로 태그 등록하기(QR 표시·진행 상황·재기록 필요만 보기) / 숨은 보물 태그 설정(선착순·보너스 코인·랭킹 포함) / 태그 URL 에는 태그 코드만(CLAUDE.md 6)
+- 상태: ✅ 완료 — 태그 표(이름·설치 장소·연결 게임/종류 GAME·REAL·JOIN·SHOP·활성·NFC 기록용 URL·QR·기록 확인됨(v3.8: ✅/⚠️ 재기록 필요/미확인 + 시각·주소)·통계) + 추가·저장(need_confirm → 확인 창), 토큰 필수(주소에 토큰 없으면 확인 창)·토큰 다시 만들기, 재기록 필요만 보기, URL CSV 저장·전체 URL 복사
+  - 태그 등록 도우미(3초 새로 고침): 시작/새 토큰/중지, 토큰 QR, 진행 상황, 설치 장소 프리셋, 순서표(+번호 스티커)·번호 스티커만 PDF 인쇄, 업체 주문용 CSV
+  - 숨은 보물: 랭킹 포함 설정, 보물 추가·수정 표, 보물 카드 PDF 인쇄. 인쇄는 `printPdf`(tagCards·joinCard·treasureList·tagOrderSheet·numberStickers), HTML 은 [브라우저로 열기] 작은 버튼
 - legacy 원본:
   - `legacy_python/static/admin/admin.js  tags()`
   - `legacy_python/static/admin/admin_tagsetup.js (휴대폰 한 대로 태그 등록, v3.8)`
@@ -181,7 +188,7 @@
 
 ### 상품 (`products`) — `lib/src/screens/products_screen.dart`
 
-- 상태: ⬜ TODO (placeholder) — 선물 상품 표(이름·가격·재고·예약·사진·활성) + 추가·수정 / 사진 업로드 PNG/JPG/WebP 5MB (ImageUploadButton / pickImageFile)
+- 상태: ✅ 완료 — 상품 표(사진·상품명·교환 가격·실제/예약 재고·신청 가능·승인 누계·1인 제한·협찬) + 등록·수정 창(이름 30자·가격·재고·학생별 제한·표시 순서·설명 200자·협찬사 연결·"OO 협찬" 표시), 사진 PNG/JPG/WebP 5MB(SVG·초과는 업로드 전에 막음, 사진 삭제 `remove_image=1`), 활성/비활성. 저장은 multipart 한 번
 - legacy 원본:
   - `legacy_python/static/admin/admin.js  products()`
 - API:
@@ -189,7 +196,8 @@
 
 ### 협찬·홍보 관리 (`promo`) — `lib/src/screens/promo_screen.dart`
 
-- 상태: ⬜ TODO (placeholder) — 기본 표시 방식·행사 기본 정보(학원 로고 업로드) / 협찬사 목록(드래그 순서, 복제, 로고, 노출 위치·기간, 연결 상품) / 협찬 등급(명칭·개수), 노출 위치(슬롯) 켜기/끄기 / 폭별 미리보기(promo_preview.html 을 브라우저로), 변경 이력·되돌리기, 노출 통계 CSV, 내보내기/가져오기 zip / 협찬 콘텐츠를 코드에 넣지 않는다(CLAUDE.md 1)
+- 상태: ✅ 완료 — ■ 전체 홍보 일괄 끄기(확인 창)/다시 켜기, 설정 전체 내보내기 zip(저장 창)·가져오기 zip(확인 창, 기존 협찬사는 보관), 기본 표시 방식 + 행사 기본 정보 7칸(글자 수 = 서버 `limits`) + 주최·주관·학원 로고 업로드/삭제 + 노출 통계 집계 켜기, 협찬사 표(⠿ 끌어서 순서 → `sponsors/order`, 밝은/어두운 배경 로고, 등급, 노출 위치, 기간, 활성/기간 외 표시, 켜기·끄기·수정·복제·보관, 보관된 협찬사 + 보관 해제), 추가·수정 창(이름·대체 텍스트·짧은/긴 문구·메모·웹사이트, 등급, 이름도 표시, 활성화, 노출 위치 여러 개, 기간 날짜+시각, 연결 상품, 로고 PNG/JPG/WebP 5MB 고르기 → 저장 후 업로드, 로고 삭제), 협찬 등급(이름·숨김·새 등급), 노출 위치(슬롯) 표(표시·최대·한 번에·순환 초), 폭별 미리보기(📱 휴대폰 화면 미리보기로 `promo_preview.html` 을 320·375·430px 로 브라우저에서 + 앱 안 슬롯별 '지금 보이는 내용' 요약 `/api/admin/promo/preview`) + 인쇄물 미리보기, 변경 이력 40개·이 시점으로 되돌리기(확인 창), 노출 통계 표·CSV 저장. 협찬 콘텐츠는 코드에 없음(모두 서버 데이터).
+- 파일 창·브라우저는 `widgets/file_pickers.dart` 의 `filePickersProvider` 로 부른다(테스트에서 바꿔 끼움).
 - legacy 원본:
   - `legacy_python/static/admin/admin.js  promoTab()`
   - `legacy_python/static/admin/promo_preview.html`
@@ -201,6 +209,7 @@
   - `GET  /api/admin/promo/history · POST /api/admin/promo/history/<hid>/restore`
   - `GET  /api/admin/promo/stats · /api/admin/promo/stats.csv · /api/admin/promo/preview`
   - `GET  /api/admin/promo/export.zip · POST /api/admin/promo/import`
+  - `POST /api/admin/phone_preview/ticket {path}` → 브라우저 `/admin/phone_preview?ticket=…&path=/static/admin/promo_preview.html`
 
 ### 행사 종료·시상·결과 (`event`) — `lib/src/screens/event_results_screen.dart`
 
@@ -232,17 +241,21 @@
 
 ### 운영 설정 (`operation`) — `lib/src/screens/operation_settings_screen.dart`
 
-- 상태: ⬜ TODO (placeholder) — 운영 모드(투어/자유/지정 순서)·전체 완료 보너스·최대 일시정지·랭킹 표시 인원 / QR 대체 접속, 태그 URL 토큰, 현장 회원가입, 학생 랭킹 공개, 코인 대결(최대 베팅·연타 시간) / 👥 미션 혼잡도 기준(여유 ≤ / 붐빔 ≥, 붐빔 > 여유 검사) / 🔑 로그인 QR 사용·현장 가입 QR
+- 상태: ✅ 완료 — 운영 모드·보상(투어/자유/지정 순서, 전체 완료 보너스, 최대 일시정지, 랭킹 표시 인원, QR 대체 접속, 태그 URL 토큰, 현장 회원가입, 학생 랭킹 공개, 코인 대결·최대 베팅·연타 시간 — legacy 와 같은 키 묶음으로 저장), 🔑 학생 로그인·가입 방식(로그인 QR 사용·현장 회원가입 허용 스위치 = 바로 저장, 실패하면 되돌림 + 현장 가입 QR + 입장 안내 포스터 인쇄), 📶 학원 Wi-Fi 연결 QR(`panels/wifi_qr_panel.dart`, 관리자 화면에만), 👥 미션 혼잡도 기준(붐빔 > 여유 검사), ⏱ 행사 종료 후 보상 유예(grace_sec), 📱 휴대폰 화면 미리보기(첫 화면·미션 지도·회원가입), 원격 관리 안내([네트워크 설정]으로 이동). legacy 에 원격 관리를 끄는 설정은 없어 안내만 둔다(README 원격 관리 정책).
+- 📱 **휴대폰 화면 미리보기 (v4.0 5-3)** — `panels/phone_preview_panel.dart`: 데스크톱 3종(Windows·macOS·Linux)에서 함께 쓸 수 있는 앱 안 WebView 가 없다(webview_flutter = Windows·Linux 미지원, desktop_webview_window = 별도 창 + Linux WebKitGTK 개발 패키지 필요, 오프라인 설치본에 네이티브 의존성 추가). 그래서 내장 서버의 관리자 전용 페이지 `/admin/phone_preview`(packages/server `phone_preview.dart`)를 **기본 브라우저**로 연다: 실제 학생 화면을 같은 출처 iframe 320·375·430px 로 나란히, 위쪽 버튼으로 로그인·회원가입·미션 지도·상점·랭킹·내 정보·연결 테스트·홍보 슬롯 전환, 세 화면 새로고침. 외부 파일 없음(CSP nonce). 브라우저에는 앱의 관리자 쿠키가 없으므로 앱이 `POST /api/admin/phone_preview/ticket` 으로 30분짜리 표를 받아 주소에 붙인다(표는 이 페이지만 열고 관리자 권한은 주지 않음, 표 없고 관리자 로그인도 아니면 `/admin` 으로).
 - legacy 원본:
   - `legacy_python/static/admin/admin.js  settings() — 운영 모드·보상, 혼잡도 기준`
   - `legacy_python/static/admin/admin_roster.js  roster-settings-slot (🔑 학생 로그인·가입 방식)`
 - API:
   - `GET  /api/admin/settings · POST /api/admin/settings {mode, qr_enabled, tag_token_in_url, all_complete_bonus, max_pause_sec, allow_signup, show_ranking_to_students, ranking_size, duel_enabled, duel_max_bet, duel_tap_seconds, crowd_free_max, crowd_busy_min, …}`
-  - `GET  /api/admin/join_qr.png`
+  - `GET  /api/admin/join_qr.png · /api/admin/wifi_qr.png · /admin/print/wifi (입장 안내 포스터)`
+  - `POST /api/admin/settings {login_qr_enabled} · {allow_signup} (스위치) · {wifi_ssid, wifi_password, wifi_security, wifi_hidden}`
+  - `GET  /api/admin/final (grace_sec) · POST /api/admin/event {action: grace, grace_sec}`
+  - `POST /api/admin/phone_preview/ticket {path}` → 브라우저 `/admin/phone_preview?ticket=…&path=…`
 
 ### 학년·단계 (`levels`) — `lib/src/screens/levels_screen.dart`
 
-- 상태: ⬜ TODO (placeholder) — lv1~lv6 이름·연결 학년(각 학년은 한 단계에만) 표 / 쉽게/어렵게 선택 허용 + 코인 %  / 6단계 데이터 옮기기 결과 표시(migration) / 단계 키·학년 목록은 서버 응답에서(코드에 고정 금지, CLAUDE.md 12)
+- 상태: ✅ 완료 — 단계 이름(20자)·연결 학년 칩(다른 단계에서 자동으로 옮김, 연결 안 된 학년 빨간 안내), 쉽게/어렵게 선택 허용 + 코인 %, 6단계 옮기기 결과 표시. 단계 키·학년 목록은 서버 응답에서
 - legacy 원본:
   - `legacy_python/static/admin/admin.js  levelsPanel()`
   - `legacy_python/app/levels.py`
@@ -252,20 +265,25 @@
 
 ### 랭킹 학년대 (`rank_groups`) — `lib/src/screens/rank_groups_screen.dart`
 
-- 상태: ⬜ TODO (placeholder) — 학년대 이름·개수·학년 연결 편집 / 교실 화면(/board) 표시 방식 선택 / 학년대 이름을 코드에 고정하지 않는다(CLAUDE.md 14)
+- 상태: ✅ 완료 — 학년대 표(이름 20자·연결 학년 체크, 한 학년은 한 학년대에만 — 다른 학년대에서 자동으로 빠짐, 삭제, + 학년대 추가), 어느 학년대에도 없는 학년 안내, 교실 화면(/board) 표시 방식(서버 `board_modes`), 학년대 저장(서버가 준 key 반영), 학년대별 최종 순위 CSV·엑셀 저장, 🏆 학년대별 랭킹 현황 표. 학년대 이름·학년 목록은 모두 서버 응답에서(CLAUDE.md 14)
 - legacy 원본:
   - `legacy_python/static/admin/admin_rank.js  settingsPanel()`
   - `legacy_python/app/rank_groups.py`
 - API:
   - `GET  /api/admin/rank_groups · POST /api/admin/rank_groups {groups, board_mode}`
-  - `GET  /api/admin/rank_groups/stats`
+  - `GET  /api/admin/rank_groups/stats · /api/admin/rank_groups/export.csv|xlsx (저장 창)`
 
 ### 도움말 번역 (`help_texts`) — `lib/src/screens/help_texts_screen.dart`
 
-- 상태: ⬜ TODO (placeholder) — 🌐 도움말 번역(Русский · 中文) 키별 편집 표 / 기본값 되돌리기·글자 수 제한
+- 상태: ✅ 완료 — 🌐 도움말 번역(Русский · 中文): 원어민 검수 필요 경고, 항목마다 한국어/Русский/中文 칸 나란히(좁으면 세로), 각 칸 서버 `max`(200)자 제한 + 남은 글자, 비어 있으면 '학생에게 한국어로 보임' 안내, 관리자 수정값 표시 + [이 항목 기본 번역으로](확인 창), [도움말 번역 저장], [기본 번역으로 되돌리기](확인 창). 언어 목록·문구는 서버(`langs`, `items`)에서
 - legacy 원본:
   - `legacy_python/static/admin/admin_help.js`
   - `legacy_python/app/help_i18n.py`
   - `legacy_python/docs/도움말_번역_관리_설명서.md`
 - API:
-  - `GET  /api/admin/help_texts · POST /api/admin/help_texts`
+  - `GET  /api/admin/help_texts · POST /api/admin/help_texts {items: {key: {ko, ru, zh}}} | {reset: true, key?}`
+
+### 테스트 (미니게임·태그·상품·학년)
+
+- 위젯: `test/catalog_screens_test.dart` (가짜 백엔드 `CatalogBackend`, 파일 창은 `filePickersProvider` 를 `TestPickers` 로 바꿈)
+- 통합: `integration_test/catalog_flows_test.dart` — 실제 내장 서버로 게임 켜기(검증 없는 모듈 거부 포함)·아이콘/그림 카드 수정, 태그 추가+도우미 토큰, 사진 올려 상품 등록, 학년 연결 바꾸기. 화면 `screenshots/20_games … 28_levels.png`

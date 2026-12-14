@@ -53,7 +53,17 @@ Windows·macOS 실기 확인은 아직 하지 않았다(미검증).
 - Linux `~/.christmasgame2026`
 
 예전 Python 판의 `christmas.db`·`uploads/`·`backups/`·`pin.key` 를 **그대로** 쓴다(비밀번호 해시·PIN 암호 호환. 세션 쿠키 형식만 달라 학생·선생님은 한 번 다시 로그인 — packages/server/PORTING.md 5절).
-앱 화면 설정(도움 요청 알림음 끄기, 마지막 메뉴)은 `teacher_desktop.json` 에 저장한다(예전 브라우저 localStorage 대신). 인쇄용 HTML 은 `export/print_*.html` 로 저장해 브라우저로 연다.
+앱 화면 설정(도움 요청 알림음 끄기, 마지막 메뉴)은 `teacher_desktop.json` 에 저장한다(예전 브라우저 localStorage 대신). 인쇄는 **PDF** 가 기본이다(`lib/src/print/`, `pdf`·`printing` 패키지): 앱 안 미리보기 → 운영체제 인쇄 창 또는 [PDF로 저장].
+예비 경로인 서버 HTML 인쇄 페이지는 `export/print_*.html` 로 저장해 브라우저로 연다. 인쇄물 목록·규칙은 [SCREENS.md](SCREENS.md) "인쇄 (PDF)".
+
+### PDF 인쇄 메모
+
+- 글꼴: `assets/fonts/print/CGKorean*.ttf`, `CGKoreanExt*.ttf` — 학생 웹의 Pretendard 서브셋(CFF)을 `pdf` 패키지가 읽는 TrueType 으로 바꾼 것
+  (`python3 tool/fonts/make_print_ttf.py`, 글꼴 안 이름도 CGKorean* 으로). **SIL Open Font License 1.1** — `assets/fonts/print/Pretendard-LICENSE.txt`,
+  앱 라이선스 목록(LicenseRegistry)과 PDF 문서 정보(Subject)에 고지. PDF 에는 쓴 글자만 들어간다.
+- `pdf` → `barcode` 2.2.9 가 `qr ^3` 만 받아 작업 공간(`qr` 4.0.1)과 충돌 → qr 4 로 고친 사본 `christmas_game/third_party/barcode` 를 루트 `dependency_overrides` 로 쓴다(third_party/README.md).
+- `printing` 플러그인: Linux·Windows 빌드는 CMake 단계에서 PDFium 바이너리를 내려받는다(빌드 컴퓨터에 인터넷 필요, 실행 때는 필요 없음). Linux 빌드 확인함. Windows·macOS 빌드·**실제 프린터 출력은 미검증**.
+- 확인: `flutter test test/print_test.dart && python3 tool/verify_print_pdfs.py` → 용지(A4/A5)·글꼴 포함·한글 글자·OpenCV 로 모든 QR 해독, `screenshots/print_*.png`.
 
 ## 프로그램 폴더 (설치본이 함께 싣고 다니는 리소스)
 
