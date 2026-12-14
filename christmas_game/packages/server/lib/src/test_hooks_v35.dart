@@ -19,6 +19,7 @@ import 'help_i18n.dart' as help_i18n;
 import 'netinfo.dart' as netinfo;
 import 'pickup.dart' as pickup;
 import 'play.dart' as play;
+import 'promo.dart' as promo;
 import 'roster.dart' as roster;
 import 'security.dart' as security;
 import 'server.dart' as server;
@@ -51,12 +52,14 @@ Future<Object?> _callPython(String url, String name, List<Object?> args) async {
   final client = HttpClient();
   try {
     final req = await client.postUrl(Uri.parse(url));
+    final body = utf8.encode(jsonEncode({'name': name, 'args': args}));
     req.headers.contentType = ContentType.json;
-    req.write(jsonEncode({'name': name, 'args': args}));
+    req.contentLength = body.length;
+    req.add(body);
     final resp = await req.close();
-    final body = jsonDecode(await utf8.decodeStream(resp)) as Map;
-    if (body['ok'] != true) throw StateError('python override ${body['exc']}: ${body['error']}');
-    return body['result'];
+    final out = jsonDecode(await utf8.decodeStream(resp)) as Map;
+    if (out['ok'] != true) throw StateError('python override ${out['exc']}: ${out['error']}');
+    return out['result'];
   } finally {
     client.close(force: true);
   }
@@ -211,6 +214,9 @@ final Map<String, _Fn> v34to36RpcFunctions = {
     await _sups[pyInt(_arg(a, kw, 0, 'handle'))]!.stop();
     return null;
   },
+  // ---- promo (로그인 카드 인쇄 슬롯 확인용)
+  'promo.resolve_slots': (a, kw) => promo.resolveSlots([for (final k in _arg(a, kw, 0, 'keys') as List) '$k'],
+      variant: '${_arg(a, kw, 1, 'variant', 's')}', countStats: truthy(_arg(a, kw, 2, 'count_stats', true))),
   // ---- app.url_map (Flask 규칙 목록 대역)
   'app.url_rules': (a, kw) => currentApp?.ruleList() ?? const [],
 };

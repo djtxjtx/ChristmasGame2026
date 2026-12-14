@@ -10,3 +10,9 @@ void removeDebug(String name) {}
 String? localGet(String key) => _mem[key];
 
 void localSet(String key, String value) => _mem[key] = value;
+
+/// 브라우저 글자판 조합 상태 (웹이 아니면 늘 false).
+bool get imeComposing => false;
+
+/// compositionend 알림 (웹이 아니면 부르지 않음).
+void Function() onImeCompositionEnd(void Function() fn) => () {};

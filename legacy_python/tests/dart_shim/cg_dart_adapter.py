@@ -18,7 +18,7 @@ import tempfile
 import time
 import uuid
 import http.client
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 
 import pytest
 
@@ -365,6 +365,7 @@ class TestClient:
             extra = query_string if isinstance(query_string, str) else urlencode(query_string, doseq=True)
             q = (q + "&" + extra) if q else extra
         target = p + ("?" + q if q else "")
+        target = quote(target, safe="/?&=%:@!$'()*+,;~#[]-._")   # werkzeug 처럼 비ASCII 는 퍼센트 인코딩
         host = urlsplit(base_url).netloc if base_url else "localhost"
         hdrs = {"Host": host}
         body = None

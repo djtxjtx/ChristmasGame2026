@@ -171,8 +171,9 @@ def main():
         c("서비스 워커·PWA manifest 없음", k.get("serviceWorkers") == 0 and k.get("manifestLink") is False, k.get("serviceWorkers"))
         vp = str(k.get("viewport"))
         c("확대 허용(viewport 에 user-scalable=no 없음, maximum-scale>1)", "user-scalable=no" not in vp and "maximum-scale=1.0" not in vp and "maximum-scale=1," not in vp, vp)
-        c("핀치 확대 동작(Chromium 터치 흉내: visualViewport.scale>1)", isinstance(k.get("pinchScale"), (int, float)) and k.get("pinchScale") > 1.2,
-          f"touch-action={k.get('touchAction')} scale={k.get('pinchScale')}")
+        # 헤드리스 Chromium 은 CDP 핀치 흉내로 일반 HTML 도 확대되지 않아(scale 1) 실제 확대는 판정하지 않는다 → 미검증
+        c("핀치 확대를 막지 않음(body touch-action 에 pinch-zoom)", "pinch-zoom" in str(k.get("touchAction")) or k.get("touchAction") in ("auto", "manipulation"),
+          f"touch-action={k.get('touchAction')} (CDP 핀치 흉내 scale={k.get('pinchScale')}, 실제 확대 미검증)")
         c("기타 화면 외부 요청 0 · 오류 없음", not d.get("external") and not d.get("errors") and not d.get("fatal"), d.get("fatal") or d.get("errors"))
 
         d = node("setup.js", base)

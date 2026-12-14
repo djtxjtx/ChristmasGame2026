@@ -49,6 +49,7 @@ class CodeBreakerGame extends MiniGame {
     );
     sim.load();
     _tc.addListener(_onText);
+    _unhookIme = onImeCompositionEnd(_onDomCompositionEnd);
     ctx.setDebugTargets(_targets);
     exposeDebug('__code_breakerDebug', _debugJson);
   }
@@ -85,6 +86,7 @@ class CodeBreakerGame extends MiniGame {
   @override
   void destroy() {
     removeDebug('__code_breakerDebug');
+    _unhookIme?.call();
     _judgeFallback?.cancel();
     _tc.dispose();
     _fn.dispose();
@@ -97,9 +99,23 @@ class CodeBreakerGame extends MiniGame {
     if (_tc.text.isNotEmpty) _tc.value = TextEditingValue.empty;
   }
 
+  /// 조합 중: Flutter 가 알려 주는 조합 범위 또는 브라우저 compositionstart~end (접근성이 켜진 웹에서는 앞의 것이 오지 않음)
   bool get _composing {
     final c = _tc.value.composing;
-    return c.isValid && !c.isCollapsed;
+    return (c.isValid && !c.isCollapsed) || imeComposing;
+  }
+
+  void Function()? _unhookIme;
+
+  /// 브라우저 compositionend → 조합 중에 [확인]을 눌렀으면 이제 판정 (legacy compositionend)
+  void _onDomCompositionEnd() {
+    Timer.run(() {
+      if (_pendingJudge && !sim.ended) {
+        _pendingJudge = false;
+        _judgeFallback?.cancel();
+        _judgeText();
+      }
+    });
   }
 
   void _onText() {
@@ -468,15 +484,14 @@ class CodeBreakerGame extends MiniGame {
                   child: Stack(
                     alignment: Alignment.centerLeft,
                     children: [
-                        // 자리표시 글자는 늘 같은 자리에 둔다 (없앴다 넣으면 입력칸 State 가 새로 만들어져 글자판 연결이 끊김)
-                        IgnorePointer(
-                          child: Text(_tc.text.isEmpty ? placeholder : '', style: ts.copyWith(color: const Color(0xFF8A8A8A)), maxLines: 1),
-                        ),
-                      // TextField 처럼 enabled 를 알려 준다 — 웹 접근성(semantics) 켜짐 때 입력 요소가 disabled 가 되지 않게
+                      // 자리표시 글자는 늘 같은 자리에 둔다 (없앴다 넣으면 입력칸 State 가 새로 만들어져 글자판 연결이 끊김)
+                      IgnorePointer(
+                        child: Text(_tc.text.isEmpty ? placeholder : '', style: ts.copyWith(color: const Color(0xFF8A8A8A)), maxLines: 1),
+                      ),
+                      // TextField 처럼 enabled 만 알려 준다(EditableText 의 semantics 노드에 합쳐짐) — 웹 접근성(semantics)이 켜져 있을 때
+                      // 엔진이 입력 요소를 disabled 로 만들어 포커스가 안 들어가는 것을 막음
                       Semantics(
                         enabled: true,
-                        textField: true,
-                        label: placeholder,
                         child: EditableText(
                           controller: _tc,
                           focusNode: _fn,

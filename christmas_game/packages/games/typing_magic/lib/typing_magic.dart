@@ -56,6 +56,7 @@ class TypingMagicGame extends MiniGame {
     );
     sim.load();
     _tc.addListener(_onText);
+    _unhookIme = onImeCompositionEnd(_onDomCompositionEnd);
     ctx.setDebugTargets(_targets);
     exposeDebug('__typingDebug', _debugJson);
   }
@@ -92,13 +93,32 @@ class TypingMagicGame extends MiniGame {
   @override
   void destroy() {
     removeDebug('__typingDebug');
+    _unhookIme?.call();
     _fallback?.cancel();
     _tc.dispose();
     _fn.dispose();
   }
 
   // ---------------- 글자 입력 (한글 조합 안전) ----------------
-  static bool _isComposing(TextEditingValue v) => v.composing.isValid && !v.composing.isCollapsed;
+  /// 조합 중: Flutter 가 알려 주는 조합 범위 또는 브라우저 compositionstart~end (접근성이 켜진 웹에서는 앞의 것이 오지 않음)
+  static bool _isComposing(TextEditingValue v) => (v.composing.isValid && !v.composing.isCollapsed) || imeComposing;
+
+  void Function()? _unhookIme;
+
+  /// 브라우저 compositionend: 조합 중 완료 키를 눌렀으면 판정, 아니면 자동 판정 (legacy onCompEnd)
+  void _onDomCompositionEnd() {
+    Timer.run(() {
+      if (sim.ended || sim.blocks) return;
+      _wasComposing = false;
+      if (_pendingSubmit) {
+        _pendingSubmit = false;
+        _fallback?.cancel();
+        _submit();
+      } else if (!_isComposing(_tc.value) && sim.autoCheck(_tc.text)) {
+        _clearInput(false);
+      }
+    });
+  }
 
   void _onText() {
     final v = _tc.value;
@@ -312,7 +332,11 @@ class TypingMagicGame extends MiniGame {
                     LayoutId(id: _Slot.top, child: _top()),
                     LayoutId(
                       id: _Slot.card,
-                      child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.topCenter, child: SizedBox(width: cons.maxWidth - 24, child: _card())),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.topCenter,
+                        child: SizedBox(width: cons.maxWidth - 24, child: _card()),
+                      ),
                     ),
                     LayoutId(
                       id: _Slot.rest,
@@ -451,20 +475,19 @@ class TypingMagicGame extends MiniGame {
                 border: Border.all(color: enabled ? const Color(0xFFFFD23F) : const Color(0xFF99AAAA), width: 3),
                 borderRadius: BorderRadius.circular(14),
               ),
-              // TextField 처럼 enabled 를 알려 준다 — 웹 접근성(semantics) 켜짐 때 입력 요소가 disabled 가 되지 않게
-              child: Semantics(
-                label: '낱말 입력칸',
-                textField: true,
-                enabled: enabled,
-                child: Stack(
-                  alignment: Alignment.centerLeft,
-                  children: [
-                      // 자리표시 글자는 늘 같은 자리에 둔다 (없앴다 넣으면 입력칸 State 가 새로 만들어져 글자판 연결이 끊김)
-                      IgnorePointer(
-                        child: Text(_tc.text.isEmpty ? '여기에 써요' : '', style: ts.copyWith(color: const Color(0xFF8A8A8A)), maxLines: 1),
-                      ),
-                    IgnorePointer(
-                      ignoring: !enabled,
+              child: Stack(
+                alignment: Alignment.centerLeft,
+                children: [
+                  // 자리표시 글자는 늘 같은 자리에 둔다 (없앴다 넣으면 입력칸 State 가 새로 만들어져 글자판 연결이 끊김)
+                  IgnorePointer(
+                    child: Text(_tc.text.isEmpty ? '여기에 써요' : '', style: ts.copyWith(color: const Color(0xFF8A8A8A)), maxLines: 1),
+                  ),
+                  IgnorePointer(
+                    ignoring: !enabled,
+                    // TextField 처럼 enabled 만 알려 준다(EditableText 의 semantics 노드에 합쳐짐) — 웹 접근성(semantics)이 켜져 있을 때
+                    // 엔진이 입력 요소를 disabled 로 만들어 포커스가 안 들어가는 것을 막음
+                    child: Semantics(
+                      enabled: enabled,
                       child: EditableText(
                         controller: _tc,
                         focusNode: _fn,
@@ -487,8 +510,8 @@ class TypingMagicGame extends MiniGame {
                         onSubmitted: (_) => _requestSubmit(),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

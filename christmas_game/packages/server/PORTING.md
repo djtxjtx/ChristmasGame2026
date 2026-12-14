@@ -53,19 +53,19 @@ macOS `~/Library/Application Support/ChristmasGame2026`, Linux `~/.christmasgame
 | config, db, security, bootstrap, data_migrations | 같은 이름 | 전체 |
 | server.py | server.dart, helpers.dart, web.dart | 전체 (학생 페이지·학생 API·태그 라우팅·정적 파일) |
 | admin_api.py | admin_api.dart | 전체 라우트 |
-| play, shop, promo, games_registry, levels, crowd, awards, duels, event_state, netinfo | 같은 이름 | 함수 전체 (라우트는 server/admin_api 에 있음) |
+| play, shop, promo, games_registry, levels, crowd(test_v35_crowd.py 통과), awards, duels, event_state, netinfo | 같은 이름 | 함수 전체 (라우트는 server/admin_api 에 있음) |
 | main.py (headless) | bin/server.dart | 전체 (창(GUI)·자동 시작은 데스크톱 앱 단계에서) |
-| roster.py | roster.dart | **일부**: wifi_qr_text, qr_data_uri, join_url, promo_strip_html, PRINT_CSS_BASE, entrance_poster_html. 남음: 명단 업로드·검증·등록, 로그인 카드, `/l/<token>`, `/api/admin/roster/*` (register_roster) |
-| rank_groups.py | rank_groups.dart | **일부**: get_groups, group_for_grade, position, rank_up. 남음: register(학년대 랭킹 API·관리) |
-| help_i18n.py | help_i18n.dart | **일부**: norm_lang, student_lang. 남음: register(/me, 도움말 번역 API) |
-| pickup.py | pickup.dart | **일부**: ensure_schema, assign_code. 남음: register(일괄 승인·수령 확인 화면/API) |
+| roster.py | roster.dart, xlsx_io.dart, cp949.dart | 전체 (`/l/<token>` + 실패 제한, `/api/admin/roster/*` 양식·미리보기·검증·등록(한 트랜잭션)·결과 내려받기, 로그인 카드 재발급·인쇄, 포스터). xlsx 읽기/쓰기는 xlsx_io.dart(OOXML 직접), CP949 CSV 는 cp949.dart 표. test_v35_roster.py 통과 |
+| rank_groups.py | rank_groups.dart | 전체 (`/api/ranking/bands` 보드 모드, `/api/admin/rank_groups*`, 통계, export.csv/xlsx — xlsx 는 xlsx.dart `xlsxBytes`). test_v34_ranking.py 통과 |
+| help_i18n.py | help_i18n.dart | 전체 (`/me`, `/api/help`, `/api/me/help_lang`, `/api/admin/help_texts`). test_v34_help.py 통과 |
+| pickup.py | pickup.dart | 전체 (`/api/admin/order_batch/*` 일괄 승인(1건씩 shop.approve)·거절, `/api/admin/pickup/*`, 미수령 인쇄, `/admin/pickup`, `/api/shop/mygifts`, 수령 QR). test_v36_orders.py 통과 |
 | event_state.py | event_state.dart | 전체. 행사 종료/재개 라우트는 admin_api.dart 의 `/api/admin/event` (test_v36_event.py Dart 모드 통과) |
 | final_results.py | final_results.dart, xlsx.dart | 전체 (시상 순차 공개 `/api/board/awards`·`/api/admin/awards/*`, 시상 명단·인증서 인쇄, Excel 6개 시트 = xlsx.dart 의 OOXML 직접 쓰기, 결과 백업 zip = `VACUUM INTO` 복사본). test_v36_final.py 통과 |
 | announce.py, helpreq.py | 같은 이름 | 전체 (등록은 notice_feed.register 가 함께 한다 — Python 과 같음) |
 | notice_feed.py | notice_feed.dart | 전체. `app.afterRequest` 훅(=shelf 응답 후처리)으로 같은 규칙(200·JSON·/api/·preview 제외)에 xnotice 를 덧붙임. 키는 jsonify 처럼 정렬 |
 | treasure.py | treasure.dart | 전체 (`/treasure/<code>`, `/api/treasures/summary`, `/api/admin/treasures*`) |
 | tag_setup.py | tag_setup.dart | 전체 (`/setup/<token>` 도우미 쿠키, `/api/setup/*`, `/api/admin/tag_setup/*`, `/admin/print/tag_order`, `/api/admin/tags/order.csv`, rewrite_warning) |
-| supervisor.py | supervisor.dart | **일부**: note_tag_host, AutoBackup. 남음: IP 변경 경고·서버 재시작 감시(데스크톱 앱 쪽) |
+| supervisor.py | supervisor.dart | 전체. `ServerSupervisor`(500ms 감시, 죽은 HTTP 서버를 같은 포트로 다시 띄움 — bin/server.dart 가 사용), AutoBackup(10분·24개), IP 변경 경고, status_snapshot. Windows 전용(절전 방지 = FFI SetThreadExecutionState, 배터리 = powershell)은 다른 OS 에서 False/None, 자동 시작은 Python 처럼 .cmd 파일. test_v35_server_protect.py 통과(Windows 부분은 미검증) |
 | qrcode (라이브러리) | qr_image.dart | qr 4.0.1 + image 로 PNG(ECC M, box/border 는 Python 과 같은 의미) |
 
 남은 라우트를 옮길 때는 같은 이름의 Python 테스트(`tests/test_v34_*.py` … `test_v38_tag_setup.py`)를 Dart 모드로 돌려 확인한다(4절).
@@ -98,6 +98,16 @@ Dart 모드 동작(`legacy_python/tests/conftest.py` 끝 + `tests/dart_shim/`):
   빈 값으로 두기만 한다(event_state·announce·helpreq·tag_setup). Dart 서버의 시계는 하나이고 `clock.advance()` 가 이미 `/__test/clock` 으로
   그 시계를 앞당기기 때문이다. Python 연결 객체를 받는 함수(`shop.available_coins(conn, sid)`)는 대역에서 conn 을 빼고 부른다.
   v3.6~v3.8 RPC 함수 목록은 `test_hooks_v36.dart`.
+  v3.4~v3.6(roster·help_i18n·crowd·play·pickup·supervisor·netinfo·`app.url_map`) 은 `test_hooks_v35.dart`. 이 묶음의 대역 특이점:
+  - `monkeypatch.setattr(roster.security, "enc_pin", fn)`: 대역이 fn 을 테스트 프로세스의 작은 HTTP 콜백 서버에 등록하고
+    Dart `roster.encPinImpl` 이 그것을 부른다. fn 이 던진 예외는 그 요청을 보낸 `test_client` 호출에서 다시 던진다(Flask TESTING 과 같은 모양).
+  - `supervisor.ServerSupervisor(make_server, port)`: Dart 서버 프로세스 안에 같은 라우트의 감시 대상 서버를 그 포트로 띄운다.
+    `.srv.close()` = 그 서버를 강제로 닫기, `.restarts`·on_event 는 Dart 값. `AutoBackup(clock=)` 은 tick 마다 Python 시계 값을 넘긴다.
+  - `pickup.assign_code(c, oid)` 는 테스트가 Python 연결의 열린 트랜잭션을 넘기므로 대역이 같은 규칙으로 그 연결 위에서 실행한다
+    (커밋 전 행은 Dart 연결에서 안 보임). 부분 고유 인덱스는 Dart ensure_schema 가 만든다.
+  - `play.abandon_session(sid, owner_ok)`: 대역이 세션 행으로 owner_ok 를 계산해 참/거짓을 넘긴다.
+  - `app.url_map.iter_rules()` → `POST /__test/rpc {"fn": "app.url_rules"}` (web.dart `App.ruleList()`).
+  - 요청 경로의 비ASCII 문자는 werkzeug 처럼 퍼센트 인코딩해 보낸다.
 
 테스트 훅 (`CG_TEST_HOOKS=1` 일 때만, 아니면 404 — **운영에서는 절대 켜지 않는다**):
 `POST /__test/clock {"advance": 초}`, `POST /__test/reload_modules`, `POST /__test/rpc {"fn": "모듈.함수", "args": [], "kwargs": {}}`
