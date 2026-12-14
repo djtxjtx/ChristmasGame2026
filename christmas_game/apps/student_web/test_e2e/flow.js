@@ -1,7 +1,7 @@
 // 학생 사이트 전체 흐름 E2E (Chromium 휴대폰 에뮬레이션, 터치 켬). 결과는 JSON 한 줄.
 // 사용: node flow.js <BASE(dev proxy)> <폭 320|375|430> [스크린샷 폴더]
 // 흐름: 가입 → 로그아웃·로그인 → 태그 주소(/t/코드) → 소개 화면 → 지도 → 보물 태그 → 상점 신청(→선생님 승인→수령 QR)
-//       → 랭킹 → 도움말 언어(러시아어) → 공지 띠 → 선생님 도와주세요 → (게임 자리에서 공지 숨김)
+//       → 랭킹 → 도움말 언어(러시아어) → 공지 띠 → 선생님 도와주세요 → (GameHost 게임 중 공지·홍보·도와주세요 숨김)
 'use strict';
 const L = require('./lib');
 const { playwright } = L;
@@ -78,7 +78,7 @@ const lt = n => (n.label || n.text || '').replace(/\s+/g, ' ').trim();
     // 3) 태그 주소 → 미션 소개 화면
     await p.goto(BASE + '/t/E2EGAME');
     await L.waitUrl(p, /#\/play\/g_sample/, 15000);
-    await L.waitFor(p, 'start-btn', { timeout: 15000 });
+    await L.waitFor(p, '▶ 시작하기', { timeout: 15000 });
     step('tagToPlay', p.url().replace(BASE, ''));
     out.overflow.intro = await L.overflow(p);
     if (SHOT) await p.screenshot({ path: `${SHOT}/intro_${W}.png` });
@@ -169,13 +169,16 @@ const lt = n => (n.label || n.text || '').replace(/\s+/g, ' ').trim();
 
     // 11) 게임 자리(시작 후)에서는 공지 띠가 숨는다
     await L.go(p, BASE, '/play/g_sample');
-    await L.waitFor(p, 'start-btn', { timeout: 15000 });
+    await L.waitFor(p, '▶ 시작하기', { timeout: 15000 });
     step('noticeIntro', await L.exists(p, 'notice-banner intro'));
-    await L.tap(p, 'start-btn');
-    await L.waitFor(p, 'game-host-placeholder', { timeout: 8000 });
+    await L.tap(p, '▶ 시작하기', { role: 'button' });
+    await L.waitFor(p, '나가기', { timeout: 15000 });          // GameHost 게임 화면(HUD ✕)
+    await p.waitForTimeout(3500);                              // 카운트다운 3·2·1 → 플레이
     step('noticeDuringPlay', await L.exists(p, /^notice-banner/));
     step('promoDuringPlay', await L.exists(p, /^promo-slot/));
+    step('helpDuringPlay', await L.exists(p, /🙋 선생님 도와주세요/));
     out.overflow.play = await L.overflow(p);
+    if (SHOT) await p.screenshot({ path: `${SHOT}/play_${W}.png` });
 
     await ctx.close();
   } catch (e) {

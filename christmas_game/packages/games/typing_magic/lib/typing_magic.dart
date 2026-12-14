@@ -35,6 +35,7 @@ class TypingMagicGame extends MiniGame {
   bool _wasComposing = false;
   String _lastText = '';
   Timer? _fallback;
+  Timer? _refocusTimer;
   bool _kb = false;
 
   @override
@@ -51,12 +52,17 @@ class TypingMagicGame extends MiniGame {
       onChange: () => ctx.frame.tick(),
       onComplete: () {
         _fn.unfocus();
-        ctx.finish(sim.score, {'correct': sim.correct, 'answered': sim.answered, 'accuracy': sim.result()['accuracy']!});
+        ctx.finish(sim.score, {
+          'correct': sim.correct,
+          'answered': sim.answered,
+          'accuracy': sim.result()['accuracy']!,
+        });
       },
     );
     sim.load();
     _tc.addListener(_onText);
     _unhookIme = onImeCompositionEnd(_onDomCompositionEnd);
+    _unhookBlur = onDomInputBlur(_onDomInputBlur);
     ctx.setDebugTargets(_targets);
     exposeDebug('__typingDebug', _debugJson);
   }
@@ -94,7 +100,9 @@ class TypingMagicGame extends MiniGame {
   void destroy() {
     removeDebug('__typingDebug');
     _unhookIme?.call();
+    _unhookBlur?.call();
     _fallback?.cancel();
+    _refocusTimer?.cancel();
     _tc.dispose();
     _fn.dispose();
   }
@@ -104,6 +112,20 @@ class TypingMagicGame extends MiniGame {
   static bool _isComposing(TextEditingValue v) => (v.composing.isValid && !v.composing.isCollapsed) || imeComposing;
 
   void Function()? _unhookIme;
+  void Function()? _unhookBlur;
+
+  /// 브라우저 입력 요소의 포커스가 빠졌는데 FocusNode 는 포커스로 남은 경우(접근성 켜짐 + 버튼 누름) FocusNode 를 맞추고,
+  /// 키보드 모드로 치는 중이면 다시 포커스한다 (legacy: [확인]을 눌러도 글자판이 닫히지 않음).
+  void _onDomInputBlur() {
+    Timer(const Duration(milliseconds: 50), () {
+      if (domTextInputFocused || !_fn.hasFocus) return;
+      _fn.unfocus();
+      _refocusTimer?.cancel();
+      if (sim.started && !sim.ended && !sim.blocks && !ctx.isPaused) {
+        _refocusTimer = Timer(const Duration(milliseconds: 100), _refocus);
+      }
+    });
+  }
 
   /// 브라우저 compositionend: 조합 중 완료 키를 눌렀으면 판정, 아니면 자동 판정 (legacy onCompEnd)
   void _onDomCompositionEnd() {
@@ -178,7 +200,10 @@ class TypingMagicGame extends MiniGame {
       // 조합 중에 지우면 일부 안드로이드 글자판이 이전 글자를 되살린다 → 연결을 끊고 지운 뒤 다시 포커스
       _fn.unfocus();
       _tc.value = TextEditingValue.empty;
-      if (!sim.ended) WidgetsBinding.instance.addPostFrameCallback((_) => _refocus());
+      // 같은 프레임(또는 바로 다음 프레임)에 다시 포커스하면 웹 엔진의 semantics 입력 요소가 다시 붙지 않아
+      // (Flutter 는 포커스라고 알지만 DOM 입력 요소는 포커스 없음) 글자가 들어오지 않는다 → 프레임 몇 개 뒤에 다시 포커스
+      _refocusTimer?.cancel();
+      if (!sim.ended) _refocusTimer = Timer(const Duration(milliseconds: 100), _refocus);
     } else {
       _tc.value = TextEditingValue.empty;
     }
@@ -192,7 +217,9 @@ class TypingMagicGame extends MiniGame {
 
   void _begin() {
     if (!ctx.isPlaying) return;
-    if (sim.begin()) _fn.requestFocus(); // 사용자 터치 안에서 포커스 → 휴대폰 글자판
+    if (!sim.begin()) return;
+    _tc.value = TextEditingValue.empty;
+    _fn.requestFocus(); // 사용자 터치 안에서 포커스 → 휴대폰 글자판
   }
 
   void _switch() {
@@ -297,7 +324,12 @@ class TypingMagicGame extends MiniGame {
       'blocks': sim.blocks
           ? [
               for (var i = 0; i < sim.blockList.length && i < _blockKeys.length; i++)
-                {'t': sim.blockList[i].ch, 'used': sim.blockList[i].used, 'help': sim.blockList[i].help, 'r': rr(_blockKeys[i])},
+                {
+                  't': sim.blockList[i].ch,
+                  'used': sim.blockList[i].used,
+                  'help': sim.blockList[i].help,
+                  'r': rr(_blockKeys[i]),
+                },
             ]
           : null,
       'minTarget': mt.isFinite ? mt : null,
@@ -306,7 +338,8 @@ class TypingMagicGame extends MiniGame {
 
   // ---------------- 화면 ----------------
   @override
-  Widget build(BuildContext context) => ListenableBuilder(listenable: ctx.frame, builder: (context, _) => _view(context));
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: ctx.frame, builder: (context, _) => _view(context));
 
   Widget _view(BuildContext context) {
     return LayoutBuilder(
@@ -318,7 +351,11 @@ class TypingMagicGame extends MiniGame {
         return Container(
           key: _rootKey,
           decoration: const BoxDecoration(
-            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF18305E), Color(0xFF2B1A4F)]),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFF18305E), Color(0xFF2B1A4F)],
+            ),
           ),
           child: Stack(
             children: [
@@ -348,7 +385,10 @@ class TypingMagicGame extends MiniGame {
                             _form(big),
                             const SizedBox(height: 8),
                             _fb(),
-                            if (sim.allowBlocks) ...[const SizedBox(height: 8), _switchButton(_switchKey, big, wide: true)],
+                            if (sim.allowBlocks) ...[
+                              const SizedBox(height: 8),
+                              _switchButton(_switchKey, big, wide: true),
+                            ],
                           ] else ...[
                             _fb(),
                             const SizedBox(height: 8),
@@ -441,7 +481,10 @@ class TypingMagicGame extends MiniGame {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: i < filled ? const Color(0x267DFFB0) : null,
-              border: Border.all(color: i < filled ? const Color(0xFF7DFFB0) : const Color(0x8CFFFFFF), width: many ? 2 : 3),
+              border: Border.all(
+                color: i < filled ? const Color(0xFF7DFFB0) : const Color(0x8CFFFFFF),
+                width: many ? 2 : 3,
+              ),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
@@ -480,18 +523,24 @@ class TypingMagicGame extends MiniGame {
                 children: [
                   // 자리표시 글자는 늘 같은 자리에 둔다 (없앴다 넣으면 입력칸 State 가 새로 만들어져 글자판 연결이 끊김)
                   IgnorePointer(
-                    child: Text(_tc.text.isEmpty ? '여기에 써요' : '', style: ts.copyWith(color: const Color(0xFF8A8A8A)), maxLines: 1),
+                    child: Text(
+                      _tc.text.isEmpty ? '여기에 써요' : '',
+                      style: ts.copyWith(color: const Color(0xFF8A8A8A)),
+                      maxLines: 1,
+                    ),
                   ),
                   IgnorePointer(
                     ignoring: !enabled,
                     // TextField 처럼 enabled 만 알려 준다(EditableText 의 semantics 노드에 합쳐짐) — 웹 접근성(semantics)이 켜져 있을 때
                     // 엔진이 입력 요소를 disabled 로 만들어 포커스가 안 들어가는 것을 막음
+                    // enabled·readOnly 는 바꾸지 않는다: 포커스 요청과 같은 프레임에 설정이 바뀌면 웹 엔진이
+                    // (semantics 입력 요소가 붙기 전) TextInput.updateConfig 에서 null 오류를 낸다. 시작 전에는
+                    // IgnorePointer 로 막고 포커스를 주지 않는다.
                     child: Semantics(
-                      enabled: enabled,
+                      enabled: true,
                       child: EditableText(
                         controller: _tc,
                         focusNode: _fn,
-                        readOnly: !enabled,
                         style: ts,
                         cursorColor: const Color(0xFF7A3FD0),
                         backgroundCursorColor: const Color(0xFFBBBBBB),
@@ -569,7 +618,11 @@ class TypingMagicGame extends MiniGame {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: EmojiText(
           '🧩 글자 블록으로 하기',
-          style: TextStyle(fontSize: _kb && !big ? 17 : 20, fontWeight: FontWeight.w800, color: const Color(0xFFFFFFFF)),
+          style: TextStyle(
+            fontSize: _kb && !big ? 17 : 20,
+            fontWeight: FontWeight.w800,
+            color: const Color(0xFFFFFFFF),
+          ),
         ),
       ),
     );
@@ -611,7 +664,9 @@ class TypingMagicGame extends MiniGame {
         ? const Color(0xFF4A5A7A)
         : (shaking
               ? const Color(0xFFFFB3B3)
-              : (b.help ? Color.lerp(const Color(0xFFFFF7E0), const Color(0xFFFFF3A8), helpGlow)! : const Color(0xFFFFF7E0)));
+              : (b.help
+                    ? Color.lerp(const Color(0xFFFFF7E0), const Color(0xFFFFF3A8), helpGlow)!
+                    : const Color(0xFFFFF7E0)));
     return Semantics(
       button: true,
       label: '글자 ${b.ch}',
@@ -641,7 +696,11 @@ class TypingMagicGame extends MiniGame {
                 ),
                 child: Text(
                   b.ch,
-                  style: TextStyle(fontSize: 38, fontWeight: FontWeight.w800, color: b.used ? const Color(0xFF9FB0D0) : const Color(0xFF3A2A00)),
+                  style: TextStyle(
+                    fontSize: 38,
+                    fontWeight: FontWeight.w800,
+                    color: b.used ? const Color(0xFF9FB0D0) : const Color(0xFF3A2A00),
+                  ),
                 ),
               ),
             ),
@@ -664,7 +723,10 @@ class TypingMagicGame extends MiniGame {
               if (tNow - s.at < 0.9)
                 Positioned(
                   left: cons.maxWidth * s.left / 100 - 16,
-                  top: cons.maxHeight * s.top / 100 - 16 - 90 * Curves.easeOut.transform(((tNow - s.at) / 0.9).clamp(0.0, 1.0)),
+                  top:
+                      cons.maxHeight * s.top / 100 -
+                      16 -
+                      90 * Curves.easeOut.transform(((tNow - s.at) / 0.9).clamp(0.0, 1.0)),
                   child: Opacity(
                     opacity: 1 - Curves.easeOut.transform(((tNow - s.at) / 0.9).clamp(0.0, 1.0)),
                     child: Transform.scale(
@@ -725,7 +787,10 @@ class _TmLayout extends MultiChildLayoutDelegate {
   void performLayout(Size size) {
     final w = BoxConstraints.tightFor(width: size.width);
     final top = layoutChild(_Slot.top, w.copyWith(minHeight: 0, maxHeight: size.height));
-    final rest = layoutChild(_Slot.rest, BoxConstraints(minWidth: size.width, maxWidth: size.width, maxHeight: size.height));
+    final rest = layoutChild(
+      _Slot.rest,
+      BoxConstraints(minWidth: size.width, maxWidth: size.width, maxHeight: size.height),
+    );
     final room = math.max(0.0, size.height - top.height - rest.height - 3 * gap);
     final card = layoutChild(_Slot.card, BoxConstraints(minWidth: size.width, maxWidth: size.width, maxHeight: room));
     final decoH = math.max(0.0, room - card.height);

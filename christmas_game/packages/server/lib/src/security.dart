@@ -9,6 +9,7 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -162,6 +163,13 @@ String hashSecret(String secret, [int iterations = 120000]) {
   final dk = pbkdf2Sha256(utf8.encode(secret), utf8.encode(salt), iterations);
   return 'pbkdf2\$$iterations\$$salt\$${_hex(dk)}';
 }
+
+/// [hashSecret] 을 별도 isolate 에서 계산 (요청 처리 isolate 를 막지 않게 — 동시 가입·로그인 부하 대비).
+Future<String> hashSecretAsync(String secret, [int iterations = 120000]) =>
+    Isolate.run(() => hashSecret(secret, iterations));
+
+/// [checkSecret] 을 별도 isolate 에서 계산.
+Future<bool> checkSecretAsync(String secret, String? stored) => Isolate.run(() => checkSecret(secret, stored));
 
 /// 상수 시간 비교.
 bool constantTimeEquals(List<int> a, List<int> b) {

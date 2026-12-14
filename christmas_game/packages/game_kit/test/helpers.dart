@@ -16,6 +16,10 @@ class RecordingBackend implements GameBackend {
   final submitScript = <Object>[];
   Map<String, dynamic> resumeResponse = {'ok': true};
 
+  /// 소개 화면 그림 카드 (null 이면 기본 2장).
+  List<Map<String, dynamic>>? cards;
+  String? description;
+
   @override
   Future<Map<String, dynamic>> info(String gameId, {bool preview = false, String? difficulty, String? mode}) async {
     calls.add('info');
@@ -38,10 +42,12 @@ class RecordingBackend implements GameBackend {
         'entry_url': '/games/probe/game.js?v=1',
         'asset_base': '/games/probe/',
         'orientation': 'portrait',
-        'howto_cards': [
-          {'icon': '⭐', 'gesture': 'tap', 'text': '눌러요', 'text_ru': 'Нажми'},
-          {'icon': '⏱️', 'text': '빨리'},
-        ],
+        'description': ?description,
+        'howto_cards': cards ??
+            [
+              {'icon': '⭐', 'gesture': 'tap', 'text': '눌러요', 'text_ru': 'Нажми'},
+              {'icon': '⏱️', 'text': '빨리'},
+            ],
       },
     };
   }

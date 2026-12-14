@@ -21,13 +21,15 @@ const _usage = '''사용법: server [--port 8080] [--host 0.0.0.0] [--data-dir �
   --port         접속 포트 (기본: 설정의 port, 없으면 8080)
   --host         연결을 받을 주소 (기본 0.0.0.0 = 학원 Wi-Fi 의 모든 휴대폰)
   --data-dir     데이터 폴더 (DB·업로드·백업). 환경변수 CG_DATA_DIR 로도 지정
-  --program-dir  프로그램 폴더 (games/, seed/, static/, web/)''';
+  --program-dir  프로그램 폴더 (games/, seed/, static/, web/)
+  --web-dir      학생 웹(Flutter) 빌드 폴더 (기본: <프로그램 폴더>/web, 환경변수 CG_WEB_DIR)''';
 
 Future<void> main(List<String> argv) async {
   int? port;
   var host = '0.0.0.0';
   String? dataDir;
   String? programDir;
+  String? webDir;
   for (var i = 0; i < argv.length; i++) {
     final a = argv[i];
     String next() {
@@ -51,6 +53,8 @@ Future<void> main(List<String> argv) async {
         dataDir = next();
       case '--program-dir':
         programDir = next();
+      case '--web-dir':
+        webDir = next();
       case '-h' || '--help':
         stdout.writeln(_usage);
         return;
@@ -60,7 +64,7 @@ Future<void> main(List<String> argv) async {
     }
   }
 
-  final cfg = Config.init(dataDir: dataDir, programDir: programDir);
+  final cfg = Config.init(dataDir: dataDir, programDir: programDir, webDir: webDir);
   bootstrap.initAll(backup: true); // 시작 백업 → 스키마 → 기본값 → 마이그레이션
   await netinfo.refreshLanIps();
   port ??= int.tryParse('${db.getSetting('port', defaultPort)}') ?? defaultPort;

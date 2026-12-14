@@ -46,21 +46,41 @@ void localSet(String key, String value) {
 bool _imeComposing = false;
 bool _imeHooked = false;
 final List<void Function()> _imeEnd = [];
+final List<void Function()> _inputBlur = [];
+
+bool _isTextInput(JSAny? el) {
+  if (el == null || !el.isA<JSObject>()) return false;
+  final tag = (el as JSObject).getProperty<JSAny?>('tagName'.toJS);
+  if (tag == null || !tag.isA<JSString>()) return false;
+  final t = (tag as JSString).toDart.toUpperCase();
+  return t == 'INPUT' || t == 'TEXTAREA';
+}
 
 void _hookIme() {
   if (_imeHooked) return;
   _imeHooked = true;
   try {
     final doc = globalContext.getProperty<JSObject>('document'.toJS);
-    void on(String type, void Function() f) => doc.callMethod<JSAny?>('addEventListener'.toJS, type.toJS, ((JSAny? _) => f()).toJS, true.toJS);
-    on('compositionstart', () => _imeComposing = true);
-    on('compositionend', () {
+    void on(String type, void Function(JSObject? e) f) => doc.callMethod<JSAny?>(
+      'addEventListener'.toJS,
+      type.toJS,
+      ((JSAny? e) => f(e != null && e.isA<JSObject>() ? e as JSObject : null)).toJS,
+      true.toJS,
+    );
+    on('compositionstart', (_) => _imeComposing = true);
+    on('compositionend', (_) {
       _imeComposing = false;
       for (final f in List.of(_imeEnd)) {
         f();
       }
     });
-    on('focusin', () => _imeComposing = false);
+    on('focusin', (_) => _imeComposing = false);
+    on('focusout', (e) {
+      if (!_isTextInput(e?.getProperty<JSAny?>('target'.toJS))) return;
+      for (final f in List.of(_inputBlur)) {
+        f();
+      }
+    });
   } catch (_) {}
 }
 
@@ -75,4 +95,33 @@ void Function() onImeCompositionEnd(void Function() fn) {
   _hookIme();
   _imeEnd.add(fn);
   return () => _imeEnd.remove(fn);
+}
+
+// ---------------- 입력 요소 포커스 ----------------
+// 접근성(semantics)이 켜져 있으면 글자 칸 밖(버튼 등)을 누를 때 브라우저 입력 요소의 포커스가 빠져도 Flutter 의 FocusNode 는
+// 포커스로 남는다 → 다시 눌러도 requestFocus 가 아무 일도 안 해서 글자가 안 들어간다. 게임이 이 알림으로 FocusNode 를 맞춘다.
+
+/// 지금 브라우저 포커스가 글자 입력 요소에 있는지.
+bool get domTextInputFocused {
+  try {
+    JSAny? a = globalContext.getProperty<JSObject>('document'.toJS).getProperty<JSAny?>('activeElement'.toJS);
+    // shadow DOM 안쪽까지
+    for (var i = 0; i < 4 && a != null && a.isA<JSObject>(); i++) {
+      final sr = (a as JSObject).getProperty<JSAny?>('shadowRoot'.toJS);
+      if (sr == null || !sr.isA<JSObject>()) break;
+      final inner = (sr as JSObject).getProperty<JSAny?>('activeElement'.toJS);
+      if (inner == null) break;
+      a = inner;
+    }
+    return _isTextInput(a);
+  } catch (_) {
+    return false;
+  }
+}
+
+/// 글자 입력 요소에서 포커스가 빠질 때(focusout) 부를 함수 등록. 돌려준 함수로 해제.
+void Function() onDomInputBlur(void Function() fn) {
+  _hookIme();
+  _inputBlur.add(fn);
+  return () => _inputBlur.remove(fn);
 }

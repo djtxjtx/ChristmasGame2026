@@ -10,7 +10,7 @@ export 'src/context.dart' show GameContext, FrameNotifier;
 export 'src/controller.dart' show GameSessionController, GameMessage, MessageAction;
 export 'src/host/game_host.dart';
 export 'src/host/ui.dart' show EmojiBuilder, TextBuilder, CgColors;
-export 'src/host/views.dart' show SlotBuilder;
+export 'src/host/views.dart' show SlotBuilder, HudTextChip;
 export 'src/hud.dart';
 export 'src/input.dart';
 export 'src/manifest.dart';

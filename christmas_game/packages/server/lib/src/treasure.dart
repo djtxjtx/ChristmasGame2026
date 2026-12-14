@@ -10,6 +10,7 @@ import 'db.dart' as db;
 import 'event_state.dart' as event_state;
 import 'helpers.dart';
 import 'security.dart' as security;
+import 'student_web.dart' as student_web;
 import 'web.dart';
 
 const kind = 'TREASURE';
@@ -325,14 +326,21 @@ void register(App app) {
     final fresh = req.arg('new') == '1';
     final summ = studentSummary(st['id']);
     final foundMsg = pyStr(pyOr(cfg['found_msg'], ''));
-    return page('treasure.html', vars: {
+    final vars = <String, Object?>{
       'emoji': pyOr(cfg['emoji'], '🎁'),
       'title': fresh ? headline(tag['name'], f['coins']) : msgAlready,
       'sub': fresh ? foundMsg : "숨은 보물 '${tag['name']}'${_josa(tag['name'], '은는')} 이미 찾았어요. 다른 보물도 찾아보세요!",
       'note': (!fresh && foundMsg.isNotEmpty) ? foundMsg : '',
       'progress': truthy(summ['total']) ? '찾은 보물 ${summ['found']}/${summ['total']}' : '',
       'state': fresh ? 'new' : 'already',
-    });
+    };
+    // v4 학생 웹: 같은 글(일반 텍스트)을 해시 화면 주소로 넘긴다 (ROUTES.md)
+    if (student_web.enabled) {
+      return redirect(student_web.routeRedirect('/treasure', {
+        for (final k in const ['state', 'emoji', 'title', 'sub', 'note', 'progress']) k: pyStr(vars[k]),
+      })).change(headers: {'cache-control': 'no-store'});
+    }
+    return page('treasure.html', vars: vars);
   });
 
   app.get('/api/treasures/summary', studentRequired((req, st) => jsonResponse({...studentSummary(st['id']), 'ok': true})));

@@ -50,6 +50,7 @@ class CodeBreakerGame extends MiniGame {
     sim.load();
     _tc.addListener(_onText);
     _unhookIme = onImeCompositionEnd(_onDomCompositionEnd);
+    _unhookBlur = onDomInputBlur(_onDomInputBlur);
     ctx.setDebugTargets(_targets);
     exposeDebug('__code_breakerDebug', _debugJson);
   }
@@ -87,6 +88,7 @@ class CodeBreakerGame extends MiniGame {
   void destroy() {
     removeDebug('__code_breakerDebug');
     _unhookIme?.call();
+    _unhookBlur?.call();
     _judgeFallback?.cancel();
     _tc.dispose();
     _fn.dispose();
@@ -106,6 +108,15 @@ class CodeBreakerGame extends MiniGame {
   }
 
   void Function()? _unhookIme;
+  void Function()? _unhookBlur;
+
+  /// 브라우저 입력 요소의 포커스가 빠졌는데 FocusNode 는 포커스로 남은 경우(접근성 켜짐 + 버튼 누름) FocusNode 를 맞춘다
+  /// → 입력칸을 다시 누르면 requestFocus 가 제대로 글자판을 연다.
+  void _onDomInputBlur() {
+    Timer(const Duration(milliseconds: 50), () {
+      if (!domTextInputFocused && _fn.hasFocus) _fn.unfocus();
+    });
+  }
 
   /// 브라우저 compositionend → 조합 중에 [확인]을 눌렀으면 이제 판정 (legacy compositionend)
   void _onDomCompositionEnd() {
@@ -205,7 +216,9 @@ class CodeBreakerGame extends MiniGame {
     final c = sim.cur;
     final type = c?.type;
     return jsonEncode({
-      'current': c == null ? null : {'index': sim.qi, 'type': type, 'answer': c.answer, 'locked': sim.locked, 'calc': c.calc},
+      'current': c == null
+          ? null
+          : {'index': sim.qi, 'type': type, 'answer': c.answer, 'locked': sim.locked, 'calc': c.calc},
       'level': sim.level,
       'wordChoice': sim.wordChoice,
       'count': sim.questions.length,
@@ -217,8 +230,12 @@ class CodeBreakerGame extends MiniGame {
       'composing': _composing,
       'pendingJudge': _pendingJudge,
       'focused': _fn.hasFocus,
-      'feedback': sim.feedback == null ? null : {'ok': sim.feedback!.ok, 'gained': sim.feedback!.gained, 'shown': sim.feedback!.shown},
-      'choices': type == 'choice' ? [for (var i = 0; i < (c!.choices?.length ?? 0) && i < 4; i++) rr(_choiceKeys[i])] : const [],
+      'feedback': sim.feedback == null
+          ? null
+          : {'ok': sim.feedback!.ok, 'gained': sim.feedback!.gained, 'shown': sim.feedback!.shown},
+      'choices': type == 'choice'
+          ? [for (var i = 0; i < (c!.choices?.length ?? 0) && i < 4; i++) rr(_choiceKeys[i])]
+          : const [],
       'keys': type == 'number' ? {for (final k in _padKeys) k: rr(_padKeyW[k]!)} : null,
       'input': type == 'text' ? rr(_inputKey) : null,
       'ok': type == 'text' ? rr(_okKey) : null,
@@ -242,7 +259,12 @@ class CodeBreakerGame extends MiniGame {
         return Container(
           key: _rootKey,
           decoration: const BoxDecoration(
-            gradient: RadialGradient(center: Alignment(0, -1), radius: 1.4, colors: [Color(0xFF3B1D6E), Color(0xFF160B33)], stops: [0, 0.7]),
+            gradient: RadialGradient(
+              center: Alignment(0, -1),
+              radius: 1.4,
+              colors: [Color(0xFF3B1D6E), Color(0xFF160B33)],
+              stops: [0, 0.7],
+            ),
           ),
           child: Stack(
             children: [
@@ -416,7 +438,12 @@ class CodeBreakerGame extends MiniGame {
           },
           child: Text(
             k,
-            style: TextStyle(fontSize: ok ? 20 : keyFs, fontWeight: FontWeight.w800, color: const Color(0xFFFFFFFF), height: 1.1),
+            style: TextStyle(
+              fontSize: ok ? 20 : keyFs,
+              fontWeight: FontWeight.w800,
+              color: const Color(0xFFFFFFFF),
+              height: 1.1,
+            ),
           ),
         ),
       );
@@ -438,7 +465,12 @@ class CodeBreakerGame extends MiniGame {
             ),
             child: Text(
               sim.padValue,
-              style: TextStyle(fontSize: dispH * 0.6, fontWeight: FontWeight.w800, letterSpacing: 6, color: const Color(0xFFFFE9A8)),
+              style: TextStyle(
+                fontSize: dispH * 0.6,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 6,
+                color: const Color(0xFFFFE9A8),
+              ),
             ),
           ),
         ),
@@ -486,7 +518,11 @@ class CodeBreakerGame extends MiniGame {
                     children: [
                       // 자리표시 글자는 늘 같은 자리에 둔다 (없앴다 넣으면 입력칸 State 가 새로 만들어져 글자판 연결이 끊김)
                       IgnorePointer(
-                        child: Text(_tc.text.isEmpty ? placeholder : '', style: ts.copyWith(color: const Color(0xFF8A8A8A)), maxLines: 1),
+                        child: Text(
+                          _tc.text.isEmpty ? placeholder : '',
+                          style: ts.copyWith(color: const Color(0xFF8A8A8A)),
+                          maxLines: 1,
+                        ),
                       ),
                       // TextField 처럼 enabled 만 알려 준다(EditableText 의 semantics 노드에 합쳐짐) — 웹 접근성(semantics)이 켜져 있을 때
                       // 엔진이 입력 요소를 disabled 로 만들어 포커스가 안 들어가는 것을 막음
@@ -635,7 +671,9 @@ class _PressButtonState extends State<_PressButton> {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: w.color,
-              gradient: w.gradient == null ? null : LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: w.gradient!),
+              gradient: w.gradient == null
+                  ? null
+                  : LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: w.gradient!),
               borderRadius: BorderRadius.circular(w.radius),
               boxShadow: _down ? null : [BoxShadow(color: w.shadow, offset: Offset(0, w.shadowY))],
             ),

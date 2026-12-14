@@ -35,12 +35,18 @@ class Config {
   /// CG_TEST_HOOKS=1 일 때만 true. 운영에서는 절대 켜지 않는다.
   final bool testHooks;
 
-  Config._(this.dataDirPath, this.programDir, this.gamesDir, this.seedDir, this.staticDir, this.webDir, this.testHooks);
+  /// CG_STUDENT_WEB=0 이면 web/ 이 있어도 예전 HTML 학생 화면을 쓴다.
+  final bool studentWebAllowed;
+
+  Config._(this.dataDirPath, this.programDir, this.gamesDir, this.seedDir, this.staticDir, this.webDir, this.testHooks,
+      this.studentWebAllowed);
 
   static Config? _instance;
   static Config get instance => _instance ?? (throw StateError('Config.init() 을 먼저 호출하세요'));
 
-  static Config init({String? dataDir, String? programDir, Map<String, String>? env}) {
+  /// [webDir]: 학생 웹 빌드 폴더 (기본 `<프로그램>/web`, 환경변수 `CG_WEB_DIR`). index.html 이 있으면 학생 화면은
+  /// Flutter 웹(student_web.dart)이 맡고, 없으면 예전 HTML 화면(static/student)을 그대로 쓴다.
+  static Config init({String? dataDir, String? programDir, String? webDir, Map<String, String>? env}) {
     final e = env ?? Platform.environment;
     final data = dataDir ?? (e['CG_DATA_DIR']?.isNotEmpty == true ? e['CG_DATA_DIR']! : defaultDataDir(e));
     final prog = programDir ?? (e['CG_PROGRAM_DIR']?.isNotEmpty == true ? e['CG_PROGRAM_DIR']! : _defaultProgramDir());
@@ -52,8 +58,9 @@ class Config {
       p.absolute(games),
       p.absolute(p.join(prog, 'seed')),
       p.absolute(p.join(prog, 'static')),
-      p.absolute(p.join(prog, 'web')),
+      p.absolute(webDir ?? (e['CG_WEB_DIR']?.isNotEmpty == true ? e['CG_WEB_DIR']! : p.join(prog, 'web'))),
       e['CG_TEST_HOOKS'] == '1',
+      e['CG_STUDENT_WEB'] != '0',
     );
     _instance = cfg;
     cfg.dataDir();

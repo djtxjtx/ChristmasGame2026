@@ -1,0 +1,29 @@
+name: cg_teacher_desktop
+description: "크리스마스 미션 교사용 데스크톱 앱 (Flutter macOS·Windows, v4.0) — 서버 내장 + 관리자 화면"
+publish_to: 'none'
+version: 4.0.0+1
+resolution: workspace
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  cg_server:
+    path: ../../packages/server
+  flutter_riverpod: ^3.5.0
+  file_selector: ^1.0.3
+  url_launcher: ^6.3.2
+  path: any
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

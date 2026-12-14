@@ -6,6 +6,7 @@ workspace:
   - packages/core
   - packages/server
   - apps/student_web
+  - apps/teacher_desktop
   - packages/game_kit
   - tool/game_harness
   # BEGIN GENERATED GAME PACKAGES (tool/gen_game_registry.dart — 손으로 고치지 마세요)

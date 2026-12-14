@@ -66,7 +66,13 @@ class EmojiImage extends StatelessWidget {
         ),
       );
     }
-    return Image.asset(emojiAsset(key), width: size, height: size, filterQuality: FilterQuality.medium, gaplessPlayback: true);
+    return Image.asset(
+      emojiAsset(key),
+      width: size,
+      height: size,
+      filterQuality: FilterQuality.medium,
+      gaplessPlayback: true,
+    );
   }
 }
 

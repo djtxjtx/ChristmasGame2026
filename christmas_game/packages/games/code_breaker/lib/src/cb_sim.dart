@@ -221,7 +221,13 @@ class CodeBreakerSim {
         d[1] = _ri(1, 5);
       }
       final a = _ri(0, 1), b = _ri(0, 1);
-      return _numQ('그림 암호', '그림을 숫자로 바꿔서 더해요!', [_legend(s.sublist(0, 2), d), '${s[a]} + ${s[b]}  =  ?'], d[a] + d[b], '${d[a]}+${d[b]}');
+      return _numQ(
+        '그림 암호',
+        '그림을 숫자로 바꿔서 더해요!',
+        [_legend(s.sublist(0, 2), d), '${s[a]} + ${s[b]}  =  ?'],
+        d[a] + d[b],
+        '${d[a]}+${d[b]}',
+      );
     }
     if (l == 2) {
       d = _distinct(2, 2, 9);
@@ -230,15 +236,24 @@ class CodeBreakerSim {
         c = _ri(1, 9);
       }
       d.add(c);
-      return _numQ('그림 암호', '그림을 숫자로 바꿔서 계산해요!', [_legend(s.sublist(0, 3), d), '${s[0]} + ${s[1]} − ${s[2]}  =  ?'], d[0] + d[1] - d[2]);
+      return _numQ('그림 암호', '그림을 숫자로 바꿔서 계산해요!', [
+        _legend(s.sublist(0, 3), d),
+        '${s[0]} + ${s[1]} − ${s[2]}  =  ?',
+      ], d[0] + d[1] - d[2]);
     }
     if (l == 3) {
       d = _distinct(2, 2, 9);
-      return _numQ('그림 곱셈 암호', '그림을 숫자로 바꿔서 곱해요!', [_legend(s.sublist(0, 2), d), '${s[0]} × ${s[1]}  =  ?'], d[0] * d[1]);
+      return _numQ('그림 곱셈 암호', '그림을 숫자로 바꿔서 곱해요!', [
+        _legend(s.sublist(0, 2), d),
+        '${s[0]} × ${s[1]}  =  ?',
+      ], d[0] * d[1]);
     }
     if (l == 4) {
       d = _distinct(3, 2, 9);
-      return _numQ('그림 계산 암호', '계산 순서를 지켜요! (곱셈 먼저)', [_legend(s.sublist(0, 3), d), '${s[0]} + ${s[1]} × ${s[2]}  =  ?'], d[0] + d[1] * d[2]);
+      return _numQ('그림 계산 암호', '계산 순서를 지켜요! (곱셈 먼저)', [
+        _legend(s.sublist(0, 3), d),
+        '${s[0]} + ${s[1]} × ${s[2]}  =  ?',
+      ], d[0] + d[1] * d[2]);
     }
     d = _distinct(3, 2, 9);
     final q = '식을 보고 ${s[2]} 가 나타내는 숫자를 찾아요!';
@@ -265,13 +280,19 @@ class CodeBreakerSim {
       final k = _ri(1, 3);
       final plain = [_ri(0, 9), _ri(0, 9), _ri(0, 9)];
       final cipher = _shiftDigits(plain, k);
-      return _numQ('숫자 밀기 암호', '숫자마다 $k씩 더해서 암호를 만들어요. (9 다음은 0이에요)', ['원래 숫자: ${plain.join(' ')}', '암호: ? ? ?'], cipher.join());
+      return _numQ('숫자 밀기 암호', '숫자마다 $k씩 더해서 암호를 만들어요. (9 다음은 0이에요)', [
+        '원래 숫자: ${plain.join(' ')}',
+        '암호: ? ? ?',
+      ], cipher.join());
     }
     if (l == 4) {
       final k = _ri(2, 5);
       final plain = [_ri(0, 9), _ri(0, 9), _ri(0, 9)];
       final cipher = _shiftDigits(plain, k);
-      return _numQ('거꾸로 암호', '원래 숫자마다 $k씩 더해서 만든 암호예요. (9 다음은 0) 원래 숫자를 찾아요!', ['암호: ${cipher.join(' ')}', '원래 숫자: ? ? ?'], plain.join());
+      return _numQ('거꾸로 암호', '원래 숫자마다 $k씩 더해서 만든 암호예요. (9 다음은 0) 원래 숫자를 찾아요!', [
+        '암호: ${cipher.join(' ')}',
+        '원래 숫자: ? ? ?',
+      ], plain.join());
     }
     final k = _ri(2, 8);
     final ex = [_ri(0, 9), _ri(0, 9)];
@@ -373,7 +394,8 @@ class CodeBreakerSim {
         ans = v;
       }
     }
-    return CbQuestion(type: 'number', title: '숫자 규칙', q: '규칙을 찾아 ? 에 들어갈 숫자를 숫자판으로 눌러요!', lines: ['${t.join(', ')}, ?'])..answer = '$ans';
+    return CbQuestion(type: 'number', title: '숫자 규칙', q: '규칙을 찾아 ? 에 들어갈 숫자를 숫자판으로 눌러요!', lines: ['${t.join(', ')}, ?'])
+      ..answer = '$ans';
   }
 
   List<String> _chars(String w) => [for (final r in w.runes) String.fromCharCode(r)];
@@ -469,7 +491,13 @@ class CodeBreakerSim {
       }
       list.add(q);
     }
-    final gens = _shuffle(<CbQuestion Function(int)>[genCalc, genSymbol, genPattern, genWord, if (level > 2) genCaesar]);
+    final gens = _shuffle(<CbQuestion Function(int)>[
+      genCalc,
+      genSymbol,
+      genPattern,
+      genWord,
+      if (level > 2) genCaesar,
+    ]);
     for (var i = 0; i < nGen; i++) {
       list.add(gens[i % gens.length](level));
     }

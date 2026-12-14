@@ -2,8 +2,9 @@
 """학생 웹 E2E 전체 실행기.
 
 1) (선택) Flutter Web 빌드: JS(--no-web-resources-cdn) + Wasm(--wasm, build/web_wasm)
-2) legacy Python 서버를 임시 데이터 폴더(CG_DATA_DIR)로 띄움 → 실제 행사 DB 를 건드리지 않음
-3) tool/dev_proxy.py 로 빌드 폴더 + 서버를 한 출처로 묶음 (JS 빌드, Wasm 빌드 각각)
+2) 서버 (기본 --server dart): v4 Dart 서버(packages/server)를 임시 데이터 폴더로 띄우고, 빌드를 배포 형태
+   (tool/fingerprint_web.py: 해시 이름 + .gz/.br)로 만들어 --web-dir 로 내려 준다 (JS 빌드, Wasm 빌드 각각 서버 1개).
+   --server python: legacy Python 서버 + tool/dev_proxy.py (예전 방식)
 4) Node Playwright 검사 실행: flow.js(320/375/430) · ime.js · pages.js · setup.js · renderer.js · firstload.js
 5) size_report.py 로 첫 접속 전송량(gzip/brotli) 계산, 판정 요약 출력. 실패가 있으면 종료 코드 1.
 
@@ -29,6 +30,8 @@ APP = os.path.dirname(HERE)
 ROOT = os.path.abspath(os.path.join(APP, "..", ".."))          # christmas_game
 REPO = os.path.dirname(ROOT)                                    # ChristmasGame2026
 LEGACY = os.path.join(REPO, "legacy_python")
+sys.path.insert(0, os.path.join(ROOT, "test_e2e"))
+import dart_server  # noqa: E402
 
 
 def free_port():
@@ -108,6 +111,7 @@ def check_flow(c, w, d):
     c(f"[{w}] 선생님 도와주세요 요청", str(s.get("helpRequest", "")).startswith("help-status") and s.get("helpRequestAdmin") is True)
     c(f"[{w}] 소개 화면 공지 띠 / 게임 중 숨김", s.get("noticeIntro") is True and s.get("noticeDuringPlay") is False)
     c(f"[{w}] 게임 중 홍보 없음", s.get("promoDuringPlay") is False)
+    c(f"[{w}] 게임 중 도와주세요 없음", s.get("helpDuringPlay") is False)
     promo = d.get("promo") or {}
     hs = {k: v and v.get("h") for k, v in promo.items()}
     c(f"[{w}] 홍보 슬롯 고정 크기·화면 안", promo and all(v and v["right"] <= w for v in promo.values()) and len(set(hs.values())) == 1, hs)
@@ -118,6 +122,7 @@ def main():
     ap.add_argument("--skip-build", action="store_true")
     ap.add_argument("--no-wasm", action="store_true")
     ap.add_argument("--shots", default="")
+    ap.add_argument("--server", choices=["dart", "python"], default="dart")
     ap.add_argument("--out", default=os.path.join(APP, "build", "e2e_results.json"))
     a = ap.parse_args()
 
@@ -128,23 +133,40 @@ def main():
     results = {}
     c = Checker()
     try:
-        sp = free_port()
-        procs.append(subprocess.Popen([sys.executable, "-m", "app.main", "--headless", "--port", str(sp)], cwd=LEGACY,
-                                      env=dict(os.environ, CG_DATA_DIR=data), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
-        if not wait_http(f"http://127.0.0.1:{sp}/api/ping"):
-            raise SystemExit("legacy 서버가 뜨지 않았어요")
-        pj = free_port()
-        proxy = os.path.join(ROOT, "tool", "dev_proxy.py")
-        procs.append(subprocess.Popen([sys.executable, proxy, "--build", os.path.join(APP, "build", "web"),
-                                       "--upstream", f"http://127.0.0.1:{sp}", "--port", str(pj), "--quiet"], stdout=subprocess.DEVNULL))
-        base = f"http://127.0.0.1:{pj}"
+        js_build, wasm_build = os.path.join(APP, "build", "web"), os.path.join(APP, "build", "web_wasm")
+        size_build, size_build_wasm = js_build, wasm_build
         wasm_base = ""
-        if not a.no_wasm and os.path.isdir(os.path.join(APP, "build", "web_wasm")):
-            pw = free_port()
-            procs.append(subprocess.Popen([sys.executable, proxy, "--build", os.path.join(APP, "build", "web_wasm"),
-                                           "--upstream", f"http://127.0.0.1:{sp}", "--port", str(pw), "--quiet"], stdout=subprocess.DEVNULL))
-            wasm_base = f"http://127.0.0.1:{pw}"
+        if a.server == "dart":
+            # v4 Dart 서버가 배포 형태(해시 이름 + 미리 압축) 빌드를 직접 내려 준다
+            js_dist = dart_server.dist_of(js_build, "web")
+            srv = dart_server.DartServer(os.path.join(data, "js"), web_dir=js_dist).start()
+            procs.append(srv.proc)
+            base = srv.base
+            size_build = js_dist
+            if not a.no_wasm and os.path.isdir(wasm_build):
+                wasm_dist = dart_server.dist_of(wasm_build, "web_wasm")
+                srv2 = dart_server.DartServer(os.path.join(data, "wasm"), web_dir=wasm_dist).start()
+                procs.append(srv2.proc)
+                wasm_base = srv2.base
+                size_build_wasm = wasm_dist
+        else:
+            sp = free_port()
+            procs.append(subprocess.Popen([sys.executable, "-m", "app.main", "--headless", "--port", str(sp)], cwd=LEGACY,
+                                          env=dict(os.environ, CG_DATA_DIR=data), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+            if not wait_http(f"http://127.0.0.1:{sp}/api/ping"):
+                raise SystemExit("legacy 서버가 뜨지 않았어요")
+            pj = free_port()
+            proxy = os.path.join(ROOT, "tool", "dev_proxy.py")
+            procs.append(subprocess.Popen([sys.executable, proxy, "--build", js_build,
+                                           "--upstream", f"http://127.0.0.1:{sp}", "--port", str(pj), "--quiet"], stdout=subprocess.DEVNULL))
+            base = f"http://127.0.0.1:{pj}"
+            if not a.no_wasm and os.path.isdir(wasm_build):
+                pw = free_port()
+                procs.append(subprocess.Popen([sys.executable, proxy, "--build", wasm_build,
+                                               "--upstream", f"http://127.0.0.1:{sp}", "--port", str(pw), "--quiet"], stdout=subprocess.DEVNULL))
+                wasm_base = f"http://127.0.0.1:{pw}"
         wait_http(base + "/")
+        print(f"서버: {a.server} ({base}{', wasm ' + wasm_base if wasm_base else ''})", flush=True)
 
         for w in (320, 375, 430):
             t0 = time.time()
@@ -188,7 +210,7 @@ def main():
         c("첫 접속 외부 요청 0 (JS 빌드)", not fl.get("external"), fl.get("external"))
         paths = [os.path.join(tempfile.gettempdir(), "cg_fl_js.json")]
         json.dump(fl, open(paths[0], "w"))
-        rep = subprocess.run([sys.executable, os.path.join(HERE, "size_report.py"), os.path.join(APP, "build", "web"), paths[0]],
+        rep = subprocess.run([sys.executable, os.path.join(HERE, "size_report.py"), size_build, paths[0]],
                              capture_output=True, text=True).stdout
         size = json.loads(rep.split("JSON ", 1)[1])
         results["size_js"] = size
@@ -204,7 +226,7 @@ def main():
             results["firstload_wasm"] = flw
             p2 = os.path.join(tempfile.gettempdir(), "cg_fl_wasm.json")
             json.dump(flw, open(p2, "w"))
-            rep3 = subprocess.run([sys.executable, os.path.join(HERE, "size_report.py"), os.path.join(APP, "build", "web_wasm"), p2],
+            rep3 = subprocess.run([sys.executable, os.path.join(HERE, "size_report.py"), size_build_wasm, p2],
                                   capture_output=True, text=True).stdout
             print(rep3.split("JSON ", 1)[0])
             results["size_wasm"] = json.loads(rep3.split("JSON ", 1)[1])
@@ -217,6 +239,9 @@ def main():
                 print(f"| {r['variant']} | {'있음' if r['wasmGC'] else '없음'} | {r['main']} | {r['engine']} | {'✅' if r['shown'] else '❌'} {r['firstScreenMs']}ms | {r['external']} |")
             nogc = [r for r in rr if isinstance(rr, list) and "흉내" in r["variant"]] if isinstance(rr, list) else []
             c("WasmGC 없으면 JS + CanvasKit 로 대체", nogc and nogc[0]["main"].startswith("main.dart.js") and nogc[0]["shown"], nogc)
+            rows_ = rr if isinstance(rr, list) else []
+            c("모든 렌더러 경우 화면 표시 · CSP 위반 0 · 외부 요청 0", rows_ and all(r["shown"] and not r.get("csp") and not r["external"] for r in rows_),
+              [(r["variant"], r["shown"], r.get("csp"), r["external"]) for r in rows_])
     finally:
         for p in procs:
             p.terminate()

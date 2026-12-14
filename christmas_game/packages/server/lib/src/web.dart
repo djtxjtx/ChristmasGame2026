@@ -411,6 +411,9 @@ class App {
   final List<AfterHook> _after = [];
   bool _sorted = false;
 
+  /// 어떤 규칙에도 맞지 않는 GET/HEAD 요청을 맡는 처리기 (학생 웹 빌드 파일). null 을 돌려주면 404.
+  FutureOr<shelf.Response?> Function(Req req)? fallback;
+
   /// Flask @app.route(pattern, methods=[...])
   void route(String pattern, Handler handler, {List<String> methods = const ['GET']}) {
     final names = <String>[];
@@ -531,6 +534,10 @@ class App {
       if (!r.methods.contains(req.method)) continue;
       req.params = {for (var i = 0; i < r.names.length; i++) r.names[i]: m.group(i + 1)!};
       return await r.handler(req);
+    }
+    if (!pathMatched && fallback != null && (req.method == 'GET' || req.method == 'HEAD')) {
+      final r = await fallback!(req);
+      if (r != null) return r;
     }
     if (pathMatched) {
       if (req.method == 'OPTIONS') {

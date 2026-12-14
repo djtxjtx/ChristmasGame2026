@@ -16,3 +16,9 @@ bool get imeComposing => false;
 
 /// compositionend 알림 (웹이 아니면 부르지 않음).
 void Function() onImeCompositionEnd(void Function() fn) => () {};
+
+/// 브라우저 포커스가 글자 입력 요소에 있는지 (웹이 아니면 늘 false).
+bool get domTextInputFocused => false;
+
+/// 입력 요소 focusout 알림 (웹이 아니면 부르지 않음).
+void Function() onDomInputBlur(void Function() fn) => () {};

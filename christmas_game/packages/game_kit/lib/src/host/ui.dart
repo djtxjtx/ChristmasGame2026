@@ -165,11 +165,14 @@ class CgNotice extends StatelessWidget {
 }
 
 class CgChip extends StatelessWidget {
-  const CgChip(this.text, {super.key});
+  const CgChip(this.text, {super.key, this.compact = false});
   final String text;
+
+  /// HUD 처럼 좁은 줄에서: 좌우 여백을 줄인다.
+  final bool compact;
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 10, vertical: 5),
         decoration: BoxDecoration(color: CgColors.chip, borderRadius: BorderRadius.circular(20)),
         child: CgText(text, maxLines: 1, overflow: TextOverflow.ellipsis,
             style: const TextStyle(color: CgColors.text, fontSize: 15, fontWeight: FontWeight.w700)),

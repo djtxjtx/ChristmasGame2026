@@ -14,20 +14,39 @@ import 'ui.dart';
 typedef SlotBuilder = Widget Function(BuildContext context, String slot);
 
 class _Wrap extends StatelessWidget {
-  const _Wrap({required this.child});
+  const _Wrap({required this.child, this.bottom});
   final Widget child;
+
+  /// 스크롤 밖 아래에 고정되는 띠 (소개 화면의 [▶ 시작하기]). 320×568 에서도 스크롤 없이 보인다.
+  final Widget? bottom;
   @override
-  Widget build(BuildContext context) => Container(
-        color: CgColors.bg,
-        child: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 24), child: child),
-            ),
+  Widget build(BuildContext context) {
+    final scroll = SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 24), child: child);
+    return Container(
+      color: CgColors.bg,
+      child: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: bottom == null
+                ? scroll
+                : Column(children: [
+                    Expanded(child: scroll),
+                    Container(
+                      decoration: const BoxDecoration(
+                        color: CgColors.bg,
+                        border: Border(top: BorderSide(color: Color(0x33FFFFFF))),
+                        boxShadow: [BoxShadow(color: Color(0x55000000), blurRadius: 10, offset: Offset(0, -2))],
+                      ),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+                      child: bottom,
+                    ),
+                  ]),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 // ======================= 소개 =======================
@@ -71,6 +90,14 @@ class _IntroViewState extends State<IntroView> {
     final howto = (g['howto'] ?? '').toString();
     final starting = c.phase == GamePhase.starting;
     return _Wrap(
+      // [▶ 시작하기] 는 스크롤 밖 아래 띠에 고정 — 그림 카드 글이 여러 줄로 접혀도 320×568 에서 스크롤 없이 보인다.
+      bottom: CgButton(
+        label: starting ? '준비 중...' : '▶ 시작하기',
+        block: true,
+        minHeight: 60,
+        fontSize: 20,
+        onTap: c.playable && !starting ? c.startGame : null,
+      ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           if (widget.onExit != null)
@@ -125,14 +152,6 @@ class _IntroViewState extends State<IntroView> {
         ],
         if (!c.playable && (c.info?['block_reason'] ?? '').toString().isNotEmpty)
           CgNotice((c.info!['block_reason']).toString(), kind: 'no'),
-        const SizedBox(height: 12),
-        CgButton(
-          label: starting ? '준비 중...' : '▶ 시작하기',
-          block: true,
-          minHeight: 60,
-          fontSize: 20,
-          onTap: c.playable && !starting ? c.startGame : null,
-        ),
         if (widget.helpButton != null) Padding(padding: const EdgeInsets.only(top: 10), child: widget.helpButton),
         if (desc.isNotEmpty || howto.isNotEmpty) ...[
           const SizedBox(height: 12),
@@ -239,14 +258,59 @@ class HudBar extends StatelessWidget {
             child: ValueListenableBuilder(
               valueListenable: c.hud,
               builder: (context, h, _) => Row(children: [
-                if (h.scoreLabel != null) ...[CgChip(h.scoreLabel!), const SizedBox(width: 6)],
-                if (h.timeLabel != null) ...[CgChip(h.timeLabel!), const SizedBox(width: 6)],
-                if (h.text != null && h.text!.isNotEmpty) Flexible(child: CgChip(h.text!)),
+                if (h.scoreLabel != null) ...[CgChip(h.scoreLabel!, compact: true), const SizedBox(width: 4)],
+                if (h.timeLabel != null) ...[CgChip(h.timeLabel!, compact: true), const SizedBox(width: 4)],
+                // 게임 글자(예: '🎁 1/2  🔑 0/1')는 좁은 화면(320px)에서 자르지 않고 작은 글씨·두 줄까지 (HUD 높이는 그대로)
+                if (h.text != null && h.text!.isNotEmpty) Flexible(child: HudTextChip(h.text!)),
               ]),
             ),
           ),
         ]),
       );
+}
+
+/// HUD 의 게임 글자 칩: 한 줄에 들어가면 15px, 아니면 글씨를 줄이고(최소 12px) 두 줄까지 쓴다.
+/// HUD 높이(52px)는 바뀌지 않으므로 게임 영역 크기도 바뀌지 않는다.
+class HudTextChip extends StatelessWidget {
+  const HudTextChip(this.text, {super.key});
+  final String text;
+
+  static const _pad = 16.0; // 좌우 안쪽 여백 합
+
+  /// [maxWidth] 안에 잘리지 않고 들어가는 (글씨 크기, 줄 수). 테스트용으로 공개.
+  /// 15px 한 줄 → 13px 한 줄 → 13~10px 두 줄 순서로 찾고, 그래도 안 되면 10px 두 줄(끝 말줄임).
+  static (double, int) fit(String text, double maxWidth, {TextStyle base = const TextStyle(fontWeight: FontWeight.w700)}) {
+    final w = maxWidth - _pad;
+    if (w <= 0) return (10, 2);
+    bool fits(double fs, int lines) {
+      final tp = TextPainter(
+          text: TextSpan(text: text, style: base.copyWith(fontSize: fs, height: lines > 1 ? 1.15 : null)),
+          textDirection: TextDirection.ltr,
+          maxLines: lines)
+        ..layout(maxWidth: w);
+      final ok = !tp.didExceedMaxLines && tp.width <= w + 0.01;
+      tp.dispose();
+      return ok;
+    }
+
+    for (final (fs, lines) in const [(15.0, 1), (13.0, 1), (13.0, 2), (12.0, 2), (11.0, 2), (10.0, 2)]) {
+      if (fits(fs, lines)) return (fs, lines);
+    }
+    return (10, 2);
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final (fs, lines) = box.maxWidth.isFinite ? fit(text, box.maxWidth) : (15.0, 1);
+        return Container(
+          padding: EdgeInsets.symmetric(horizontal: _pad / 2, vertical: lines > 1 ? 3 : 5),
+          decoration: BoxDecoration(color: CgColors.chip, borderRadius: BorderRadius.circular(lines > 1 ? 12 : 20)),
+          child: CgText(text,
+              maxLines: lines,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: CgColors.text, fontSize: fs, height: lines > 1 ? 1.15 : null, fontWeight: FontWeight.w700)),
+        );
+      });
 }
 
 class CountdownOverlay extends StatelessWidget {

@@ -68,11 +68,11 @@ void register(App app) {
     return ok();
   });
 
-  app.post('/api/admin/login', (req) {
+  app.post('/api/admin/login', (req) async {
     final t = now();
     if (_loginFailUntil > t) return err('로그인 시도가 너무 많습니다. 1분 후 다시 시도하세요.', 429);
     final pw = pyStr(pyOr(req.body()['password'], ''));
-    if (!security.checkSecret(pw, pyStr(pyOr(db.getSetting('admin_pw_hash'), '')))) {
+    if (!await security.checkSecretAsync(pw, pyStr(pyOr(db.getSetting('admin_pw_hash'), '')))) {
       _loginFailCount++;
       if (_loginFailCount >= 5) {
         _loginFailCount = 0;

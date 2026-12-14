@@ -14,7 +14,13 @@ export const runs = [
   { width: 320, height: 568, label: 'w320-lv3-assist', query: 'level=lv3&mode=assist&seed=9', pauseAt: 7 },
 ];
 
-const dbg = (h) => h.page.evaluate(() => (window.__typingDebug ? JSON.parse(window.__typingDebug()) : null));
+// 게임이 끝나 결과 화면으로 가면 __typingDebug 가 사라진다 → 마지막 상태를 쓴다
+let lastDbg = null;
+const dbg = async (h) => {
+  const d = await h.page.evaluate(() => (window.__typingDebug ? JSON.parse(window.__typingDebug()) : null));
+  if (d) lastDbg = d;
+  return d || lastDbg;
+};
 const center = (r) => [r[0] + r[2] / 2, r[1] + r[3] / 2];
 const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const L = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
@@ -77,6 +83,7 @@ async function playBlocks(h, st) {
 }
 
 export async function play(h) {
+  lastDbg = null;
   const big = /level=lv1|mode=assist/.test(h.opts.query);
   const st = { minBlock: 999, focusedInBlocks: false, mistakeWords: 0, wantWrong: true, wrongWords: 0, ime: { auto: 0, ok: 0, enter: 0 } };
   let d = await dbg(h);
@@ -129,7 +136,12 @@ export async function play(h) {
         h.check(d1.text === typed, `IME 조합 입력 "${d1.text}" = "${typed}" (빠짐·중복 없음)`);
         h.check(d1.composing === true && d1.answered === a0, '마지막 글자 조합 중 → 아직 판정 안 함');
         if (how === 'ok') { await h.tap(...center(d1.ok)); st.ime.ok++; }
-        else { await h.page.keyboard.press('Enter'); await h.sleep(200); await h.cdp.send('Input.insertText', { text: Array.from(typed).pop() }); st.ime.enter++; }
+        else {
+          // 완료 키: 글자판이 조합을 확정하면(Chrome 은 Enter 로 확정) 그대로, 아직 조합 중이면 확정을 보낸다
+          await h.page.keyboard.press('Enter'); await h.sleep(200);
+          if ((await dbg(h)).composing) await h.cdp.send('Input.insertText', { text: Array.from(typed).pop() });
+          st.ime.enter++;
+        }
         await h.sleep(250);
         d1 = await dbg(h);
         h.check(d1.answered === a0 + 1 && d1.correct === c0 + (wrong ? 0 : 1), `(${how === 'ok' ? 'b) 조합 중 [확인]' : 'c) 조합 중 완료 키'}) 한 번 판정 "${typed}" (answered ${d1.answered}, correct ${d1.correct})`);

@@ -13,6 +13,7 @@ import 'clock.dart';
 import 'config.dart';
 import 'db.dart' as db;
 import 'security.dart' as security;
+import 'student_web.dart' as student_web;
 import 'web.dart';
 
 final RegExp tagCodeRe = RegExp(r'^[A-Za-z0-9_\-]{1,24}$');
@@ -28,9 +29,12 @@ shelf.Response page(String name, {String? folder, Map<String, Object?> vars = co
   return htmlResponse(text, status: status, headers: {'cache-control': 'no-store'});
 }
 
+/// 학생 웹(Flutter)이 켜져 있으면 안내 HTML 대신 302 `/#/msg?…` (apps/student_web/ROUTES.md).
 shelf.Response messagePage(String title, String body,
-        {String link = '/map', String linkText = '미션 지도로 가기', int status = 200}) =>
-    page('message.html', vars: {'title': title, 'body': body, 'link': link, 'link_text': linkText}, status: status);
+    {String link = '/map', String linkText = '미션 지도로 가기', int status = 200}) {
+  if (student_web.enabled) return student_web.messageRedirect(title, body, link: link, linkText: linkText);
+  return page('message.html', vars: {'title': title, 'body': body, 'link': link, 'link_text': linkText}, status: status);
+}
 
 /// current_student() — 세션의 학생 행. 무효면 세션에서 sid 를 지운다. 30초마다 last_seen 갱신.
 db.Row? currentStudent(Req req) {

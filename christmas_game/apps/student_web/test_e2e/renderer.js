@@ -36,6 +36,8 @@ const VARIANTS = [
     const reqs = [], errors = [];
     L.audit(p, reqs);
     p.on('pageerror', e => errors.push(e.message));
+    const csp = [];
+    p.on('console', m => { if (/Content Security Policy/i.test(m.text())) csp.push(m.text().slice(0, 200)); });
     const t0 = Date.now();
     await p.goto(v.base + '/#/join');
     const shown = await L.waitFor(p, '가입하고 시작하기', { timeout: 40000 }).then(() => true).catch(() => false);
@@ -46,10 +48,12 @@ const VARIANTS = [
       loaderGone: !document.getElementById('cg-loading'),
     }));
     const paths = reqs.map(r => new URL(r.url).pathname);
-    const main = paths.includes('/main.dart.wasm') ? 'main.dart.wasm (dart2wasm)' : paths.includes('/main.dart.js') ? 'main.dart.js (dart2js)' : '?';
-    const engine = paths.find(x => /canvaskit\/.*\.wasm$/.test(x)) || '?';
+    // 배포 형태(해시 이름: main.dart.<h>.wasm, canvaskit.<h>/…)와 원래 이름 둘 다
+    const main = paths.some(x => /^\/main\.dart(\.[0-9a-f]{16})?\.wasm$/.test(x)) ? 'main.dart.wasm (dart2wasm)'
+      : paths.some(x => /^\/main\.dart(\.[0-9a-f]{16})?\.js$/.test(x)) ? 'main.dart.js (dart2js)' : '?';
+    const engine = (paths.find(x => /canvaskit(\.[0-9a-f]{16})?\/.*\.wasm$/.test(x)) || '?').replace(/^\/canvaskit(\.[0-9a-f]{16})?\//, '/canvaskit/');
     rows.push({ variant: v.name, wasmGC: info.wasmGC, crossOriginIsolated: info.isolated, main, engine: engine.replace('/canvaskit/', ''),
-      firstScreenMs: ms, shown, loaderRemoved: info.loaderGone, errors: errors.slice(0, 3), external: L.externalOf(reqs).length });
+      firstScreenMs: ms, shown, loaderRemoved: info.loaderGone, errors: errors.slice(0, 3), external: L.externalOf(reqs).length, csp: csp.slice(0, 3) });
     await b.close();
   }
   console.log(JSON.stringify(rows));

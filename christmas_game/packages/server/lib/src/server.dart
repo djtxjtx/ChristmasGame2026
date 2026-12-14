@@ -28,6 +28,7 @@ import 'rank_groups.dart' as rank_groups;
 import 'roster.dart' as roster;
 import 'security.dart' as security;
 import 'shop.dart' as shop;
+import 'student_web.dart' as student_web;
 import 'supervisor.dart' as supervisor;
 import 'tag_setup.dart' as tag_setup;
 import 'test_hooks.dart' as test_hooks;
@@ -119,6 +120,9 @@ play.OwnerOk _ownerCheck(db.Row? st, bool adminPreview) => (s) {
     };
 
 void register(App app) {
+  // v4: 학생 화면 = Flutter 웹 (web/index.html 이 있을 때만). 같은 경로의 예전 HTML 규칙보다 먼저 등록한다.
+  student_web.register(app);
+
   app.afterRequest((req, resp) {
     final h = <String, Object>{};
     if (!resp.headers.containsKey('x-content-type-options')) h['x-content-type-options'] = 'nosniff';
@@ -250,7 +254,7 @@ void register(App app) {
         'event_name': db.getSetting('event_name', ''),
       }));
 
-  app.post('/api/signup', (req) {
+  app.post('/api/signup', (req) async {
     if (!truthy(db.getSetting('allow_signup', true))) {
       return err('지금은 회원가입을 받지 않아요. 선생님께 로그인 카드를 받으세요.');
     }
@@ -262,10 +266,11 @@ void register(App app) {
     if (!levels.allGrades.contains(grade)) return err('학년을 선택해 주세요.');
     if (!security.validPin(pin)) return err('비밀번호는 숫자 4~8자리로 입력해 주세요.');
     final int sid;
+    final pinHash = await security.hashSecretAsync(pin);
     try {
       sid = db.tx((c) => c
           .exec('INSERT INTO students(name,grade,pin_hash,pin_enc,created_at,last_seen) VALUES(?,?,?,?,?,?)',
-              [name, grade, security.hashSecret(pin), security.encPin(pin), now(), now()])
+              [name, grade, pinHash, security.encPin(pin), now(), now()])
           .lastRowId);
     } catch (e) {
       if (e.toString().contains('UNIQUE')) {
@@ -279,7 +284,7 @@ void register(App app) {
     return jsonResponse({'ok': true});
   });
 
-  app.post('/api/login', (req) {
+  app.post('/api/login', (req) async {
     final b = req.body();
     final name = pyStr(pyOr(b['name'], '')).trim();
     final pin = pyStr(pyOr(b['pin'], '')).trim();
@@ -290,9 +295,11 @@ void register(App app) {
     if (locked > t) {
       return err('비밀번호를 여러 번 틀렸어요. ${(locked - t).toInt() ~/ 60 + 1}분 뒤에 다시 시도하거나 선생님께 말씀해 주세요.', 429);
     }
-    if (!security.checkSecret(pin, st.s('pin_hash'))) {
+    if (!await security.checkSecretAsync(pin, st.s('pin_hash'))) {
       db.tx((c) {
-        final fc = st.i('fail_count') + 1;
+        // 계산하는 동안 다른 요청이 실패 횟수를 바꿨을 수 있으니 다시 읽는다
+        final cur = c.select1('SELECT fail_count FROM students WHERE id=?', [st['id']]);
+        final fc = (cur == null ? 0 : cur.i('fail_count')) + 1;
         final lock = fc >= 8 ? t + 300 : 0;
         c.exec('UPDATE students SET fail_count=?, locked_until=? WHERE id=?', [lock != 0 ? 0 : fc, lock, st['id']]);
       });
