@@ -125,6 +125,10 @@
   if (window.XPractice) TABS.splice(1, 0, ['prep', '🧪 행사 준비', function () { XPractice.tab(main); }]);   // v4.5.0 리허설·연습 기록 (admin_practice.js)
   if (window.XStaff) TABS.splice(TABS.length - 1, 0, ['staff', '👩‍🏫 담당 선생님', function () { XStaff.tab(main, every); }]);   // v4.6.0 담당 선생님·포인트 이름·산타 마켓 기록 (admin_staff.js)
   if (window.XEasySettings) TABS.splice(TABS.length - 1, 0, ['easy', '🙂 쉬운 관리 모드', function () { XEasySettings.tab(main); }]);   // v4.4.0 (admin_easy_settings.js)
+  if (window.XItemsAdmin) {   // v4.8.0 협찬 아이템 (admin_items.js) — [협찬·홍보 관리] 바로 뒤
+    var pi = TABS.map(function (t) { return t[0]; }).indexOf('promo');
+    TABS.splice(pi < 0 ? TABS.length - 1 : pi + 1, 0, ['items', '🎁 협찬 아이템', function () { XItemsAdmin.tab(main); }]);
+  }
   // v4.1.10 선물 상점 끔(서버가 <html data-shop> 하나로 알려 줌): [상품]·[교환 승인] 메뉴를 숨긴다.
   // 화면 자체는 남겨 [설정]의 '상점 데이터 보기(읽기 전용)'로 열 수 있다(쓰기는 서버가 403).
   var SHOP_ON = document.documentElement.getAttribute('data-shop') !== 'off';

@@ -42,6 +42,7 @@ RECORD_TABLES = [
     ("treasure_finds", "found_at", ["student_id"]),
     ("help_requests", "created_at", ["student_id"]),
     ("santa_runs", "created_at", []),
+    ("student_items", "got_at", ["student_id"]),   # v4.8.0 협찬 아이템
 ]
 LABELS = {
     "play_sessions": "미니게임 플레이", "completions": "미션 진행", "coin_ledger": "코인 내역", "duels": "코인 대결",
@@ -50,6 +51,7 @@ LABELS = {
     "market_shortages": "코인 부족 기록", "market_points": "산타 마켓 포인트 주기·빼기", "student_notices": "학생 알림", "announcements": "전체 공지",
     "tag_visits": "태그 방문", "promo_stats": "홍보 노출 집계", "admin_log": "감사 로그", "orders": "선물 교환 신청",
     "treasure_finds": "보물 발견", "help_requests": "도움 요청", "santa_runs": "산타 출동",
+    "student_items": "협찬 아이템",
 }
 CONFIRM_WIPE = "연습 기록 지우기"
 CONFIRM_CONVERT = "연습으로 바꾸기"

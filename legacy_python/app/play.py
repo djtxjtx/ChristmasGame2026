@@ -298,6 +298,7 @@ def submit_result(sid, submit_key, result, owner_ok):
         completed_now = stars >= max(0, game["min_stars_complete"])
         bonus = 0
         santa_bonus = 0
+        item_drop = None
         rank_before = None
         if not s["preview"] and s["student_id"] is not None:
             from . import rank_groups   # v3.4: 게임 전 학년대 순위(결과 화면 '순위가 N계단 올랐어요!')
@@ -341,6 +342,10 @@ def submit_result(sid, submit_key, result, owner_ok):
             if coins:
                 from . import santa
                 santa_bonus = santa.apply(c, "game", s["student_id"], coins, f"game:{sid}", (s["started_at"], now), game["name"])
+            # v4.8.0 협찬 아이템: 미션 성공 때 확률로 최대 1개(코인·별·랭킹과 무관, 같은 트랜잭션 → 재전송해도 1번)
+            if completed_now and stars > 0:
+                from . import sponsor_items
+                item_drop = sponsor_items.roll_drop(c, s["student_id"], f"game:{sid}", now)
             # 전체 미션 완료 보너스: 관리자가 설정했을 때만 1회
             bonus_amt = int(db.get_setting("all_complete_bonus", 0) or 0)
             if completed_now and not was_complete and bonus_amt > 0:
@@ -364,6 +369,8 @@ def submit_result(sid, submit_key, result, owner_ok):
                        "coin_note": coin_note if not bonus else f"전체 미션 완료 보너스 {bonus}코인 포함!",
                        "completed": completed_now},
         }
+        if item_drop:
+            resp["result"]["item"] = item_drop
         if santa_bonus:   # "기본 30 + 산타 보너스 30 = 60코인"
             note = f"기본 {coins} + 산타 보너스 {santa_bonus} = {coins + santa_bonus}코인"
             resp["result"]["coin_note"] = note + (f" · 전체 미션 완료 보너스 {bonus}코인 포함!" if bonus else "")

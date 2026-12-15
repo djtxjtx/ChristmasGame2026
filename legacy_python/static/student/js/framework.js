@@ -426,6 +426,8 @@
     if (d.all_complete) $('res-allclear').hidden = false;
     show('screen-result');
     if (!preview) XC.loadPromo($('screen-result'));
+    // v4.8.0 결과 화면 추가 보상(협찬 아이템 등)은 이벤트로 알린다 — 프레임워크는 내용을 모른다(items.js 가 듣는다)
+    try { document.dispatchEvent(new CustomEvent('xmas:result', { detail: d })); } catch (e) { /* 오래된 브라우저 */ }
   }
 
   function abandon() {

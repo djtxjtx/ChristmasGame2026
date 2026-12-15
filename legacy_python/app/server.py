@@ -816,3 +816,7 @@ def register(app):
 
     from . import student_notices as _student_notices
     _student_notices.register(app, helpers={"student_required": student_required, "body": body})
+    # v4.8.0 협찬 아이템 (app/sponsor_items.py)
+    from . import sponsor_items as _sponsor_items
+    _sponsor_items.register(app, helpers={"err": err, "body": body, "admin_required": admin_required,
+                                          "student_required": student_required, "current_student": current_student, "page": page})

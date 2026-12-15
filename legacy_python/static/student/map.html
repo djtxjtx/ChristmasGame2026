@@ -7,12 +7,14 @@
 <link rel="stylesheet" href="/static/student/css/help.css?v=4110">
 <link rel="stylesheet" href="/static/student/css/treasure.css?v=4110">
 <link rel="stylesheet" href="/static/student/css/station.css?v=460">
+<link rel="stylesheet" href="/static/student/css/items.css?v=480">
 <title>크리스마스 미션 지도</title><link rel="stylesheet" href="/static/common/pixel/pixel.css?v=480"></head>
 <body data-help-sync data-place="map"><div class="wrap">
 <div class="topbar"><span class="who" id="who">...</span><span class="chip gold" id="coins">🪙 -</span><span class="chip" id="stars">⭐ -</span><button class="help-q" type="button" data-help="map" aria-label="도움말">?</button></div>
 <div id="notices"></div>
 <div class="px-hero" aria-hidden="true"><div class="px-scene"></div><div class="px-lights"></div><img class="c-elf" src="/static/common/pixel/img/char_elf.png" alt=""><img class="c-gift" src="/static/common/pixel/img/gift_gold.png" alt=""><img class="c-santa" src="/static/common/pixel/img/char_santa.png" alt=""><img class="c-tree" src="/static/common/pixel/img/tree_small.png" alt=""><img class="c-snow" src="/static/common/pixel/img/char_snowman.png" alt=""></div>
 <div class="event-banner" id="event-banner" role="status" hidden></div>
+<div class="promo-slot sign main" data-slot="map_top" hidden></div>
 <div class="card">
   <h1 id="event-name" style="font-size:1.2rem">크리스마스 미션 지도</h1>
   <div class="stats">
@@ -31,7 +33,7 @@
 <div class="card" id="detail" hidden><h2 id="d-name"></h2><p class="mission-detail" id="d-body"></p>
   <div class="btn-row"><a class="btn btn-primary" id="d-go" href="#">미션 시작</a><button class="btn btn-ghost" id="d-close" type="button">닫기</button></div></div>
 <div class="promo-slot" data-slot="map_banner" hidden></div>
-<div class="bottom-nav"><a class="btn btn-green shop-only" href="/shop" id="nav-shop">🎁 선물 상점</a><a class="btn btn-ghost" href="/ranking" id="nav-rank">🏆 랭킹</a></div>
+<div class="bottom-nav"><a class="btn btn-green shop-only" href="/shop" id="nav-shop">🎁 선물 상점</a><a class="btn btn-gold" href="/bag" id="nav-bag" hidden>🎒 가방<span class="nav-n" id="nav-bag-n" hidden></span></a><a class="btn btn-ghost" href="/ranking" id="nav-rank">🏆 랭킹</a></div>
 <p class="center"><a class="btn btn-ghost" id="me-link" href="/me" style="min-height:44px;font-size:.9rem">🙂 내 정보 · 🌐 도움말 언어</a></p>
 <p class="center"><button class="btn btn-ghost" id="nfc-help" type="button" style="min-height:44px;font-size:.9rem">📱 NFC 켜는 법</button> <button class="btn btn-ghost" id="logout" type="button" style="min-height:44px;font-size:.9rem">로그아웃</button>
  <label class="muted" style="display:inline-flex;align-items:center;gap:6px;margin-left:8px;color:#dfe6f0"><input type="checkbox" id="lowfx" style="width:22px;height:22px"> 저사양 모드</label></p>
@@ -41,13 +43,14 @@
   <div class="promo-slot tall" data-slot="all_clear" hidden></div>
   <div class="btn-row" style="width:100%;max-width:420px"><a class="btn btn-green shop-only" href="/shop">선물 상점 가기</a><button class="btn btn-ghost" id="ac-close" type="button">닫기</button></div>
 </div>
-<script src="/static/student/js/common.js?v=4110"></script>
+<script src="/static/student/js/common.js?v=480"></script>
 <script src="/static/student/js/help.js?v=4110"></script>
 <link rel="stylesheet" href="/static/student/css/notice_bar.css?v=4110">
 <script src="/static/student/js/notice_bar.js?v=433"></script>
 <link rel="stylesheet" href="/static/student/css/notify.css?v=450">
 <script src="/static/student/js/notify.js?v=450"></script>
-<script src="/static/student/js/map.js?v=4110"></script>
+<script src="/static/student/js/map.js?v=480"></script>
 <script src="/static/student/js/treasure_map.js?v=4110"></script>
 <script src="/static/student/js/station_common.js?v=4110"></script>
-<script src="/static/student/js/station_alert.js?v=4110"></script></body></html>
+<script src="/static/student/js/station_alert.js?v=4110"></script>
+<script src="/static/student/js/items.js?v=480"></script></body></html>

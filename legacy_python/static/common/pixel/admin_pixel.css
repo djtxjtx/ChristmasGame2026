@@ -55,3 +55,4 @@ body.login .box { width: min(560px, 92%) !important; border-radius: 0 !important
 body.login h1 { font-family: "PixelKR", system-ui, sans-serif; font-weight: 400; color: #b0222c; }
 body.login input[type=password], body.login input[type=text], body.login button { border-radius: 0 !important; }
 body.login #go { background: #23894a !important; border-color: var(--px-ink) !important; box-shadow: inset 0 -5px 0 #145226, inset 0 3px 0 #6fd884; }
+.toast:not(.show) { visibility: hidden; }
