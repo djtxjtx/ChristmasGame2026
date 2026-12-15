@@ -37,6 +37,8 @@ def create_app(init=True):
     )
     app.json.ensure_ascii = False
     register(app)
+    from . import cloud
+    cloud.install(app)   # v4.7.0 인터넷 사이트 모드(CG_CLOUD=1)일 때만: __session 쿠키 묶기·캐시 금지·HSTS·ProxyFix
     return app
 
 
@@ -114,7 +116,22 @@ def is_admin():
 
 def remote_is_local():
     # 프록시 헤더는 신뢰하지 않는다(직접 접속한 주소만 사용)
+    # v4.7.0 인터넷 사이트 모드에는 '서버 컴퓨터'가 없다 — 서버 컴퓨터 전용 기능(첫 설정·비밀번호 보기 등)은 늘 꺼짐
+    from . import cloud
+    if cloud.is_cloud():
+        return False
     return security.is_local(request.remote_addr or "")
+
+
+def sensitive_view_ok():
+    """학생 비밀번호 보기·로그인 카드 인쇄·명단 결과 파일처럼 비밀번호가 보이는 관리자 기능.
+    학원 PC 방식: HTTP(암호화 안 됨)라 서버 컴퓨터(localhost)에서만.
+    v4.7.0 인터넷 사이트 방식: 모든 접속이 HTTPS 이고 관리자 로그인 뒤에만 열리므로 허용
+    (첫 관리자 비밀번호 설정은 여전히 화면에서 불가 — remote_is_local 은 False)."""
+    from . import cloud
+    if cloud.is_cloud():
+        return True
+    return remote_is_local()
 
 
 def student_required(fn):
@@ -361,7 +378,8 @@ def register(app):
         return jsonify({"ok": True, "grades": levels.ALL_GRADES,
                         "grade_groups": [{"name": n, "grades": gs} for n, gs in levels.GRADE_GROUPS],
                         "allow_signup": bool(db.get_setting("allow_signup", True)),
-                        "event_name": db.get_setting("event_name", "")})
+                        "event_name": db.get_setting("event_name", ""),
+                        "privacy_notice": db.get_setting("privacy_notice", "") or ""})   # v4.7.0 개인정보 안내(설정 문구)
 
     @app.route("/api/signup", methods=["POST"])
     def api_signup():
@@ -728,13 +746,13 @@ def register(app):
     from . import admin_api
     admin_api.register_admin(app, helpers={
         "page": page, "err": err, "body": body, "admin_required": admin_required, "is_admin": is_admin,
-        "remote_is_local": remote_is_local, "ranking_rows": ranking_rows, "event_remaining": event_remaining,
+        "remote_is_local": remote_is_local, "sensitive_view_ok": sensitive_view_ok, "ranking_rows": ranking_rows, "event_remaining": event_remaining,
         "mode_label": mode_label, "ADMIN_DIR": ADMIN_DIR,
     })
     # v3.5 명단 일괄 등록·로그인 카드·바로 로그인 QR(/l/<token>) (app/roster.py)
     from . import roster
     roster.register_roster(app, helpers={"err": err, "body": body, "admin_required": admin_required, "is_admin": is_admin,
-                                         "remote_is_local": remote_is_local, "message_page": message_page})
+                                         "remote_is_local": sensitive_view_ok, "message_page": message_page})
     # v3.4 도움말 번역 ru·zh (app/help_i18n.py) + 내 정보(/me)
     help_i18n.register(app, helpers={"page": page, "err": err, "body": body, "current_student": current_student,
                                      "student_required": student_required, "admin_required": admin_required})

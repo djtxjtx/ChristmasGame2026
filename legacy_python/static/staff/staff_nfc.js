@@ -376,6 +376,7 @@
   }
   function modeBox(app) {   // B 방식인 안드로이드 크롬: 한 번만 설정하면 대기만 해도 등록
     var m = detect();
+    if (N.data && N.data.cloud) return;   // v4.7.0 인터넷 사이트(https): 설정 없이 바로 쓰기 — chrome://flags 안내 없음
     if (m.mode === 'B' && m.androidChrome) {
       app.appendChild(el('div', { cls: 'box soft', id: 'nfc-setup-banner' }, [
         el('p', { cls: 'say', text: '한 번만 설정하면 태그에 대기만 해도 등록돼요' }),

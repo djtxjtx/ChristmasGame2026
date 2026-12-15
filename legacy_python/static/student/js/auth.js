@@ -8,6 +8,8 @@
   var grade = null;
   XC.api('GET', '/api/config').then(function (c) {
     document.querySelectorAll('[data-event-name]').forEach(function (e) { if (c.event_name) e.textContent = c.event_name; });
+    var pn = $('privacy-note');   // v4.7.0 개인정보 안내(관리자 설정 문구, textContent 로만)
+    if (pn && c.privacy_notice) { pn.textContent = '🔒 ' + c.privacy_notice; pn.hidden = false; }
     if (isJoin) {
       if (!c.allow_signup) { $('err').textContent = '지금은 회원가입을 받지 않아요. 선생님께 말씀해 주세요.'; $('go').disabled = true; }
       var box = $('grades');

@@ -1,0 +1,10 @@
+# v4.7.0 SQLite → Cloud Storage 실시간 복제(Litestream). 값은 환경변수에서(코드·파일에 버킷 이름 고정 안 함).
+dbs:
+  - path: ${CG_DATA_DIR}/christmas.db
+    replicas:
+      - type: gcs
+        bucket: ${LITESTREAM_BUCKET}
+        path: litestream/christmas.db
+        sync-interval: 1s
+        snapshot-interval: 1h
+        retention: 168h

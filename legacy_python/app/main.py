@@ -20,7 +20,7 @@ def make_server(port):
     from .server import create_app
 
     app = create_app()
-    # 학생 50명 이상 동시 접속 목표: 스레드 수를 넉넉히. 외부 공개 없이 내부망에서만 사용.
+    # 학생 50명 이상 동시 접속 목표: 스레드 수를 넉넉히. 로컬 모드는 내부망 전용, v4.7.0 인터넷 모드는 Cloud Run 뒤($PORT).
     srv = create_server(app, host="0.0.0.0", port=port, threads=32, connection_limit=400,
                         channel_timeout=60, ident=config.APP_NAME)
     return srv
@@ -237,6 +237,13 @@ def main(argv=None):
     ap.add_argument("--headless", action="store_true", help="창 없이 서버만 실행")
     ap.add_argument("--port", type=int, default=None)
     a = ap.parse_args(argv)
+    from . import cloud
+    if cloud.is_cloud():   # v4.7.0 인터넷 사이트(Cloud Run): 창 없이, $PORT 에서, 로그는 표준 출력(Cloud Logging)
+        logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+        if not cloud.public_url():
+            logging.error("CG_CLOUD=1 인데 PUBLIC_URL 이 없습니다. 태그·QR 주소가 서버 내부 주소로 만들어집니다.")
+        run_headless(a.port or cloud.port())
+        return
     logging.basicConfig(level=logging.INFO, filename=os.path.join(config.data_dir(), "logs", "server.log"),
                         format="%(asctime)s %(levelname)s %(message)s")
     if a.port:

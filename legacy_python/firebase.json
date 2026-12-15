@@ -1,0 +1,14 @@
+{
+  "hosting": {
+    "public": "cloud/hosting_public",
+    "ignore": ["firebase.json", "**/.*"],
+    "cleanUrls": false,
+    "trailingSlash": false,
+    "rewrites": [
+      {
+        "source": "**",
+        "run": { "serviceId": "christmas-game", "region": "asia-northeast3" }
+      }
+    ]
+  }
+}

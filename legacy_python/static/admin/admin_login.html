@@ -19,6 +19,7 @@ body.login .err { color:#8a0018; font-weight:bold; font-size:22px; min-height:1.
   <h1>🎄 교사용 관리자</h1>
   <div id="m-login"><p>관리자 비밀번호를 입력하세요.</p></div>
   <div id="m-setup" hidden><p><b>처음 실행입니다.</b> 관리자 비밀번호(6자 이상)를 정해 주세요. 이 화면은 서버 컴퓨터에서만 보입니다.</p></div>
+  <div id="m-cloud" hidden><p>관리자 비밀번호가 아직 정해지지 않았습니다. 인터넷 사이트에서는 <b>배포 설정의 ADMIN_INITIAL_PASSWORD</b>(12자 이상, 영문+숫자)로 정해집니다. 설명서 "인터넷_사이트_배포_설명서"를 확인해 주세요.</p></div>
   <div id="m-remote" hidden><p>관리자 비밀번호가 아직 설정되지 않았습니다. <b>서버 컴퓨터</b>에서 http://localhost:포트/admin 을 열어 먼저 설정해 주세요.</p></div>
   <div class="pw-row"><input type="password" id="pw" autocomplete="current-password" placeholder="관리자 비밀번호" aria-label="관리자 비밀번호" autofocus>
     <button type="button" id="show" aria-pressed="false">👁 비밀번호 보기</button></div>
@@ -29,6 +30,7 @@ body.login .err { color:#8a0018; font-weight:bold; font-size:22px; min-height:1.
 <script>
 (function(){var mode=document.body.getAttribute('data-mode');var $=function(i){return document.getElementById(i)};
 if(mode==='setup'){$('m-login').hidden=true;$('m-setup').hidden=false;$('pw2').hidden=false;$('go').textContent='비밀번호 정하기';$('pw').autocomplete='new-password';}
+if(mode==='cloud_setup'){$('m-login').hidden=true;$('m-cloud').hidden=false;$('pw').hidden=true;$('show').hidden=true;$('go').hidden=true;}
 if(mode==='remote_setup'){$('m-login').hidden=true;$('m-remote').hidden=false;$('pw').hidden=true;$('show').hidden=true;$('go').hidden=true;}
 $('show').onclick=function(){var on=$('pw').type==='password';$('pw').type=on?'text':'password';$('pw2').type=on?'text':'password';
  $('show').textContent=on?'🙈 비밀번호 가리기':'👁 비밀번호 보기';$('show').setAttribute('aria-pressed',on?'true':'false');$('pw').focus();};

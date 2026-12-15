@@ -7,7 +7,7 @@ import os
 import sys
 
 APP_NAME = "ChristmasGame2026"
-VERSION = "4.6.5"
+VERSION = "4.7.0"
 
 
 def program_dir():

@@ -50,6 +50,9 @@ def server_ip():
 
 
 def base_url():
+    from . import cloud
+    if cloud.is_cloud() and cloud.public_url():   # v4.7.0 인터넷 사이트: 태그·QR·카드·엑셀 주소 = PUBLIC_URL
+        return cloud.public_url()
     port = int(db.get_setting("port", 8080))
     ip = server_ip()
     return f"http://{ip}" + ("" if port == 80 else f":{port}")

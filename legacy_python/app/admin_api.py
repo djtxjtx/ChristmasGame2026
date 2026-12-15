@@ -15,7 +15,8 @@ from . import awards, config, duels, levels, db, games_registry, netinfo, play, 
 from . import event_state
 from . import coinadj, practice, santa   # v4.3.1 관리자 코인 차감 통계(대시보드) · v4.5.0 리허설·산타 출동
 from . import tag_setup as _tag_setup   # v3.8 휴대폰 한 대로 태그 등록
-from . import shopflag as _shopflag   # v4.1.10 선물 상점 켜기·끄기(한 곳에서 판단)
+from . import shopflag as _shopflag
+from . import cloud as _cloud   # v4.7.0 인터넷 사이트 모드   # v4.1.10 선물 상점 켜기·끄기(한 곳에서 판단)
 
 GAME_FIELDS_TEXT = {"name": 30, "description": 300, "howto": 300, "hint": 60, "icon_emoji": 8}
 IMPACT_MSG = "이미 진행한 학생 기록과 랭킹에 영향이 있을 수 있습니다. 계속할까요?"
@@ -26,6 +27,7 @@ def register_admin(app, helpers):
     page, err, body = helpers["page"], helpers["err"], helpers["body"]
     admin_required, is_admin = helpers["admin_required"], helpers["is_admin"]
     remote_is_local = helpers["remote_is_local"]
+    sensitive_view_ok = helpers["sensitive_view_ok"]   # v4.7.0
     ADMIN_DIR = helpers["ADMIN_DIR"]
 
     def ok(**kw):
@@ -44,6 +46,8 @@ def register_admin(app, helpers):
     @app.route("/admin")
     def admin_page():
         if not db.get_setting("admin_pw_hash"):
+            if _cloud.is_cloud():   # v4.7.0 인터넷 사이트: 첫 설정은 비밀 값(ADMIN_INITIAL_PASSWORD)으로만
+                return page("admin_login.html", folder=ADMIN_DIR, mode="cloud_setup")
             if not remote_is_local():
                 return page("admin_login.html", folder=ADMIN_DIR, mode="remote_setup")
             return page("admin_login.html", folder=ADMIN_DIR, mode="setup")
@@ -57,6 +61,8 @@ def register_admin(app, helpers):
     def admin_setup():
         if db.get_setting("admin_pw_hash"):
             return err("이미 설정되었습니다.")
+        if _cloud.is_cloud():
+            return err("인터넷 사이트에서는 첫 관리자 비밀번호를 화면에서 정할 수 없습니다. 배포 설정의 ADMIN_INITIAL_PASSWORD 로 정해집니다.", 403)
         if not remote_is_local():
             return err("최초 관리자 비밀번호는 서버 컴퓨터에서만 설정할 수 있습니다.", 403)
         pw = str(body().get("password") or "")
@@ -71,14 +77,26 @@ def register_admin(app, helpers):
     @app.route("/api/admin/login", methods=["POST"])
     def admin_login():
         now = time.time()
-        if _login_fail["until"] > now:
+        cloud_on = _cloud.is_cloud()
+        ip = request.remote_addr or "-"
+        if cloud_on:   # v4.7.0 인터넷 사이트: 접속 주소별 5번 → 15분 잠금 + 전체 속도 제한
+            wait = _cloud.admin_limiter.blocked(ip)
+            if wait:
+                return err(f"로그인 시도가 너무 많습니다. {max(1, wait // 60)}분 후 다시 시도하세요.", 429)
+        elif _login_fail["until"] > now:
             return err("로그인 시도가 너무 많습니다. 1분 후 다시 시도하세요.", 429)
         pw = str(body().get("password") or "")
         if not security.check_secret(pw, db.get_setting("admin_pw_hash") or ""):
-            _login_fail["count"] += 1
-            if _login_fail["count"] >= 5:
-                _login_fail.update(count=0, until=now + 60)
+            if cloud_on:
+                _cloud.admin_limiter.fail(ip)
+                db.log_admin("admin_login_fail", ip)
+            else:
+                _login_fail["count"] += 1
+                if _login_fail["count"] >= 5:
+                    _login_fail.update(count=0, until=now + 60)
             return err("비밀번호가 맞지 않아요. 대문자/한글 입력 상태를 확인해 주세요", 401)
+        if cloud_on:
+            _cloud.admin_limiter.ok(ip)
         _login_fail["count"] = 0
         session.permanent = True
         session["admin"] = True
@@ -110,6 +128,8 @@ def register_admin(app, helpers):
         new = str(b.get("new") or "")
         if len(new) < 6:
             return err("새 비밀번호는 6자 이상이어야 합니다.")
+        if _cloud.is_cloud() and _cloud.password_problem(new):   # v4.7.0 인터넷 사이트: 강한 비밀번호
+            return err(_cloud.password_problem(new))
         ver = int(db.get_setting("admin_pw_ver", 0) or 0) + 1
         db.set_setting("admin_pw_hash", security.hash_secret(new))
         db.set_setting("admin_pw_ver", ver)
@@ -265,7 +285,7 @@ def register_admin(app, helpers):
                         "done": done.get(s["id"], 0), "total": len(ids), "done_games": games_done,
                         "disabled": bool(s["disabled"]), "locked": s["locked_until"] > time.time(),
                         "last_seen": s["last_seen"], "created_at": s["created_at"]})
-        return ok(students=out, can_view_pin=remote_is_local(), grades=levels.ALL_GRADES,
+        return ok(students=out, can_view_pin=sensitive_view_ok(), grades=levels.ALL_GRADES,
                   grade_groups=[{"name": n, "grades": gs} for n, gs in levels.GRADE_GROUPS])
 
     @app.route("/api/admin/levels")
@@ -287,7 +307,7 @@ def register_admin(app, helpers):
     @app.route("/api/admin/students/<int:sid>/pin")
     @admin_required
     def student_pin(sid):
-        if not remote_is_local():
+        if not sensitive_view_ok():
             return err("학생 비밀번호 확인은 보안을 위해 서버 컴퓨터(localhost)에서만 가능합니다. 재설정은 어디서나 가능합니다.", 403)
         s = db.q1("SELECT pin_enc FROM students WHERE id=?", (sid,))
         if not s:
@@ -1414,7 +1434,8 @@ h2 {{ margin:2mm 0; font-size:18pt; }} .sub {{ margin:0 0 2mm; }}
                     "max_pause_sec": int, "allow_signup": bool, "login_qr_enabled": bool,"show_ranking_to_students": bool, "ranking_size": int,
                     "port": int, "host_ip_override": str,
                     "crowd_free_max": int, "crowd_busy_min": int,   # 혼잡도 기준(app/crowd.py)
-                    "notice_toast_sec": int, "notice_sound": bool}   # v4.1.9 학생 알림 상자 표시 시간(3~30초)·알림 소리
+                    "notice_toast_sec": int, "notice_sound": bool,   # v4.1.9 학생 알림 상자 표시 시간(3~30초)·알림 소리
+                    "privacy_notice": str}   # v4.7.0 학생 시작 화면 개인정보 안내(문구는 관리자 설정, 코드에 고정 안 함)   # v4.1.9 학생 알림 상자 표시 시간(3~30초)·알림 소리
 
     @app.route("/api/admin/settings")
     @admin_required
@@ -1449,6 +1470,8 @@ h2 {{ margin:2mm 0; font-size:18pt; }} .sub {{ margin:0 0 2mm; }}
                         return err("서버 주소 형식이 올바르지 않습니다.")
                 if typ is int and k != "port":
                     v = max(0, min(100000, v))
+                if k == "privacy_notice":
+                    v = promo.clean_text(v, "long_text")[:300]
                 if k == "notice_toast_sec":
                     v = max(3, min(30, v))
                 db.set_setting(k, v, c)

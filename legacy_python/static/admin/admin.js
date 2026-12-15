@@ -991,6 +991,8 @@
       var mp = h('input', { type: 'number', min: 30, value: s.max_pause_sec }), su = h('input', { type: 'checkbox', checked: s.allow_signup });
       var rk = h('input', { type: 'checkbox', checked: s.show_ranking_to_students }), rsz = h('input', { type: 'number', min: 5, max: 100, value: s.ranking_size });
       var de = h('input', { type: 'checkbox', checked: s.duel_enabled !== false }), dmb = h('input', { type: 'number', min: 1, max: 1000, value: s.duel_max_bet || 50, style: 'width:80px' }), dts = h('input', { type: 'number', min: 3, max: 60, value: s.duel_tap_seconds || 10, style: 'width:70px' });
+      var pnote = h('textarea', { id: 'set-privacy_notice', rows: 2, maxlength: 300, style: 'width:min(560px,100%)', placeholder: '예: 이름·학년은 행사 진행과 순위 표시에만 쓰고 행사가 끝나면 지웁니다.' });   // v4.7.0
+      pnote.value = s.privacy_notice || '';
       levelsPanel(box);
       add(box, h('div', { id: 'roster-settings-slot' }));   // v3.5 로그인 QR·현장 회원가입 (admin_roster.js)
       if (window.XRank) XRank.settingsPanel(box);   // 랭킹 학년대 편집 (admin_rank.js)
@@ -1045,10 +1047,11 @@
         h('p', {}, h('label', {}, tok, ' 태그 URL 에 관리용 토큰 포함 (추측 방지용, 물리적 NFC 인증 아님 · 켜고 끄면 태그 재기록 필요)')),
         h('p', {}, h('label', {}, su, ' 현장 회원가입 허용 (끄면 회원가입 카드에 "선생님께 로그인 카드를 받으세요")')), h('p', {}, h('label', {}, rk, ' 학생 화면에 랭킹 공개')),
         h('p', {}, h('label', {}, de, ' 두 학생 코인 대결 사용'), ' · 1회 최대 베팅 ', dmb, ' 코인 · 폰 연타 대결 시간 ', dts, ' 초'),
+        h('p', {}, h('label', {}, '학생 시작 화면 개인정보 안내(300자, 비우면 안 보임) ', pnote)),
         h('button', { cls: 'primary', onclick: function () {
           api('POST', '/api/admin/settings', { mode: mode.value, qr_enabled: qr.checked, tag_token_in_url: tok.checked, all_complete_bonus: +bonus.value,
             max_pause_sec: +mp.value, allow_signup: su.checked, show_ranking_to_students: rk.checked, ranking_size: +rsz.value,
-            duel_enabled: de.checked, duel_max_bet: Math.max(1, +dmb.value || 50), duel_tap_seconds: Math.max(3, Math.min(60, +dts.value || 10)) }).then(function (x) { result(x); });
+            privacy_notice: pnote.value, duel_enabled: de.checked, duel_max_bet: Math.max(1, +dmb.value || 50), duel_tap_seconds: Math.max(3, Math.min(60, +dts.value || 10)) }).then(function (x) { result(x); });
         } }, '저장')));
       var ipSel = h('select', {}, h('option', { value: '' }, '자동 (' + (n.candidates[0] || '검색 실패') + ')'), n.candidates.map(function (ip) { return h('option', { value: ip }, ip); }));
       ipSel.value = n.override && n.candidates.indexOf(n.override) >= 0 ? n.override : '';

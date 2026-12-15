@@ -1,0 +1,15 @@
+# 컨테이너에는 app/ static/ games/ cloud/ requirements-cloud.txt 만 필요
+**/__pycache__
+**/*.pyc
+.pytest_cache
+tests
+tools
+docs
+dist
+output
+build
+*.spec
+*.md
+sr_b.txt
+.git
+cloud/hosting_public

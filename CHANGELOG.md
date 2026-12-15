@@ -1,5 +1,18 @@
 # 변경 이력
 
+## 4.7.0 — 2026-12-15 (지시서 v4.7.0 인터넷 사이트 — Firebase Hosting + Cloud Run)
+- **인터넷 사이트 방식 추가**(`app/cloud.py`, 학원 PC 방식은 그대로): `CG_CLOUD=1` + `PUBLIC_URL` 이면 창 없이 `$PORT` 로 실행, 태그·QR·로그인/담당 카드·업체용 엑셀·NFC 등록 화면의 주소가 모두 `PUBLIC_URL`. NFC 등록 담당 화면의 chrome://flags 안내는 숨김(HTTPS 라 필요 없음).
+- **쿠키 하나로 묶기**(`CookiePacker` WSGI): Firebase Hosting 이 `__session` 쿠키만 넘기므로 앱 쿠키(관리자·학생 세션, 담당·선생님·키오스크·마켓 등)를 `__session` 하나에 이름별 만료와 함께 담고 풀어 줌. 로그아웃(삭제)·만료 처리. 바깥 쿠키 Secure·HttpOnly·SameSite=Lax.
+- **캐시·보안 헤더**(`CloudHeaders` + ProxyFix): `/static/`·`/games/` 만 5분 공개 캐시, 나머지는 `private, no-store` + `Vary: Cookie`. HSTS. 세션 쿠키 Secure.
+- **관리자 보안**: 첫 관리자 비밀번호는 화면에서 정할 수 없고 Secret Manager 의 `ADMIN_INITIAL_PASSWORD` 로만(약하면 거절·이미 있으면 덮어쓰지 않음). 인터넷 사이트에서 비밀번호 바꿀 때 12자 이상·글자+숫자·쉬운 단어 거절. 관리자 로그인 접속 주소별 5번 → 15분 잠금 + 전체 10분 50번 → 5분 잠금, 실패 기록(admin_log `admin_login_fail`).
+- 인터넷 사이트에서는 HTTPS + 관리자 로그인 뒤이므로 **학생 비밀번호 보기·로그인 카드 인쇄·명단 결과 파일을 허용**(학원 PC 방식은 계속 서버 컴퓨터 전용).
+- **개인정보 안내 문구**: 관리자 [운영 모드·보상] `privacy_notice`(300자, 일반 텍스트) → 학생 로그인·가입 화면에 표시.
+- **컨테이너·배포**: `Dockerfile`(python 3.13 slim, `requirements-cloud.txt` 버전 고정, Litestream 0.3.13 체크섬 확인), `cloud/entrypoint.sh`(Cloud Storage 볼륨의 uploads·backups·export·games_extra·pin.key 연결 → Litestream restore → replicate -exec), `cloud/litestream.yml`, `firebase.json`(`**` → Cloud Run), `.firebaserc`(기본 `psbbemysanta`), `cloud/hosting_public/robots.txt`. 백업은 임시 파일로 만든 뒤 볼륨으로 복사.
+- **GitHub Actions `deploy-cloud.yml`**: 수동 실행 + main 의 `legacy_python/**` 변경 시. 비밀이 없으면 안내만 남기고 건너뜀. API 켜기·실행 계정·버킷·비밀 만들기(있으면 그대로) → `gcloud run deploy --source`(서울, max-instances=1, min-instances=0, CPU 항상 할당, 1 vCPU/512MiB, 동시 40, Cloud Storage 볼륨) → `firebase-tools@14.27.0 deploy --only hosting`(선택 변수 `FIREBASE_HOSTING_SITE` 로 추가 사이트) → `/`·`/admin` 접속 확인.
+- **CLAUDE.md**(두 사본 같게): 두 가지 방식, `__session` 쿠키 규칙, 서버 1대(max-instances=1) 규칙, `cloud` 모듈.
+- 문서: `docs/인터넷_사이트_배포_설명서.md`(새), README, NFC 설명서(인터넷 사이트는 chrome://flags 필요 없음), SECURITY.md 12장.
+- 테스트: `tests/test_v470_cloud.py`(21개, 실제 waitress + `__session` 만 보내는 클라이언트 포함). 기존 테스트 변경 없음.
+
 ## 4.6.5 — 2026-12-15 (지시서 v4.6.5 NFC 바로 쓰기 — 대기만 하면 등록, v4.6.4 보완)
 - **두 가지 방식 자동 선택**(`XNfc.detect()`): `'NDEFReader' in window && isSecureContext` 이면 **바로 쓰기(A)**, 아니면 **앱 방식(B)**. B 방식인 안드로이드 크롬에는 "한 번만 설정하면 태그에 대기만 해도 등록돼요 [설정 방법 보기]".
 - **바로 쓰기(A)**: [📲 태그 쓰기] → "휴대폰 뒷면을 태그에 대 주세요"(그림) → 먼저 읽기(같은 주소 = "이미 등록된 태그예요 ✅", 다른 주소 = "이 태그에는 GAME05 가 들어 있어요. 덮어쓸까요?" [덮어쓰기]/[취소]) → URL 레코드 1개 쓰기 → **다시 읽어 주소가 같을 때만** 서버에 기록(`POST /api/staff/nfc/verify_write`, 서버가 태그 주소와 다시 비교) → "✅ GAME03 등록 완료" + 소리·진동 → 장소(+[건너뛰기]) → [다음 태그 ▶]. 실패 4가지 쉬운 말("태그에 2초 동안 대고 있어 주세요" / "이 태그는 잠겨 있어요. 새 태그를 써 주세요" / "이 태그는 쓸 수 없어요. NTAG215 태그를 써 주세요" / "휴대폰 설정에서 NFC 를 켜 주세요"+설정 그림) + 큰 [↩ 다시 하기].

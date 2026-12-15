@@ -304,7 +304,13 @@ def view(ss):
             "next_desc": nxt["desc"] if nxt else "", "problems": ps, "problem_count": problem_count(ps),
             "event": event_on(), "expected": row["nfc_expect"] if row else None, "scan": scan,
             "locations": location_list(), "stale_min": stale_min(), "base_url": netinfo.base_url(),
-            "lock_enabled": lock_enabled(), "server_now": now()}
+            "lock_enabled": lock_enabled(), "cloud": _cloud_on(), "server_now": now()}
+
+
+def _cloud_on():
+    """v4.7.0 인터넷 사이트(https): 크롬 설정(chrome://flags) 없이 바로 쓰기가 되므로 설정 안내를 숨긴다."""
+    from . import cloud
+    return cloud.is_cloud()
 
 
 def location_list():

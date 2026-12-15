@@ -8,6 +8,7 @@
 import json
 import os
 import shutil
+import tempfile
 import sqlite3
 import threading
 import time
@@ -328,13 +329,19 @@ def backup_db(reason="startup", keep=15):
     os.makedirs(bdir, exist_ok=True)
     name = time.strftime("christmas_%Y%m%d_%H%M%S") + "_" + reason + ".db"
     dest = os.path.join(bdir, name)
+    # v4.7.0 인터넷 사이트: backups/ 는 Cloud Storage 폴더(GCS 마운트)라 SQLite 를 바로 쓰지 않고 임시 파일에 만든 뒤 복사
+    from . import cloud
+    work = os.path.join(tempfile.gettempdir(), name) if cloud.is_cloud() else dest
     try:
         src = sqlite3.connect(path)
-        dst = sqlite3.connect(dest)
+        dst = sqlite3.connect(work)
         with dst:
             src.backup(dst)
         src.close()
         dst.close()
+        if work != dest:
+            shutil.copyfile(work, dest)
+            os.remove(work)
     except Exception:  # 백업 실패가 실행을 막지 않도록
         try:
             shutil.copy2(path, dest)

@@ -6,7 +6,8 @@
 - 교사용 Windows 컴퓨터 1대가 `ChristmasGame.exe`(Python + Flask + waitress + SQLite)로 서버를 띄운다.
 - 학생은 **자기 스마트폰 브라우저**로 접속한다(앱 설치 없음, Android·iPhone). PC·키보드·마우스 조작은 학생용으로 쓰지 않는다.
 - 학원 곳곳의 NFC 태그(NTAG215 권장, NDEF URI 레코드)에는 `http://서버IP:포트/t/태그코드` 만 기록된다. Web NFC API 는 사용하지 않는다(학생 화면 포함). **예외(v4.6.5)**: NFC 등록 담당 선생님 화면(`/staff`, `static/staff/staff_nfc.js`)만 태그 쓰기·다시 읽기 확인에 Web NFC(`NDEFReader`)를 쓸 수 있다 — 쓰는 내용은 위 주소 하나뿐이고, 다시 읽은 주소가 서버의 태그 주소와 같을 때만 확인 완료로 기록한다. 지원하지 않는 휴대폰은 앱 방식(NFC Tools + 찍어서 확인)으로 동작한다.
-- 외부 인터넷 없이 학원 내부 Wi-Fi 에서 동작한다. 외부 CDN·폰트·이미지 URL 을 쓰지 않는다.
+- 두 가지 방식으로 동작한다. ① **학원 PC 방식**(기본): 외부 인터넷 없이 학원 내부 Wi-Fi 에서 `ChristmasGame.exe` 로. ② **인터넷 사이트 방식**(v4.7.0, `app/cloud.py`): `CG_CLOUD=1` + `PUBLIC_URL` 일 때 Firebase Hosting → Google Cloud Run 에서 창 없이 실행(`Dockerfile`, `cloud/`, `.github/workflows/deploy-cloud.yml`, 설명서 `docs/인터넷_사이트_배포_설명서.md`). 두 방식 모두 유지해야 하며 클라우드 전용 동작은 `cloud.is_cloud()` 로만 갈라서 학원 PC 방식은 그대로 둔다. 어느 방식이든 외부 CDN·폰트·이미지 URL 을 쓰지 않는다.
+- **인터넷 사이트 방식 규칙**: ① Firebase Hosting 은 `__session` 쿠키 하나만 서버로 넘기므로 앱 쿠키는 모두 `cloud.CookiePacker` 가 `__session` 하나에 담는다 — 새 쿠키를 만들 때 이름이 `__session` 이면 안 되고, 쿠키 크기를 작게 유지한다. ② SQLite + Litestream 이라 Cloud Run 서버는 **반드시 1대**(`max-instances=1`)만 띄운다(2대 이상이면 기록이 갈라진다). ③ 태그·QR·카드 주소는 모두 `netinfo.base_url()`(= `PUBLIC_URL`)을 쓴다. ④ 관리자 첫 비밀번호는 Secret Manager(`ADMIN_INITIAL_PASSWORD`)에서만 오고 방문자가 첫 설정을 할 수 없다. 비밀 값은 저장소·환경변수 파일에 넣지 않는다.
 
 ## 폴더 구조
 ```
@@ -14,7 +15,7 @@ app/                 서버 (config, db, bootstrap, server, admin_api, play, sho
                      levels, rank_groups, help_i18n, roster, crowd, pickup, event_state, final_results, supervisor,
                      treasure, announce, helpreq, tag_setup, stations, station_api, student_notices, shopflag,
                      market, market_api, market_voice, hangul, coinadj, placement, notice_feed, easy_admin,
-                     practice, santa, rehearsal_api, staff, staff_api, nfc_staff)
+                     practice, santa, rehearsal_api, staff, staff_api, nfc_staff, cloud)
 app/seed/            최초 1회만 쓰는 초기 구성안(JSON). 코드에는 게임 목록이 없다.
 games/<모듈>/        미니게임 모듈 (manifest.json + game.js + game.css + assets/). _template = 샘플 게임 템플릿
 static/student/      학생용 모바일 사이트 (common.js, framework.js = 공통 게임 프레임워크)
@@ -26,6 +27,7 @@ static/common/       여러 화면이 함께 쓰는 스크립트(rehearsal.js �
 tools/               harness.html(게임 단독 실행), loadtest.py, build_windows.bat
 tests/               pytest
 docs/                한국어·중국어 설명서
+cloud/               인터넷 사이트 방식(v4.7.0) 시작 스크립트·Litestream 설정·Hosting 정적 파일
 데이터 폴더           %LOCALAPPDATA%\ChristmasGame2026 (DB, 업로드 로고·상품 사진, 백업) — 프로그램 폴더와 분리
 ```
 
