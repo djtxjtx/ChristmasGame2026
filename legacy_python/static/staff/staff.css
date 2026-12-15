@@ -159,3 +159,9 @@ p { margin: 0; }
 .nfc-card.st-broken, .nfc-prob { border: 5px solid var(--red); }
 .nfc-url { font-size: 1.5rem; font-weight: 800; padding: .75rem; border: 3px dashed var(--blue); border-radius: 1rem; overflow-wrap: anywhere; word-break: break-all; }
 .nfc-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+
+/* v4.6.5 NFC 바로 쓰기 · 앱 방식 그림 한 줄 · 설정 안내 */
+.nfc-strip { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; padding: .75rem; border: 3px solid var(--line); border-radius: 1.25rem; background: var(--soft); }
+.nfc-strip-step { display: inline-block; padding: .35rem .6rem; border: 2px solid var(--ink); border-radius: .75rem; background: #fff; font-size: 1.4rem; font-weight: 700; white-space: nowrap; }
+.nfc-strip-arrow { font-size: 1.4rem; font-weight: 700; }
+.nfc-host { font-size: 1.9rem; }

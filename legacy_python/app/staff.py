@@ -34,6 +34,7 @@ DEFAULTS = {
     "market_reasons_give": ["보드게임", "착한 행동", "기타"],
     "market_reasons_take": ["간식 구매", "기타"],
     "staff_undo_min": 5,                # 담당 화면 되돌리기 가능 시간(분) — 그 뒤에는 관리자 PC 에서만
+    "nfc_lock_enabled": False,          # v4.6.5 NFC 담당 화면 [태그 잠그기](영구, 기본 끔·숨김)
     "tag_stale_min": 30,                # v4.6.4 행사 중 이 시간(분) 동안 아무도 NFC 로 안 찍은 게임 태그 → NFC 담당에게 '문제 태그'
 }
 
@@ -318,7 +319,7 @@ def save_settings(b):
             v = _int(v, 1, 60, "되돌리기 시간")
         elif k == "tag_stale_min":
             v = _int(v, 5, 600, "태그 미사용 경고 시간")
-        elif k == "station_phone_result":
+        elif k in ("station_phone_result", "nfc_lock_enabled"):
             v = bool(v)
         elif k == "point_name":
             v = stations.clean_text(v, 8)

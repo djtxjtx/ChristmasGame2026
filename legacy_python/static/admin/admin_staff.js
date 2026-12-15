@@ -94,10 +94,13 @@
       add(setBox, h('div', { cls: 'row' }, num('staff_session_hours', '담당 화면 로그인 유지(시간)'), num('staff_undo_min', '담당 화면 되돌리기(분)')));
       add(setBox, h('div', { cls: 'row' }, num('tag_stale_min', '행사 중 태그 미사용 경고(분)'),
         h('span', { cls: 'muted' }, '이 시간 동안 아무도 NFC 로 찍지 않은 게임 태그를 NFC 등록 담당에게 알려요(고장 가능성). 설치 장소 목록은 [NFC 태그 관리 → 자주 쓰는 설치 장소]에서 정해요.')));
+      var lockC = h('input', { type: 'checkbox', id: 'set-nfc_lock_enabled', checked: !!s.nfc_lock_enabled });
+      add(setBox, h('div', { cls: 'row' }, h('label', {}, lockC, ' NFC 등록 담당 화면에 [🔒 태그 잠그기] 보이기(기본 끔)'),
+        h('span', { cls: 'muted' }, '잠근 태그는 영원히 다시 쓸 수 없어요. 주소(IP)가 바뀌면 새 태그를 사야 해요. 확인 완료된 태그만, 두 번 확인 뒤 잠가요.')));
       add(setBox, h('div', { cls: 'row' }, num('market_give_max', '산타 마켓 한 번에 줄 수 있는 최대'),
         h('label', {}, '주기 이유(한 줄에 하나) ', rg), h('label', {}, '빼기 이유 ', rt)));
       add(setBox, h('button', { id: 'staff-settings-save', onclick: function () {
-        var b = { station_phone_result: phone.checked, point_name: pn.value, market_reasons_give: rg.value, market_reasons_take: rt.value };
+        var b = { station_phone_result: phone.checked, nfc_lock_enabled: lockC.checked, point_name: pn.value, market_reasons_give: rg.value, market_reasons_take: rt.value };
         ['station_reward_base', 'station_win_mult', 'staff_session_hours', 'staff_undo_min', 'market_give_max', 'tag_stale_min'].forEach(function (k) { b[k] = document.getElementById('set-' + k).value; });
         X().api('POST', '/api/admin/staff/settings', b).then(function (d) { X().result(d); });
       } }, '설정 저장'));

@@ -341,6 +341,29 @@ def order_csv(rows, games):
     return "﻿" + out.getvalue()
 
 
+def vendor_xlsx(rows, games):
+    """v4.6.5 [태그 업체용 주소 목록 저장] — 미리 써진 태그를 업체에 주문할 때 보낼 엑셀(코드·주소). 받은 태그도 찍어서 확인해야 확인 완료."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Font
+    base = netinfo.base_url()
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "NFC 태그 주소"
+    ws.append(["순번", "태그 코드", "기록할 주소(URL 레코드 1개)", "태그 종류", "라벨 문구", "놓을 장소"])
+    for cell in ws[1]:
+        cell.font = Font(bold=True)
+    for i, t in enumerate(rows, 1):
+        label = t["code"] if t["kind"] == "TREASURE" else (t["code"] + " " + describe(t, games)).strip()
+        place = "" if t["kind"] == "TREASURE" else (t["planned_location"] or "")
+        ws.append([i, csv_safe(t["code"]), csv_safe(netinfo.tag_url(t, base)), "NTAG215 권장", csv_safe(label), csv_safe(place)])
+    ws.column_dimensions["C"].width = 44
+    ws.column_dimensions["E"].width = 30
+    ws.freeze_panes = "A2"
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
 # ---------------------------------------------------------------- 라우트
 
 def register(app, helpers):
@@ -533,6 +556,13 @@ def register(app, helpers):
         if not helpers["is_admin"]():
             return redirect("/admin")
         return Response(order_sheet_html(ordered_tags(), games_map()), mimetype="text/html", headers={"Cache-Control": "no-store"})
+
+    @app.route("/api/admin/tags/vendor.xlsx")
+    @admin_required
+    def tags_vendor_xlsx():
+        return Response(vendor_xlsx(ordered_tags(), games_map()),
+                        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        headers={"Content-Disposition": "attachment; filename=nfc_tag_vendor.xlsx"})
 
     @app.route("/api/admin/tags/order.csv")
     @admin_required

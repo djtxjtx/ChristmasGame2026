@@ -30,7 +30,7 @@ def test_v464_nfc_staff_ui(server):
     assert c["seedRole"] == "NFC 등록 담당" and c["reg"]
     assert c["progress"].startswith("확인 완료 0 /")
     assert set(c["states"]) == {"todo"} and c["next"].startswith("다음 태그:")
-    assert c["urlHasT"] and c["copied"] and "복사" in c["copyMsg"] and c["pics"] >= 6
+    assert c["urlHasT"] and c["copied"] and "복사" in c["copyMsg"] and c["pics"] == 6
     assert "찍어" in c["scanText"]
     assert c["ok"] == "✅ 확인 완료" and c["afterUrl"] == "/staff"
     assert c["nextTitle"] != c["title"] and c["progress2"]["done"] == 1

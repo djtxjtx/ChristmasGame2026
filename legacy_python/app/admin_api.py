@@ -692,7 +692,8 @@ def register_admin(app, helpers):
         s = nfc_staff.state_of(t)
         return {"nfc_state": s, "nfc_state_label": nfc_staff.STATE_LABEL[s], "verified_staff": t["verified_staff"] or "",
                 "photo": nfc_staff.photo_url(t["photo"]), "last_nfc_at": t["last_nfc_at"], "nfc_off": bool(t["nfc_off"]),
-                "broken_note": t["broken_note"] or "", "qr_url": netinfo.qr_url(t)}
+                "broken_note": t["broken_note"] or "", "qr_url": netinfo.qr_url(t),
+                "planned_location": t["planned_location"] or "", "locked": bool(t["locked_at"])}
 
     @app.route("/api/admin/tags")
     @admin_required
@@ -761,9 +762,11 @@ def register_admin(app, helpers):
         sets = {}
         if "name" in b:
             sets["name"] = promo.clean_text(b["name"], "name") or code
-        for f in ("location", "hint"):
+        for f in ("location", "hint", "planned_location"):   # v4.6.5 planned_location = 놓을 장소(미리) — [📍 여기서 쓰기]
             if f in b:
                 sets[f] = promo.clean_text(b[f], "academy_text")
+                if f == "planned_location":
+                    sets[f] = sets[f][:60]
         if "active" in b:
             sets["active"] = 1 if b["active"] else 0
         if "require_token" in b:

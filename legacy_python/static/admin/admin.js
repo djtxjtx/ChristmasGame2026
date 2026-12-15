@@ -655,6 +655,7 @@
       var tb = h('tbody');
       data.tags.forEach(function (t) {
         var loc = h('input', { type: 'text', value: t.location, maxlength: 60, style: 'width:130px', placeholder: '설치 장소' });
+        var plan = h('input', { type: 'text', value: t.planned_location || '', maxlength: 60, style: 'width:130px', placeholder: '놓을 장소(미리)', cls: 'tag-plan', title: 'NFC 등록 담당 [📍 여기서 쓰기]에서 이 장소의 태그로 보여요' });   // v4.6.5
         var nmI = h('input', { type: 'text', value: t.name, maxlength: 30, style: 'width:130px' });
         var gs, ks = null;
         if (t.kind === 'NEW') {   // 미지정 카드: 종류 + 연결 대상 지정
@@ -668,7 +669,7 @@
           h('td', {}, h('b', {}, t.code), h('div', { cls: 'small muted' }, t.kind)),
           h('td', {}, nmI), h('td', {}, t.kind === 'NEW' ? [h('div', { cls: 'tag warn' }, '미지정 카드 — 지정하세요'), ks, ' ', gs._slot] : gs, t.kind === 'GAME' && t.game_id && !t.game_active ? h('div', { cls: 'tag warn' }, '연결 게임 비활성') : null,
             t.kind === 'REAL' ? h('div', { cls: 'small muted' }, '선생님 휴대폰으로 찍으면 타이머 시작' + (t.game_active ? '' : ' (타이머 없음)')) : null),
-          h('td', {}, loc),
+          h('td', {}, loc, h('div', { cls: 'small muted' }, '놓을 장소'), plan, t.locked ? h('div', { cls: 'tag warn' }, '🔒 잠긴 태그') : null),
           h('td', {}, t.shop_off ? h('span', { cls: 'tag off' }, '꺼짐 (상점 사용 꺼짐)') : h('span', { cls: 'tag ' + (t.active ? 'on' : 'off') }, t.active ? '활성' : '비활성'),
             h('div', {}, h('button', { onclick: function () { api('POST', '/api/admin/tags/' + t.code, { active: !t.active }).then(function (r) { result(r); load(); }); } }, t.active ? '비활성화' : '활성화'))),
           h('td', { cls: 'small', style: 'max-width:260px;word-break:break-all' }, t.url, h('div', {}, h('button', { onclick: function () { copy(t.url); } }, 'URL 복사'))),
@@ -681,7 +682,7 @@
             t.photo ? h('a', { href: t.photo, target: '_blank' }, h('img', { src: t.photo, alt: '설치 사진', style: 'width:64px;height:64px;object-fit:cover;border-radius:6px;display:block' })) : null),
           h('td', { cls: 'small' }, '접속 ' + t.access_count + '회', h('br'), '마지막 ' + fmtT(t.last_access_at), h('br'), '마지막 NFC ' + fmtT(t.last_nfc_at), h('br'), '방문 ' + t.visitors + '명', t.completed !== null ? [h('br'), '완료 ' + t.completed + '명'] : null),
           h('td', {}, h('button', { cls: 'primary', onclick: function () {
-            var b = { name: nmI.value, location: loc.value };
+            var b = { name: nmI.value, location: loc.value, planned_location: plan.value };
             if (t.kind === 'GAME') b.game_id = gs.value || null;
             if (t.kind === 'REAL') b.game_id = gs.value;
             if (t.kind === 'NEW') { b.kind = ks.value; b.game_id = gs.value || null; if (nmI.value.indexOf('새 카드') === 0) b.name = ''; }

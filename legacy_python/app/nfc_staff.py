@@ -47,6 +47,8 @@ TAG_COLS = {
     "last_nfc_at": "REAL",         # 마지막으로 NFC(QR 아님)로 찍힌 시각
     "stale_clear_at": "REAL",      # 미사용 경고를 찍어서 확인으로 지운 시각
     "replaced_at": "REAL",         # [새 태그로 바꾸기]
+    "planned_location": "TEXT",    # v4.6.5 놓을 장소(미리, 관리자) — [📍 여기서 쓰기]
+    "locked_at": "REAL",           # v4.6.5 [태그 잠그기](makeReadOnly) 한 시각
 }
 SESSION_COLS = {"nfc_expect": "TEXT", "nfc_scan_code": "TEXT", "nfc_scan_at": "REAL", "nfc_scan_ok": "INTEGER"}
 
@@ -123,7 +125,8 @@ def item(t, games, cur, base):
     d.update({"desc": tag_setup.describe(t, games), "state": s, "state_label": STATE_LABEL[s],
               "rewrite": _rewrite(t, cur), "written_at": t["written_at"], "verified_staff": t["verified_staff"] or "",
               "broken": bool(t["broken_at"]), "broken_note": t["broken_note"] or "", "nfc_off": bool(t["nfc_off"]),
-              "photo": photo_url(t["photo"]), "last_nfc_at": t["last_nfc_at"], "last_access_at": t["last_access_at"]})
+              "photo": photo_url(t["photo"]), "last_nfc_at": t["last_nfc_at"], "last_access_at": t["last_access_at"],
+              "planned_location": t["planned_location"] or "", "locked": bool(t["locked_at"])})
     return d
 
 
@@ -247,14 +250,16 @@ def _tag(c, code):
     return t
 
 
-def _verify(c, t, host, ss):
+def _verify(c, t, host, ss, action="verify"):
     """찍은 것이 증거 — /t/<코드> 접속에서만 부른다."""
     tag_setup.mark_verified(t["code"], host, "staff", conn=c)
     c.execute("UPDATE tags SET verified_staff=?, broken_at=NULL, broken_note=NULL, stale_clear_at=?, replaced_at=NULL WHERE code=?",
               (ss["name"], now(), t["code"]))
     n = c.execute("UPDATE help_requests SET status='resolved', resolved_at=? WHERE reason='tag' AND route='nfc' AND tag_code=? "
                   "AND status IN ('open','going')", (now(), t["code"])).rowcount
-    _log(c, t["code"], "verify", ss, f"{host}" + (f" · 도움 요청 {n}건 해결" if n else ""))
+    if not (t["location"] or "").strip() and (t["planned_location"] or "").strip():   # v4.6.5 놓을 장소가 정해진 태그는 그 장소로
+        c.execute("UPDATE tags SET location=? WHERE code=?", (t["planned_location"], t["code"]))
+    _log(c, t["code"], action, ss, f"{host}" + (f" · 도움 요청 {n}건 해결" if n else ""))
 
 
 def staff_scan(tag, host, k, q, message_page):
@@ -298,8 +303,69 @@ def view(ss):
     return {"tags": items, "progress": progress(items), "next": nxt["code"] if nxt else None,
             "next_desc": nxt["desc"] if nxt else "", "problems": ps, "problem_count": problem_count(ps),
             "event": event_on(), "expected": row["nfc_expect"] if row else None, "scan": scan,
-            "locations": tag_setup.location_choices(), "stale_min": stale_min(), "base_url": netinfo.base_url(),
-            "server_now": now()}
+            "locations": location_list(), "stale_min": stale_min(), "base_url": netinfo.base_url(),
+            "lock_enabled": lock_enabled(), "server_now": now()}
+
+
+def location_list():
+    """장소 버튼: 관리자 '자주 쓰는 설치 장소' + 놓을 장소(미리) + 이미 적힌 장소."""
+    out = list(tag_setup.location_choices())
+    for r in db.q("SELECT DISTINCT planned_location AS p FROM tags WHERE COALESCE(planned_location,'')<>'' ORDER BY p"):
+        if r["p"] not in out:
+            out.append(r["p"])
+    return out[:40]
+
+
+def lock_enabled():
+    return bool(db.get_setting("nfc_lock_enabled", False))
+
+
+def _same_url(a, b):
+    return str(a or "").strip() == str(b or "").strip()
+
+
+def verify_write(ss, code, url, how="write"):
+    """v4.6.5 바로 쓰기(Web NFC): 휴대폰이 태그에 쓰고 **다시 읽은 주소**(url)가 이 태그의 주소와 같을 때만 확인 완료.
+    how='write'(써서 다시 읽음) 또는 'same'(이미 같은 주소가 들어 있음). 주소가 다르면 아무것도 기록하지 않는다."""
+    need_nfc(ss)
+    from urllib.parse import urlsplit
+    bad = None
+    with db.tx() as c:
+        t = _tag(c, code)
+        want = netinfo.tag_url(t)
+        if not _same_url(url, want):
+            _log(c, t["code"], "web_mismatch", ss, str(url or "")[:120])   # 기록만 남기고(이 트랜잭션은 저장) 확인은 하지 않는다
+            bad = True
+    if bad:
+        raise StationError("다시 읽은 주소가 이 태그 주소와 달라요. 다시 해 주세요.", 409, mismatch=True)
+    with db.tx() as c:
+        t = _tag(c, code)
+        if not _same_url(url, netinfo.tag_url(t)):
+            raise StationError("다시 읽은 주소가 이 태그 주소와 달라요. 다시 해 주세요.", 409, mismatch=True)
+        host = urlsplit(want).netloc.lower()
+        _verify(c, t, host, ss, "web_same" if how == "same" else "web_write")
+        c.execute("UPDATE staff_sessions SET nfc_expect=NULL, nfc_scan_code=NULL, nfc_scan_at=NULL, nfc_scan_ok=NULL WHERE token_hash=?",
+                  (ss["hash"],))
+    return {"code": t["code"], "state": "done", "text": f"✅ {t['code']} 등록 완료" if how != "same" else "이미 등록된 태그예요 ✅"}
+
+
+def lock(ss, code, url, confirm=0):
+    """v4.6.5 [태그 잠그기] 기록 — 관리자 설정으로 켰을 때만, 확인 완료된 태그만, 두 번 확인(confirm=2)."""
+    need_nfc(ss)
+    if not lock_enabled():
+        raise StationError("태그 잠그기는 꺼져 있어요(관리자 설정).", 403, not_mine=True)
+    if int(confirm or 0) < 2:
+        raise StationError("한 번 더 확인해 주세요.", 409, need_confirm=True)
+    with db.tx() as c:
+        t = _tag(c, code)
+        if state_of(t) != "done":
+            raise StationError("확인 완료된 태그만 잠글 수 있어요.", 409)
+        if not _same_url(url, netinfo.tag_url(t)):
+            raise StationError("다시 읽은 주소가 이 태그 주소와 달라요.", 409, mismatch=True)
+        c.execute("UPDATE tags SET locked_at=? WHERE code=?", (now(), t["code"]))
+        _log(c, t["code"], "lock", ss)
+        db.log_admin("tag_lock", f"{t['code']} 태그 잠그기(다시 쓸 수 없음) (담당 {ss['name']})", c)
+    return {"code": t["code"], "locked": True}
 
 
 def problems_brief():

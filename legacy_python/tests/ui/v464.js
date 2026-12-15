@@ -96,13 +96,10 @@ function staffAudit(banned) {
     await p.waitForFunction(() => document.getElementById('nfc-copy-msg').textContent.length > 0);
     C.copied = await p.evaluate(() => window.__nfcCopied || '');
     C.copyMsg = await p.textContent('#nfc-copy-msg');
-    C.pics = await p.$$eval('#nfc-pics .cap', xs => xs.length);
-    await audit('copy');
-    // 2. 다 썼어요 → 찍기 안내
-    await p.click('#btn-now');
-    await p.waitForSelector('#nfc-scan-now');
+    C.pics = await p.$$eval('#nfc-strip .nfc-strip-step', xs => xs.length);   // v4.6.5 그림 한 줄(앱 방식)
+    // 2. v4.6.5: [다 썼어요] 없이 같은 화면에 찍기 안내
     C.scanText = await p.textContent('#nfc-scan-now');
-    await audit('scan');
+    await audit('copy');
     // 3. 태그 찍기 흉내: 같은 주소로 이동 → /staff?scan= → 확인 완료 + 장소
     const path = url.replace(/^https?:\/\/[^/]+/, '');
     await p.goto(BASE + path);
@@ -124,8 +121,6 @@ function staffAudit(banned) {
 
     // 4. 틀린 태그 찍기: 다음 태그를 기다리는 중에 다른 태그
     const expUrl = await p.textContent('#nfc-url');
-    await p.click('#btn-now');
-    await p.waitForSelector('#nfc-scan-now');
     const tags = (await (await adm.get('/api/admin/tags')).json()).tags;
     const other = tags.filter(t => t.active && expUrl.indexOf('/t/' + t.code) < 0 && /^GAME/.test(t.code))[0];
     await p.goto(BASE + new URL(other.url).pathname + new URL(other.url).search);

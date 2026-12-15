@@ -251,6 +251,18 @@ def register(app, helpers):
         b = body()
         return ok(**nfc_staff.set_off(ss, code_of(), bool(b.get("off")), bool(b.get("confirm"))))
 
+    @app.route("/api/staff/nfc/verify_write", methods=["POST"])   # v4.6.5 바로 쓰기: 다시 읽은 주소가 맞을 때만 확인 완료
+    @staff_api
+    def v465_staff_nfc_verify_write(ss):
+        b = body()
+        return ok(**nfc_staff.verify_write(ss, code_of(), b.get("url"), "same" if b.get("how") == "same" else "write"))
+
+    @app.route("/api/staff/nfc/lock", methods=["POST"])   # v4.6.5 [태그 잠그기] 기록(설정 켬·확인 완료·두 번 확인)
+    @staff_api
+    def v465_staff_nfc_lock(ss):
+        b = body()
+        return ok(**nfc_staff.lock(ss, code_of(), b.get("url"), b.get("confirm") or 0))
+
     @app.route("/api/staff/nfc/help/<int:hid>/resolve", methods=["POST"])
     @staff_api
     def v46_staff_nfc_help(ss, hid):
@@ -411,9 +423,9 @@ body {{ font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif; margin:0; 
     }
     GUIDE["nfc"] = ("NFC 등록 담당 선생님 안내", [
         "행사 전: 화면 맨 위 '확인 완료 0 / 전체'가 전체가 될 때까지 아래 큰 버튼 [다음 태그]를 눌러요.",
-        "[📋 주소 복사] → NFC Tools 앱에서 그 주소를 태그에 써요 → 돌아와서 [태그에 다 썼어요].",
-        "이 휴대폰으로 그 태그를 찍어요. '✅ 확인 완료'가 나와야 끝이에요(찍지 않으면 완료가 아니에요).",
-        "붙인 장소 버튼을 누르고(사진은 선택) [완료 · 다음 태그]. 다른 태그라고 나오면 [다시 하기].",
+        "안드로이드 크롬(한 번 설정): [📲 태그 쓰기] → 휴대폰 뒷면을 태그에 2초 → '✅ 등록 완료'.",
+        "다른 휴대폰: [📋 주소 복사] → NFC Tools 앱에서 태그에 쓰기 → 그 태그를 찍으면 '✅ 확인 완료'.",
+        "붙인 장소 버튼을 누르거나 [건너뛰기] → [다음 태그]. 다른 태그라고 나오면 [다시 하기].",
         "행사 중: '문제 있는 태그 N개'만 보면 돼요. 알림이 오면 [찍어서 확인] / [새 태그로 바꾸기] / [잠시 끄기].",
     ])
     PREP = ["학원 Wi-Fi 에 연결했어요", "휴대폰 소리·진동을 켰어요", "화면 자동 꺼짐을 10분으로 바꿨어요",
