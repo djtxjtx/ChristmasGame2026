@@ -32,6 +32,7 @@ RECORD_TABLES = [
     ("market_orders", "created_at", ["student_id"]),
     ("market_order_lines", None, []),
     ("market_shortages", "created_at", ["student_id"]),
+    ("market_points", "created_at", ["student_id"]),
     ("student_notices", "created_at", ["student_id"]),
     ("announcements", "created_at", []),
     ("tag_visits", "first_at", ["student_id"]),
@@ -46,7 +47,7 @@ LABELS = {
     "play_sessions": "미니게임 플레이", "completions": "미션 진행", "coin_ledger": "코인 내역", "duels": "코인 대결",
     "station_matches": "보드게임 경기", "station_participants": "보드게임 참가", "station_queue": "보드게임 줄",
     "station_calls": "선생님 호출", "market_orders": "산타 마켓 결제", "market_order_lines": "결제 품목",
-    "market_shortages": "코인 부족 기록", "student_notices": "학생 알림", "announcements": "전체 공지",
+    "market_shortages": "코인 부족 기록", "market_points": "산타 마켓 포인트 주기·빼기", "student_notices": "학생 알림", "announcements": "전체 공지",
     "tag_visits": "태그 방문", "promo_stats": "홍보 노출 집계", "admin_log": "감사 로그", "orders": "선물 교환 신청",
     "treasure_finds": "보물 발견", "help_requests": "도움 요청", "santa_runs": "산타 출동",
 }

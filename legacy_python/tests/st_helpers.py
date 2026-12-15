@@ -82,6 +82,7 @@ def S(env, monkeypatch):
     db.set_setting("mode", "free")
     r = adm.post("/api/admin/stations/pin", json={"pin": "1234"}).get_json()
     assert r["ok"], r
+    db.set_setting("station_phone_result", True)   # v4.6.0: 학생 휴대폰 [선생님 결과 입력]은 기본 끔 — 예전(v4.1) 흐름 테스트는 켜고 한다
     return Ctx(app, clock, adm)
 
 

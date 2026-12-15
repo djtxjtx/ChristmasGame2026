@@ -12,6 +12,7 @@
   var LABEL = {
     name: '이름', emoji: '이모지', art: '그림(이모지 조합)', subtitle: '부제', description: '설명(한국어)', desc_ru: '설명(러시아어)', desc_zh: '설명(중국어)',
     howto_cards: '그림 카드', min_players: '최소 인원', max_players: '최대 인원', max_players_cap: '최대 인원 상한(0=없음)',
+    reward_base: '기본 보상(0 = 전체 설정, 패배 = 기본 · 승리 = 기본×배수 올림)',
     coins_win: '승리 코인', coins_draw: '무승부 코인', coins_lose: '패배 코인', stars_win: '승리 별', stars_draw: '무승부 별', stars_lose: '패배 별',
     reward_limit: '보상 받는 횟수(0=무제한)', cooldown_sec: '다시 참가까지 기다림(초)', count_mission: '미션 수에 포함', allow_draw: '무승부 허용',
     sets: '세트 수(동시에 하는 경기 수)', avg_min: '평균 경기 시간(분)', max_min: '최대 경기 시간(분, 0=평균의 2배)', arrival_sec: '도착 확인 시간(초)',
@@ -28,11 +29,12 @@
   };
   var GROUPS = [
     ['기본', ['name', 'emoji', 'art', 'subtitle', 'description', 'desc_ru', 'desc_zh', 'howto_cards']],
-    ['인원·보상', ['min_players', 'max_players', 'max_players_cap', 'coins_win', 'coins_draw', 'coins_lose', 'stars_win', 'stars_draw', 'stars_lose', 'reward_limit', 'cooldown_sec', 'count_mission']],
+    ['인원·보상', ['min_players', 'max_players', 'max_players_cap', 'reward_base', 'stars_win', 'stars_lose', 'reward_limit', 'cooldown_sec', 'count_mission']],
     ['줄 서기·시간', ['sets', 'avg_min', 'max_min', 'arrival_sec', 'noshow_rule', 'priority', 'alert_sound', 'cleanup_sec', 'cleanup_text']],
-    ['결과 입력', ['result_mode', 'result_question', 'allow_draw', 'count_label', 'count_win', 'rounds', 'team_mode']],
+    ['결과 입력', ['result_mode', 'result_question', 'count_label', 'count_win', 'rounds', 'team_mode']],
     ['공간·안전·안내', ['space_required', 'safety_notes', 'tag_placement_note', 'table_card_note']],
-    ['경기 타이머', ['timer_enabled', 'timer_ready_sec', 'timer_play_sec', 'timer_sound', 'timer_sound_all', 'timer_auto_call', 'allow_finish_first']]
+    ['경기 타이머', ['timer_enabled', 'timer_ready_sec', 'timer_play_sec', 'timer_sound', 'timer_sound_all', 'timer_auto_call', 'allow_finish_first']],
+    ['이전 방식(v4.1 승리·무승부·패배 코인 — v4.6.0 부터 쓰지 않음, 값만 남겨 둠)', ['coins_win', 'coins_draw', 'coins_lose', 'stars_draw', 'allow_draw']]
   ];
   function show(v) {
     if (v === true) return '켜짐'; if (v === false) return '꺼짐';
@@ -190,7 +192,7 @@
     box.appendChild(h('fieldset', {}, h('legend', {}, '사진(직접 찍은 테이블 사진만, 없으면 그림으로 표시)'), ph));
     // 테이블 비밀번호
     var pin = h('input', { type: 'password', inputmode: 'numeric', maxlength: 4, pattern: '[0-9]*', style: 'width:90px', autocomplete: 'off' });
-    box.appendChild(h('fieldset', {}, h('legend', {}, '이 테이블만 쓰는 선생님 비밀번호(4자리)'),
+    box.appendChild(h('fieldset', {}, h('legend', {}, '이 테이블만 쓰는 선생님 비밀번호(4자리) — 이전 방식(담당 선생님이 등록되면 쓰지 않음)'),
       h('p', { cls: 'small muted' }, s.has_own_pin ? '지금: 테이블 비밀번호 사용 중 (공통 비밀번호로는 이 테이블 결과를 넣을 수 없어요)' : '지금: 공통 비밀번호 사용'),
       h('div', { cls: 'row' }, pin,
         h('button', { type: 'button', onclick: function () { api('POST', '/api/admin/stations/' + s.id + '/pin', { pin: pin.value }).then(function (d) { if (A().result(d, '저장했습니다. 호출판 로그인이 모두 끊겼어요.')) close(); }); } }, '저장'),

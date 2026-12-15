@@ -15,6 +15,7 @@
 import hashlib
 import json
 import math
+from decimal import ROUND_CEILING, Decimal
 import os
 import secrets
 import threading
@@ -119,6 +120,8 @@ FIELDS = {
     "timer_sound_all": ("timer_sound_all", "bool", None, "timer_sound_all INTEGER NOT NULL DEFAULT 0"),
     "timer_auto_call": ("timer_auto_call", "bool", None, "timer_auto_call INTEGER NOT NULL DEFAULT 1"),
     "allow_finish_first": ("allow_finish_first", "bool", None, "allow_finish_first INTEGER NOT NULL DEFAULT 0"),
+    # v4.6.0 승·패 보상: 이 게임의 기본 보상(0 = 전체 공통값 station_reward_base). 승리 = 기본 × 승리 배수(올림), 패배 = 기본
+    "reward_base": ("reward_base", "int", (0, 1000), "reward_base INTEGER NOT NULL DEFAULT 0"),
 }
 SEEDABLE = [f for f in FIELDS if f != "tag"]
 
@@ -272,7 +275,8 @@ CREATE TABLE IF NOT EXISTS teacher_sessions (
 EXTRA_COLUMNS = [
     ("stations", "paused", "paused INTEGER NOT NULL DEFAULT 0"),
     ("stations", "pending_defaults_json", "pending_defaults_json TEXT NOT NULL DEFAULT '{}'"),
-    ("help_requests", "handled_by", "handled_by TEXT"),   # v4.1.2 호출 목록 통합: 처리한 곳(관리자 PC / 호출판)
+    ("help_requests", "handled_by", "handled_by TEXT"),
+    ("teacher_sessions", "staff_id", "staff_id INTEGER"),   # v4.6.0 담당자 비밀번호로 연 호출판 로그인(그 사람 바꾸면 끊음)   # v4.1.2 호출 목록 통합: 처리한 곳(관리자 PC / 호출판)
 ]
 
 
@@ -357,6 +361,8 @@ def clean_field(f, v):
             raise StationError(f"'{f}' 값은 {arg[0]}~{arg[1]} 사이로 입력해 주세요.")
         return int(round(x)) if kind == "int" else round(x, 1)
     if kind == "bool":
+        if f == "allow_draw":
+            return False   # v4.6.0 무승부 없음: 켤 수 없다(이전 방식 값은 남겨 둠)
         return bool(v)
     if kind == "enum":
         if v not in arg:
@@ -595,6 +601,39 @@ def _reward_left(c, s, student_id):
     if s["reward_limit"] <= 0:
         return True
     return _rewarded_count(c, s["id"], student_id) < s["reward_limit"]
+
+
+# ---------------------------------------------------------------- v4.6.0 보상: 기본 보상 × 승리 배수
+REWARD_BASE_DEFAULT = 20
+WIN_MULT_DEFAULT = 1.5
+
+
+def reward_settings():
+    try:
+        base = int(db.get_setting("station_reward_base", REWARD_BASE_DEFAULT))
+    except (TypeError, ValueError):
+        base = REWARD_BASE_DEFAULT
+    try:
+        mult = float(db.get_setting("station_win_mult", WIN_MULT_DEFAULT))
+    except (TypeError, ValueError):
+        mult = WIN_MULT_DEFAULT
+    return max(0, base), max(1.0, mult)
+
+
+def base_reward(s):
+    own = s["reward_base"] if "reward_base" in s.keys() else 0
+    return int(own) if own and own > 0 else reward_settings()[0]
+
+
+def reward_coins(s, outcome):
+    """패배 = 기본 보상, 승리 = 기본 보상 × 승리 배수(소수점 올림). 제외 = 0. (예전 무승부 기록은 패배와 같게 계산)"""
+    if outcome == "excluded":
+        return 0
+    base = base_reward(s)
+    if outcome == "win":
+        mult = reward_settings()[1]
+        return int((Decimal(base) * Decimal(str(mult))).to_integral_value(rounding=ROUND_CEILING))
+    return base
 
 
 def _set_state(c, s, set_no, matches, t):
@@ -1310,6 +1349,16 @@ def pin_configured(s=None):
     return bool(db.get_setting("station_pin_hash"))
 
 
+def phone_result_ready(s=None):
+    """v4.6.0 학생 휴대폰 [선생님 결과 입력] 버튼: 설정이 켜져 있고(기본 끔) 쓸 수 있는 비밀번호가 있을 때만."""
+    if not db.get_setting("station_phone_result", False):
+        return False
+    from . import staff
+    if staff.staff_mode():
+        return s is None or staff.station_has_staff(s["id"])
+    return pin_configured(s)
+
+
 def _pin_state(c, scope):
     r = c.execute("SELECT * FROM station_pin_state WHERE scope=?", (scope,)).fetchone()
     return r
@@ -1366,9 +1415,15 @@ def pin_for_match(mid, pin):
         if not m:
             raise StationError("경기를 찾을 수 없어요.", 404)
         s = station_row(m["station_id"], c)
-        if not pin_configured(s):
-            raise StationError("선생님 비밀번호가 아직 정해지지 않았어요. 관리자 화면에서 정해 주세요.", 409)
-        ok = valid_pin(pin) and check_station_pin(s, pin, c)
+        from . import staff
+        if not db.get_setting("station_phone_result", False):   # v4.6.0 기본 끔: 담당 선생님 휴대폰(/staff)에서 결과 입력
+            raise StationError("학생 휴대폰에서는 결과를 넣지 않아요. 담당 선생님 휴대폰에서 넣어 주세요.", 403, phone_off=True)
+        if staff.staff_mode(c):   # 담당자가 있으면 그 게임 담당자 비밀번호로만
+            ok = staff.match_pin(c, pin, s["id"]) is not None
+        else:
+            if not pin_configured(s):
+                raise StationError("선생님 비밀번호가 아직 정해지지 않았어요. 관리자 화면에서 정해 주세요.", 409)
+            ok = valid_pin(pin) and check_station_pin(s, pin, c)
         err = _pin_check(c, "st:" + s["id"], ok, t, f"{s['tag'] or s['id']} 비밀번호 오류 {PIN_FAIL_MAX}회")
         if not err:
             tok = secrets.token_urlsafe(24)
@@ -1390,9 +1445,15 @@ def teacher_login(pin, client_key="?"):
     """호출판 입장: 공통 비밀번호 = 전체, 테이블별 비밀번호 = 그 테이블만. 반환 (token, scope)."""
     t = now()
     pin = str(pin or "")
+    from . import staff
     with db.tx() as c:
         scope = None
-        if valid_pin(pin):
+        staff_id = None
+        if staff.staff_mode(c):   # v4.6.0 담당자가 있으면 담당자 비밀번호만(그 사람이 맡은 게임만)
+            r = staff.match_pin(c, pin)
+            if r and staff.station_ids(r):
+                scope, staff_id = staff.station_ids(r), r["id"]
+        elif valid_pin(pin):
             gh = db.get_setting("station_pin_hash")
             if gh and _pin_match(c, pin, gh):
                 scope = "*"
@@ -1402,8 +1463,8 @@ def teacher_login(pin, client_key="?"):
         err = _pin_check(c, "teacher:" + str(client_key)[:60], scope is not None, t, f"호출판 비밀번호 오류 {PIN_FAIL_MAX}회 ({client_key})")
         if not err:
             tok = secrets.token_urlsafe(32)
-            c.execute("INSERT INTO teacher_sessions(token_hash,scope_json,created_at,expires_at,last_seen) VALUES(?,?,?,?,?)",
-                      (_h(tok), json.dumps(scope), t, t + TEACHER_SESSION_SEC, t))
+            c.execute("INSERT INTO teacher_sessions(token_hash,scope_json,created_at,expires_at,last_seen,staff_id) VALUES(?,?,?,?,?,?)",
+                      (_h(tok), json.dumps(scope), t, t + TEACHER_SESSION_SEC, t, staff_id))
     if err:
         raise err
     return tok, scope
@@ -1414,6 +1475,9 @@ def teacher_session(tok):
         return None
     r = db.q1("SELECT * FROM teacher_sessions WHERE token_hash=?", (_h(str(tok)),))
     if not r or r["revoked"] or r["expires_at"] <= now():
+        return None
+    from . import staff
+    if staff.staff_mode() and not r["staff_id"]:   # 담당자를 등록한 뒤에는 예전 비밀번호로 연 호출판 로그인은 쓰지 않음
         return None
     return {"scope": json.loads(r["scope_json"]), "expires_at": r["expires_at"], "hash": r["token_hash"]}
 
@@ -1471,7 +1535,8 @@ def result_form(mid, t=None):
     return {"match_id": mid, "status": m["status"], "station": {
         "id": s["id"], "name": s["name"], "emoji": s["emoji"], "result_mode": s["result_mode"], "result_question": s["result_question"],
         "count_label": s["count_label"] or "개수", "count_win": s["count_win"], "rounds": s["rounds"] or 1, "team_mode": bool(s["team_mode"]),
-        "allow_draw": bool(s["allow_draw"]), "min_players": s["min_players"],
+        "allow_draw": False, "min_players": s["min_players"],
+        "coins_win_now": reward_coins(s, "win"), "coins_lose_now": reward_coins(s, "lose"),
         "safety_notes": field_value(s, "safety_notes")},
         "participants": [{"student_id": p["student_id"], "name": p["name"], "grade": p["grade"], "seq": p["seq"]} for p in parts],
         "teams_enabled": bool(s["team_mode"]) and len(parts) > 2,
@@ -1490,49 +1555,64 @@ def suggest(station, sids, action, data):
     """결과 미리 선택(서버 한 곳에서 계산 → 학생 폰·호출판·관리자 화면이 같은 규칙).
     action: pick(고른 사람) | team(고른 팀) | count(개수·판별 합계) | all_win | all_lose"""
     sids = [str(x) for x in sids]
-    allow_draw = bool(station["allow_draw"])
     if action in ("all_win", "all_lose"):
         return {s: ("win" if action == "all_win" else "lose") for s in sids}
     if action == "pick":
         picked = {str(x) for x in (data.get("picked") or [])}
         loser_mode = station["result_mode"] == "pick_loser"
+        if data.get("as") in ("win", "lose"):   # v4.6.0 빠른 버튼: [이 사람만 승리, 나머지 패배] / [이 사람만 패배, 나머지 승리]
+            loser_mode = data["as"] == "lose"
         return {s: (("lose" if loser_mode else "win") if s in picked else ("win" if loser_mode else "lose")) for s in sids}
     if action == "team":
         teams = {str(k): v for k, v in (data.get("teams") or {}).items()}
         team = data.get("team")
         return {s: ("win" if teams.get(s) == team else "lose") for s in sids}
     if action == "count":
-        counts = data.get("counts") or {}
-        tot = {}
-        for s in sids:
-            v = counts.get(s, counts.get(int(s)) if s.isdigit() else None)
-            if v is None:
-                raise StationError("모든 참가자의 개수를 넣어 주세요.")
-            vals = v if isinstance(v, list) else [v]
-            try:
-                tot[s] = sum(int(x) for x in vals)
-            except (TypeError, ValueError):
-                raise StationError("개수는 숫자로 넣어 주세요.")
-        values = list(tot.values())
-        out = {}
-        if station["count_win"] == "more":
-            top = max(values)
-            tied = values.count(top) > 1
-            for s, v in tot.items():
-                out[s] = ("draw" if (tied and allow_draw) else "win") if v == top else "lose"
-        else:   # 적은 쪽 승리: 가장 적은 사람 승리, 가장 많은 사람 패배, 나머지 승리, 같은 개수 무승부(허용 시)
-            lo, hi = min(values), max(values)
-            if lo == hi:
-                return {s: ("draw" if allow_draw else "win") for s in tot}
-            for s, v in tot.items():
-                if v == hi:
-                    out[s] = "lose"
-                elif v == lo and values.count(lo) > 1 and allow_draw:
-                    out[s] = "draw"
-                else:
-                    out[s] = "win"
-        return out
+        return suggest_ex(station, sids, action, data)["outcomes"]
     raise StationError("알 수 없는 동작입니다.")
+
+
+TIE_MSG = "같은 점수예요. 승자를 직접 골라 주세요"
+
+
+def suggest_ex(station, sids, action, data):
+    """suggest + 개수 같음 안내. 개수 도우미(v4.1.3)는 승·패만 고르고, 승자가 갈리지 않으면(같은 점수) 자동으로 고르지 않는다.
+    반환 {"outcomes": {...(고른 사람만)}, "tie": bool, "message": str}"""
+    if action != "count":
+        return {"outcomes": suggest(station, sids, action, data), "tie": False, "message": ""}
+    sids = [str(x) for x in sids]
+    counts = data.get("counts") or {}
+    tot = {}
+    for s in sids:
+        v = counts.get(s, counts.get(int(s)) if s.isdigit() else None)
+        if v is None:
+            raise StationError("모든 참가자의 개수를 넣어 주세요.")
+        vals = v if isinstance(v, list) else [v]
+        try:
+            tot[s] = sum(int(x) for x in vals)
+        except (TypeError, ValueError):
+            raise StationError("개수는 숫자로 넣어 주세요.")
+    if not tot:
+        return {"outcomes": {}, "tie": False, "message": ""}
+    values = list(tot.values())
+    out = {}
+    tie = False
+    if station["count_win"] == "more":   # 가장 많은 사람 승리, 나머지 패배. 1등이 여럿이면 1등끼리는 선생님이 직접
+        top = max(values)
+        tie = values.count(top) > 1
+        for s, v in tot.items():
+            if v != top:
+                out[s] = "lose"
+            elif not tie:
+                out[s] = "win"
+    else:   # 적은 쪽 승리: 가장 많은 사람 패배, 나머지 승리. 모두 같으면 선생님이 직접
+        lo, hi = min(values), max(values)
+        if lo == hi:
+            tie = True
+        else:
+            for s, v in tot.items():
+                out[s] = "lose" if v == hi else "win"
+    return {"outcomes": out, "tie": tie, "message": TIE_MSG if tie else ""}
 
 
 def summary_text(outcomes, names):
@@ -1550,8 +1630,8 @@ def _validate_result(s, parts, payload):
         o = outcomes_in.get(str(p["student_id"]), outcomes_in.get(p["student_id"]))
         if o not in OUTCOMES:
             raise StationError("아직 고르지 않은 참가자가 있어요.", 400, missing=True)
-        if o == "draw" and not s["allow_draw"]:
-            raise StationError("이 게임은 무승부를 쓰지 않아요.")
+        if o == "draw":
+            raise StationError("무승부는 쓰지 않아요. 승리 또는 패배를 골라 주세요.")
         outcomes[str(p["student_id"])] = o
     if all(o == "excluded" for o in outcomes.values()):
         raise StationError("모든 참가자를 제외할 수는 없어요. 경기를 닫으려면 관리자 화면의 [경기 강제 종료]를 쓰세요.")
@@ -1611,7 +1691,7 @@ def save_result(mid, payload, by, auth_token=None):
                 if not reward_ok:
                     note = "행사가 끝나 보상이 지급되지 않았어요."
                 elif _reward_left(c, s, sid):
-                    coins = s["coins_" + o]
+                    coins = reward_coins(s, o)   # v4.6.0: 승 = 기본×배수(올림), 패 = 기본 (예전 승30/무20/패10 값은 쓰지 않음)
                     rewarded = 1
                 else:
                     practice = 1
@@ -1889,18 +1969,16 @@ def link_tag(sid, code):
 
 # ---------------------------------------------------------------- 화면용 데이터
 def rewards_text(s):
-    parts = [f"🏆 승리 +{s['coins_win']}코인 {'★' * s['stars_win']}"]
-    if s["allow_draw"]:
-        parts.append(f"🤝 무승부 +{s['coins_draw']}코인 {'★' * s['stars_draw']}")
-    parts.append(f"😢 패배 +{s['coins_lose']}코인 {'★' * s['stars_lose']} (참가 보상)")
-    return " · ".join(parts)
+    return (f"🏆 승리 +{reward_coins(s, 'win')}코인 {'★' * s['stars_win']} · "
+            f"😢 패배 +{reward_coins(s, 'lose')}코인 {'★' * s['stars_lose']} (참가 보상)")
 
 
 def public_station(s):
     return {"id": s["id"], "name": s["name"], "emoji": s["emoji"], "art": s["art"] or s["emoji"], "subtitle": s["subtitle"],
             "description": s["description"], "desc_ru": s["desc_ru"], "desc_zh": s["desc_zh"], "photos": photos(s),
             "howto_cards": field_value(s, "howto_cards"), "min_players": s["min_players"], "max_players": eff_max(s),
-            "sets": s["sets"], "allow_draw": bool(s["allow_draw"]), "rewards_text": rewards_text(s), "reward_limit": s["reward_limit"],
+            "sets": s["sets"], "allow_draw": False, "rewards_text": rewards_text(s), "reward_limit": s["reward_limit"],
+            "coins_win_now": reward_coins(s, "win"), "coins_lose_now": reward_coins(s, "lose"),
             "space_required": s["space_required"], "safety_notes": field_value(s, "safety_notes"),
             "cleanup_text": s["cleanup_text"], "count_mission": bool(s["count_mission"]),
             "timer": {"enabled": bool(s["timer_enabled"]), "ready_sec": s["timer_ready_sec"], "play_sec": s["timer_play_sec"],
@@ -2031,7 +2109,7 @@ def student_view(st, sid):
     return {"station": public_station(s), "state": stt, "queue_len": qn, "est_text": est_text(estimate(c, s, qn, t)),
             "me": me, "match": match, "result": result, "server_now": t, "event_ended": ended,
             "cleanup": {"active": bool(cleaning), "left": cleaning[0]["cleanup_left"] if cleaning else 0, "text": s["cleanup_text"]},
-            "can_join": can_join, "can_queue": can_queue, "pin_ready": pin_configured(s),
+            "can_join": can_join, "can_queue": can_queue, "pin_ready": phone_result_ready(s),
             "record": _my_record(c, s, st["id"]),
             "reward_done": s["reward_limit"] > 0 and _rewarded_count(c, s["id"], st["id"]) >= s["reward_limit"]}
 
@@ -2193,7 +2271,12 @@ def warnings(t=None):
             w.append({"kind": "paused", "station_id": s["id"], "text": f"{s['emoji']} {s['name']} 잠시 멈춤 상태"})
     for a in pin_alerts(t):
         w.append({"kind": "pin", "text": "🔐 " + (a["text"] or "비밀번호 오류") + (" (잠김)" if a["locked"] else "")})
-    if visible_stations(c) and not db.get_setting("station_pin_hash") and not any(s["pin_hash"] for s in visible_stations(c)):
+    from . import staff
+    smode = staff.staff_mode(c)
+    for s in visible_stations(c):   # v4.6.0 담당자 없는 게임
+        if not staff.station_has_staff(s["id"], c):
+            w.append({"kind": "nostaff", "station_id": s["id"], "text": f"👩‍🏫 {s['emoji']} {s['name']} 담당자 없음"})
+    if not smode and visible_stations(c) and not db.get_setting("station_pin_hash") and not any(s["pin_hash"] for s in visible_stations(c)):
         w.append({"kind": "nopin", "text": "🔐 현장 게임 선생님 비밀번호(4자리)가 아직 없어요. [현장 게임 관리]에서 정해 주세요."})
     for x in call_stats(t)["late"]:
         w.append({"kind": "call_late", "text": "⏰ " + x["text"]})

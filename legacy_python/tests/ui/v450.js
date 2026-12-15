@@ -42,6 +42,7 @@ function easyAudit(banned) {   // v440 쉬운 모드 검사와 같은 기준(글
     const adm = await request.newContext({ baseURL: BASE, extraHTTPHeaders: { 'X-CG': '1' } });
     await adm.post('/api/admin/setup', { data: { password: PW } });
     await adm.post('/api/admin/login', { data: { password: PW } });
+    await adm.post('/api/admin/staff/settings', { data: { point_name: '코인' } });   // v4.6.0 포인트 이름(기본 '포인트') — 이 검사는 예전 이름 '코인'으로 본다
     const sr = await request.newContext({ baseURL: BASE });
     await sr.post('/api/signup', { data: { name: '김하늘', grade: '초3', pin: '1111' } });
     const stCookies = (await sr.storageState()).cookies;

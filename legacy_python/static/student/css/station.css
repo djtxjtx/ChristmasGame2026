@@ -119,7 +119,7 @@
 
 /* 현황판(/board): 현장 보드게임 */
 .bs h2 { margin: 0 0 8px; }
-.bs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 8px; }
+.bs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 8px; }   /* v4.6.0: 1280px 현황판에 10개가 두 줄로 */
 .bs-st { background: #f6f8fc; border-radius: 14px; padding: 10px; min-width: 0; }
 .bs-st b { font-size: 1.1rem; }
 .bs-st .s { font-weight: 700; margin: 2px 0; }
@@ -128,3 +128,10 @@
 .bs-call { background: #fff3cd; border-radius: 12px; padding: 8px 10px; font-weight: 800; }
 .bs-call.red { background: #ffe1e1; color: #8e1b1b; }
 .bs-call.acked { background: #dff3e8; color: #0f5532; }
+/* v4.6.0 승리·패배만: 빠른 버튼 · 작은 [제외] · 같은 점수 안내 */
+.xs-r-line { flex-wrap: wrap; }
+.xs-r-qk { display: flex; gap: 6px; flex: 1 1 100%; }
+.xs-r-qk .xs-only { flex: 1 1 0; min-height: 48px; font-size: .85rem; }
+.xs-ex { min-height: 48px; padding: 0 10px; font-size: .8rem; background: transparent; border: 1px dashed #8a93a3; color: #3b4352; border-radius: 10px; }
+.xs-ex.on { background: #5d6779; border-style: solid; color: #fff; }
+.xs-r-tie { margin: 4px 0; padding: 8px 10px; border-radius: 10px; background: #fff3c4; color: #4a3500; font-weight: 700; }

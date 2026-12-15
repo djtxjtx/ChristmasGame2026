@@ -58,9 +58,18 @@ def page(name, folder=PAGES_DIR, **vars):
     on_r = practice.rehearsing()
     text = text.replace('<html lang="ko"', '<html lang="ko" data-rehearsal="' + ("on" if on_r else "off") + '" data-rehearsal-text="' +
                         html.escape(practice.banner_text(), quote=True) + '"', 1)
+    # v4.6.0 포인트 이름: 학생·마켓·담당 선생님·랭킹 화면에서 보이는 '코인' 글자를 설정한 이름으로(관리자 PC 화면·DB·코드는 그대로)
+    pn = ""
+    if not os.path.abspath(folder).startswith((os.path.abspath(ADMIN_DIR), os.path.abspath(os.path.join(config.STATIC_DIR, "teacher")))):
+        from . import staff as _staff
+        pn = _staff.point_name()
+        text = text.replace('<html lang="ko"', '<html lang="ko" data-point-name="' + html.escape(pn, quote=True) + '"', 1)
     i = text.rfind("</body>")
     if i >= 0:
-        text = text[:i] + '<script src="/static/common/rehearsal.js?v=450"></script>' + text[i:]
+        extra = '<script src="/static/common/rehearsal.js?v=450"></script>'
+        if pn and pn != "코인":
+            extra += '<script src="/static/common/pointname.js?v=460"></script>'
+        text = text[:i] + extra + text[i:]
     resp = Response(text, mimetype="text/html")
     resp.headers["Cache-Control"] = "no-store"
     return resp
@@ -126,6 +135,8 @@ def admin_required(fn):
                 return err("호출판에서는 쓸 수 없는 기능입니다.", 403)
             if request.cookies.get("xmas_kiosk") or request.cookies.get("xmas_market"):   # v4.2 키오스크·산타 마켓 관리 화면도 마찬가지
                 return err("키오스크·마켓 관리 화면에서는 쓸 수 없는 기능입니다.", 403)
+            if request.cookies.get("xmas_staff"):   # v4.6.0 담당 선생님 화면(/staff) 로그인으로도 관리자 기능은 열리지 않는다
+                return err("담당 선생님 화면에서는 쓸 수 없는 기능입니다.", 403)
             return err("관리자 로그인이 필요합니다.", 401, admin_login=True)
         if request.method in ("POST", "PUT", "DELETE") and request.headers.get("X-CG") != "1":
             return err("잘못된 요청입니다.", 403)
@@ -770,6 +781,10 @@ def register(app):
         from . import awards
         return jsonify({"ok": True, "ledger": [{"what": x["what"], "coins": x["coins"], "at": x["at"], "cancelled": x["cancelled"]}
                                                for x in awards.student_ledger(st["id"], 50)]})
+
+    from . import staff_api as _staff_api   # v4.6.0~v4.6.3 담당 선생님 화면(/staff)·담당자 관리·산타 마켓 포인트 주기·빼기
+    _staff_api.register(app, helpers={"err": err, "body": body, "admin_required": admin_required, "is_admin": is_admin,
+                                      "page": page, "message_page": message_page})
 
     from . import student_notices as _student_notices
     _student_notices.register(app, helpers={"student_required": student_required, "body": body})

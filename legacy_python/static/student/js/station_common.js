@@ -223,14 +223,14 @@
   /* ---------------- 결과 입력 ----------------
    * XS.result(box, {mid, headers, by, onSaved, onClose})
    * 서버가 규칙을 한 곳에서 계산(/suggest) → 학생 폰·호출판·관리자 화면이 같은 결과를 고른다. */
-  var OUT = [['win', '승리'], ['draw', '무승부'], ['lose', '패배'], ['excluded', '제외']];
+  var OUT = [['win', '승리'], ['lose', '패배']];   // v4.6.0 무승부 없음. [제외]는 줄 끝 작은 버튼
   XS.result = function (box, opts) {
     var base = '/api/stations/match/' + opts.mid;
     var H = opts.headers || {};
     var root = XS.el('div', 'xs-result');
     box.textContent = '';
     box.appendChild(root);
-    var form = null, outcomes = {}, counts = {}, teams = {}, picked = {}, saving = false;
+    var form = null, outcomes = {}, counts = {}, teams = {}, picked = {}, saving = false, tieMsg = '';
     function api(m, u, b) { return XS.api(m, u, b, H); }
     function err(d) {
       if (d && d.need_pin) { XS.toast('2분이 지나 다시 잠겼어요. 선생님 비밀번호를 다시 넣어 주세요.'); if (opts.onExpired) opts.onExpired(); return; }
@@ -257,6 +257,8 @@
       return api('POST', base + '/suggest', body).then(function (d) {
         if (!d.ok) { err(d); return; }
         if (d.teams) { teams = d.teams; render(); return; }
+        tieMsg = d.tie ? (d.message || '같은 점수예요. 승자를 직접 골라 주세요') : '';
+        if (body.action === 'count') activeIds().forEach(function (k) { if (!d.outcomes[k]) delete outcomes[k]; });   // 같은 점수 → 비워 두고 직접 고르기
         Object.keys(d.outcomes || {}).forEach(function (k) { if (outcomes[k] !== 'excluded') outcomes[k] = d.outcomes[k]; });
         render();
       });
@@ -355,17 +357,29 @@
       // ---- 한 명씩(직접 바꾸기·제외) ----
       var list = XS.el('div', 'xs-r-sec');
       list.appendChild(XS.el('div', 'xs-r-q', mode === 'manual' ? '한 명씩 골라 주세요' : '결과 확인 · 직접 바꾸기'));
+      if (tieMsg) list.appendChild(XS.el('p', 'xs-r-tie', tieMsg));
       ids.forEach(function (k) {
         var line = XS.el('div', 'xs-r-line');
         line.appendChild(XS.el('span', 'xs-r-name', byId[k].name + (teams[k] ? ' (' + teams[k] + '팀)' : '')));
         var seg = XS.el('div', 'xs-r-seg');
         OUT.forEach(function (o) {
-          if (o[0] === 'draw' && !st.allow_draw) return;
           var b = XS.btn('xs-seg o-' + o[0] + (outcomes[k] === o[0] ? ' on' : ''), o[1], function () { outcomes[k] = o[0]; render(); });
           b.setAttribute('aria-pressed', outcomes[k] === o[0] ? 'true' : 'false');
           seg.appendChild(b);
         });
         line.appendChild(seg);
+        if (outcomes[k] !== 'excluded') {   // v4.6.0 빠른 버튼: 이 사람만 승리(나머지 패배) / 이 사람만 패배(나머지 승리)
+          var qk = XS.el('div', 'xs-r-qk');
+          qk.appendChild(XS.btn('btn-ghost xs-only', '이 사람만 승리', function () { suggest({ action: 'pick', picked: [k], as: 'win' }); }));
+          qk.appendChild(XS.btn('btn-ghost xs-only', '이 사람만 패배', function () { suggest({ action: 'pick', picked: [k], as: 'lose' }); }));
+          line.appendChild(qk);
+        }
+        var ex = XS.btn('xs-ex' + (outcomes[k] === 'excluded' ? ' on' : ''), outcomes[k] === 'excluded' ? '제외됨 · 되돌리기' : '제외', function () {
+          if (outcomes[k] === 'excluded') delete outcomes[k]; else outcomes[k] = 'excluded';
+          render();
+        });
+        ex.setAttribute('aria-pressed', outcomes[k] === 'excluded' ? 'true' : 'false');
+        line.appendChild(ex);
         list.appendChild(line);
       });
       root.appendChild(list);

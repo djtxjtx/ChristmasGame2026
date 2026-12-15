@@ -73,17 +73,17 @@ def test_station_ui_flow(server):
     assert "② 선생님 부름" in o["stepsA"] and "결과 입력 대기" in o["stateB"]
     # 관리자: 모든 화면 위 호출 띠, 탭, 설정 창(항목 묶음), 대시보드 요약
     assert "끝났어요" in o["strip"] and "선생님 호출 1건" in o["strip"]
-    assert o["adminPanels"] == 8 and "선생님 호출판" in o["adminTab"]
+    assert o["adminPanels"] == 10 and "선생님 호출판" in o["adminTab"]
     assert o["settingsLegends"][:6] == ["기본", "인원·보상", "줄 서기·시간", "결과 입력", "공간·안전·안내", "경기 타이머"] and o["settingsHasCleanup"]
     # 호출판: 숫자판 로그인 → 호출 → 확인(학생 화면 '오는 중') → 결과 입력 → 확인 화면 → 저장 → 학생 결과
     assert "끝났어요" in o["callsList"] and "③ 선생님 오는 중" in o["ackOnStudent"]
     assert o["question"] == "점수가 가장 높은 사람은?" and "— 저장할까요?" in o["confirm"]
-    assert "🏆 승리!" in o["resultA"] and "+30코인" in o["resultA"] and "+10코인" in o["resultB"]
+    assert "🏆 승리!" in o["resultA"] and "+30코인" in o["resultA"] and "+20코인" in o["resultB"]
     # 학생 휴대폰에서 선생님 4자리(키보드 입력칸 없음) → 패자 고르기 → 저장, 정리 중 표시
     assert o["pinInputs"] == 0 and "비밀번호가 맞지 않아요" in o["wrongPin"] and o["jengaQ"] == "탑을 무너뜨린 사람은?"
     assert "승리" in o["resultC"] and "다음엔" in o["resultD"] and "정리 중" in o["cleanup"]
     # 지도: 보드게임 존·추천, 줄 서기 띠, 차례 알림(전체 화면)
-    assert o["zoneItems"] == 8 and "지금 바로 할 수 있는 보드게임" in o["zone"]
+    assert o["zoneItems"] == 10 and "지금 바로 할 수 있는 보드게임" in o["zone"]
     assert "줄 1번째" in o["bar"] and o["saveStick"] and "차례예요" in o["alert"]
     # 타이머: 기기 시계 5초 어긋나도 표시 차이 0.3초 이내, 새로고침 후 이어짐, 카운트다운 화면 안, 소리 순서
     assert abs(o["skewOffsetMs"] + 5000) < 400

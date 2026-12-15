@@ -12,6 +12,7 @@ const BAD = ['상점', '교환', 'магазин', 'обмен', '商店', '兑�
     const adm = await request.newContext({ baseURL: BASE, extraHTTPHeaders: { 'X-CG': '1' } });
     await adm.post('/api/admin/setup', { data: { password: PW } });
     await adm.post('/api/admin/login', { data: { password: PW } });
+    await adm.post('/api/admin/staff/settings', { data: { point_name: '코인' } });   // v4.6.0 포인트 이름(기본 '포인트') — 이 검사는 예전 이름 '코인'으로 본다
     await adm.post('/api/admin/settings', { data: { host_ip_override: '127.0.0.1', mode: 'free' } });
     // v4.2: 산타 마켓은 기본 켜짐 — 이 검사는 v4.1.10(상점 끔 + 마켓 없음) 화면이므로 마켓을 끈다
     await adm.post('/api/admin/market/settings', { data: { market_enabled: false } });

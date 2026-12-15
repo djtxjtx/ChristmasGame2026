@@ -150,8 +150,11 @@ def init_all(backup=True):
     treasure.ensure_schema()   # v3.7 숨은 보물(treasures·treasure_finds 표, students.treasure_coins 열) — 추가만, 시작 백업 뒤
     from . import tag_setup
     tag_setup.ensure_schema()  # v3.8 등록 도우미(tag_setup_tokens 표, tags.verified_host·verified_by 열) — 추가만, 시작 백업 뒤
+    from . import staff
+    staff.prepare(fresh)   # v4.6.0: 스키마·데이터 바꾸기 전 1회 자동 백업(before_v460, 이미 설치된 프로그램만)
     from . import stations
     stations.ensure(fresh)
+    staff.ensure()         # v4.6.0 담당 선생님 표(CREATE IF NOT EXISTS)·초기 배치 7명(이름 비움)·보상·포인트 이름 설정 기본값·무승부 끄기(1회)
     from . import student_notices
     student_notices.ensure_schema()   # v4.1.9 학생 알림(student_notices 표) — CREATE IF NOT EXISTS 만
     from . import shopflag

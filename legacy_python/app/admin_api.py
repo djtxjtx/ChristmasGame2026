@@ -174,12 +174,22 @@ def register_admin(app, helpers):
             unpicked_alert=_unpicked_alert(),
             event=event_state.status(), final=_final_meta(),
             deduct_today=coinadj.today_stats(),
+            staff_warnings=_staff_warnings(),   # v4.6.0 "👩‍🏫 … 담당자 없음" · 담당 선생님 비밀번호 5회 오류
+            market_points_today=_market_points_today(),   # v4.6.3 "오늘 산타 마켓: 주기 N건 +합계 / 빼기 N건 -합계"
             santa_today=santa.today_stats(), rehearsal=practice.state(),   # v4.5.0 "오늘 산타 출동 N번 · 보너스 M코인", 리허설 상태   # v4.3.1 "오늘 관리자 차감 N건 · 합계 M코인"
             mode=db.get_setting("mode", "tour"), mode_label=helpers["mode_label"](db.get_setting("mode", "tour")),
             promo={"active_sponsors": len(sponsors), "global_off": bool(db.get_setting("promo_global_off", False)),
                    "default_mode": promo.DEFAULT_MODES.get(db.get_setting("promo_default_mode", "hidden")),
                    "slots": slot_summary},
         )
+
+    def _staff_warnings():
+        from . import stations as _st
+        return [w for w in _st.warnings() if w["kind"] == "nostaff" or (w["kind"] == "pin" and "담당 선생님" in w["text"])]
+
+    def _market_points_today():
+        from . import market as _mk
+        return _mk.today_points()
 
     def _unpicked_alert():   # v3.6: 행사가 끝났는데 아직 안 받은 선물이 있으면 대시보드에서 강조
         from . import event_state

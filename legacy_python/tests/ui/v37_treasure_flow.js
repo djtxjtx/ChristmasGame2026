@@ -17,6 +17,7 @@ const LONG_MSG = '산타할아버지가숨겨둔아주아주특별한보물을�
     const adm = await request.newContext({ baseURL: BASE, extraHTTPHeaders: { 'X-CG': '1' } });
     await adm.post('/api/admin/setup', { data: { password: PW } });
     await adm.post('/api/admin/login', { data: { password: PW } });
+    await adm.post('/api/admin/staff/settings', { data: { point_name: '코인' } });   // v4.6.0 포인트 이름(기본 '포인트') — 이 검사는 예전 이름 '코인'으로 본다
     const mk = async d => { const r = await (await adm.post('/api/admin/treasures', { data: d })).json(); if (!r.ok) out.errors.push('make ' + JSON.stringify(r)); };
     await mk({ code: 'GIFT01', name: LONG_NAME, emoji: '🔔', bonus_coins: 20, found_msg: LONG_MSG, hint: '커다란 트리 아래 선물 상자 뒤를 살펴보세요 반짝이는 것이 있을지도', show_hint: true });
     await mk({ code: 'GIFT02', name: '별 사탕', emoji: '⭐', bonus_coins: 0 });

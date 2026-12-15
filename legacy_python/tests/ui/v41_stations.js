@@ -49,6 +49,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await adm.post('/api/admin/login', { data: { password: PW } });
     await adm.post('/api/admin/settings', { data: { host_ip_override: '127.0.0.1', mode: 'free' } });
     out.pinSet = (await (await adm.post('/api/admin/stations/pin', { data: { pin: '1234' } })).json()).ok;
+    // v4.6.0: 학생 휴대폰 [선생님 결과 입력]은 기본 끔 — 이 검사(v4.1 흐름)는 켜고 하며, 화면 글자는 예전 이름 '코인'으로 본다
+    await adm.post('/api/admin/staff/settings', { data: { station_phone_result: true, point_name: '코인' } });
     await adm.post('/api/admin/stations/st_swing', { data: { timer_play_sec: 35 } });
 
     // ---------- 1. 다트: 참가 화면 320/375/430, 참가·시작·끝났어요 ----------

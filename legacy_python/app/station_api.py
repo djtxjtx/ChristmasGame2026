@@ -81,6 +81,9 @@ def register(app, helpers):
     def teacher_calls_page():
         if not _lan_ok():
             return message_page("학원 Wi-Fi 에서만 열려요", "선생님 호출판은 학원 안에서만 쓸 수 있어요.", status=403)
+        from . import staff
+        if staff.staff_mode():   # v4.6.0 담당 선생님이 등록되면 호출판은 담당 선생님 화면(/staff)으로 합쳐진다
+            return redirect("/staff")
         return page("calls.html", folder=STATIC_TEACHER)
 
     @app.route("/media/stations/<name>")
@@ -164,6 +167,13 @@ def register(app, helpers):
             return None
         if is_admin():
             return "관리자 PC", None
+        if _lan_ok():   # v4.6.0 담당 선생님 화면(/staff) — 자기가 맡은 게임만
+            from . import staff
+            ss = staff.session(request.cookies.get(staff.COOKIE))
+            if ss:
+                m = db.q1("SELECT station_id FROM station_matches WHERE id=?", (mid,))
+                if m and staff.can_station(ss, m["station_id"]):
+                    return "담당 " + ss["name"], None
         ts = teacher_sess()
         if ts:
             m = db.q1("SELECT station_id FROM station_matches WHERE id=?", (mid,))
@@ -205,7 +215,8 @@ def register(app, helpers):
             sids = [p["student_id"] for p in form["participants"]]
             if b.get("action") == "auto_teams":
                 return ok(teams=stations.auto_teams(form["participants"]))
-            return ok(outcomes=stations.suggest(s, sids, b.get("action"), b))
+            r = stations.suggest_ex(s, sids, b.get("action"), b)   # v4.6.0: 같은 점수면 고르지 않고 안내(tie, message)
+            return ok(outcomes=r["outcomes"], tie=r["tie"], message=r["message"])
         except StationError as e:
             return serr(e)
 
@@ -482,6 +493,8 @@ def register(app, helpers):
         base = netinfo.base_url()
         ev = promo.event_info("p")
         ids = [x for x in (request.args.get("ids") or "").split(",") if x]
+        from . import staff
+        pname = staff.point_name()   # v4.6.0 포인트 이름
         cards = []
         for s in stations.visible_stations():
             if ids and s["id"] not in ids:
@@ -501,7 +514,7 @@ def register(app, helpers):
   <h2>{e(s['emoji'])} {e(s['name'])}</h2>{f'<p class="sub">{e(s["subtitle"])}</p>' if s['subtitle'] else ''}
   {pic}<p class="desc">{e(s['description'])}</p><ul class="rules">{rules}</ul>{space}{safety_html}{note}
   <div class="flow"><span>📱 태그 찍고 참가</span>→<span>🎲 경기</span>→<span>🙋 선생님 호출</span>→<span>👩‍🏫 선생님 결과 입력</span></div>
-  <p class="meta">👥 {s['min_players']}~{stations.eff_max(s)}명 · 🏆 이기면 {s['coins_win']}코인</p>
+  <p class="meta">👥 {s['min_players']}~{stations.eff_max(s)}명 · 🏆 이기면 {stations.reward_coins(s, 'win')}{e(pname)}</p>
   <div class="nfc">📱 NFC</div>{qr}<p class="meta">{('태그 ' + e(t['code'])) if t else '태그 미연결'}{(' · ' + e(t['location'])) if t and t['location'] else ''}</p>
   {f'<p class="url">{e(netinfo.tag_url(t, base))}</p>' if t else ''}
 </section>""")

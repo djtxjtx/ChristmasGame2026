@@ -123,6 +123,7 @@
   if (window.XCoins) TABS.splice(4, 0, ['coinlog', '코인 조정 기록', function () { XCoins.tab(main); }]);   // v4.3.1 (admin_coins.js)
   if (window.XMarket) TABS.splice(TABS.length - 2, 0, ['market', '🎅 산타 마켓', function () { XMarket.tab(main, every); }]);   // v4.2 산타 마켓 (admin_market.js)
   if (window.XPractice) TABS.splice(1, 0, ['prep', '🧪 행사 준비', function () { XPractice.tab(main); }]);   // v4.5.0 리허설·연습 기록 (admin_practice.js)
+  if (window.XStaff) TABS.splice(TABS.length - 1, 0, ['staff', '👩‍🏫 담당 선생님', function () { XStaff.tab(main, every); }]);   // v4.6.0 담당 선생님·포인트 이름·산타 마켓 기록 (admin_staff.js)
   if (window.XEasySettings) TABS.splice(TABS.length - 1, 0, ['easy', '🙂 쉬운 관리 모드', function () { XEasySettings.tab(main); }]);   // v4.4.0 (admin_easy_settings.js)
   // v4.1.10 선물 상점 끔(서버가 <html data-shop> 하나로 알려 줌): [상품]·[교환 승인] 메뉴를 숨긴다.
   // 화면 자체는 남겨 [설정]의 '상점 데이터 보기(읽기 전용)'로 열 수 있다(쓰기는 서버가 403).
@@ -176,6 +177,8 @@
             h('button', { onclick: function () { api('POST', '/api/admin/notices/dismiss', { id: n.id }).then(load); } }, '확인함')));
         });
         (d.crowd_warnings || []).forEach(function (w) { add(box, h('div', { cls: 'note red' }, h('b', {}, '🔴 '), w.text)); });   // 5분 넘게 붐빔
+        (d.staff_warnings || []).forEach(function (w) { add(box, h('div', { cls: 'note red staff-warn' }, '⚠️ ' + w.text)); });   // v4.6.0 담당자 없음
+        if (d.market_points_today && (d.market_points_today.give.count || d.market_points_today.take.count)) add(box, h('div', { cls: 'note', id: 'dash-market-points' }, '🎅 ' + d.market_points_today.text));   // v4.6.3
         if (window.XTagSetup) XTagSetup.dashWarn(box, d);   // v3.8 "태그 n개 재기록 필요" (admin_tagsetup.js)
         add(box, h('div', { cls: 'kpis' },
           kpi(d.online, '현재 스마트폰 접속(2분 내)'), kpi(d.total_students, '전체 가입 학생'),

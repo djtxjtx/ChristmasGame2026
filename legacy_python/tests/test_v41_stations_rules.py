@@ -35,7 +35,7 @@ def rebuild_v41(edits=None):
         c.execute("DROP TABLE stations")
     db.connect().executescript(stations.BASE_SCHEMA)
     with db.tx() as c:
-        c.execute("DELETE FROM tags WHERE kind='STATION' AND code IN ('BOARD07','BOARD08')")
+        c.execute("DELETE FROM tags WHERE kind='STATION' AND code IN ('BOARD07','BOARD08','BOARD09','BOARD10')")   # v4.6.0 볼링·포켓볼 태그도 없던 때
         for i, st in enumerate(seed["stations"][:6]):
             v = {f: x for f, x in _old_values(seed, st["id"], "4.1").items() if f in BASE_FIELDS}
             cur = dict(v)
@@ -53,7 +53,7 @@ def rebuild_v413(edits=None):
     seed = stations.load_seed()
     with db.tx() as c:
         c.execute("DELETE FROM stations")
-        c.execute("DELETE FROM tags WHERE kind='STATION' AND code='BOARD08'")
+        c.execute("DELETE FROM tags WHERE kind='STATION' AND code IN ('BOARD08','BOARD09','BOARD10')")   # v4.6.0 볼링·포켓볼 포함
         for i, st in enumerate(seed["stations"][:7]):
             v = _old_values(seed, st["id"], "4.1.3")
             cur = dict(v)
@@ -106,7 +106,9 @@ def test_migrate_from_v41_only(S):
     for sid, tag in ((MONKEY, "BOARD07"), (SWING, "BOARD08")):
         assert st(sid)["active"] == 0 and st(sid)["tag"] == tag
         assert db.q1("SELECT active FROM tags WHERE code=?", (tag,))["active"] == 0
-    assert db.q1("SELECT COUNT(*) AS c FROM stations")["c"] == 8
+    assert db.q1("SELECT COUNT(*) AS c FROM stations")["c"] == 10   # v4.6.0 볼링·포켓볼도 추가(기존 설치 = 꺼짐)
+    for sid, tag in (("st_bowling", "BOARD09"), ("st_pool", "BOARD10")):
+        assert st(sid)["active"] == 0 and db.q1("SELECT active FROM tags WHERE code=?", (tag,))["active"] == 0
     # 수정하지 않은 항목은 새 기본값
     assert fv(BONE, "name") == "개밥 뺏기" and fv(BONE, "emoji") == "🐶" and fv(BONE, "result_mode") == "count"
     assert db.q1("SELECT name FROM tags WHERE code='BOARD04'")["name"] == "개밥 뺏기"
@@ -151,7 +153,7 @@ def test_migrate_from_v413_monkey(S):
     assert fv(MONKEY, "space_required") and len(fv(MONKEY, "safety_notes")) == 3
     assert st(MONKEY)["active"] == 1 and st(MONKEY)["tag"] == "BOARD07"
     # 엉덩이 털기 1개만 추가, 꺼짐
-    assert db.q1("SELECT COUNT(*) AS c FROM stations")["c"] == 8 and st(SWING)["active"] == 0
+    assert db.q1("SELECT COUNT(*) AS c FROM stations")["c"] == 10 and st(SWING)["active"] == 0   # v4.6.0 볼링·포켓볼 포함
     assert snapshot() == before
     s1 = {r["id"]: dict(r) for r in db.q("SELECT * FROM stations")}
     run_migrate()
@@ -196,30 +198,32 @@ def test_pick_loser_and_pick_winner_and_confirm(S):
 def test_count_helper_more_bone(S):
     cs, mid = S.play(BONE, 3)
     f = S.adm.get(f"/api/stations/match/{mid}/form").get_json()["station"]
-    assert f["result_mode"] == "count" and f["count_label"] == "모은 뼈다귀" and f["count_win"] == "more" and f["allow_draw"]
+    assert f["result_mode"] == "count" and f["count_label"] == "모은 뼈다귀" and f["count_win"] == "more" and not f["allow_draw"]   # v4.6.0 무승부 없음
     a, b, c = (str(x.sid) for x in cs)
     assert suggest(S, mid, action="count", counts={a: 5, b: 3, c: 1})["outcomes"] == {a: "win", b: "lose", c: "lose"}
-    assert suggest(S, mid, action="count", counts={a: 5, b: 5, c: 1})["outcomes"] == {a: "draw", b: "draw", c: "lose"}   # 최다 동점 무승부
+    r = suggest(S, mid, action="count", counts={a: 5, b: 5, c: 1})   # v4.6.0: 최다 동점 → 1등끼리는 선생님이 직접(나머지는 패배)
+    assert r["outcomes"] == {c: "lose"} and r["tie"] and r["message"] == "같은 점수예요. 승자를 직접 골라 주세요"
     r = suggest(S, mid, action="count", counts={a: 5, b: 3})
     assert not r["ok"] and "모든 참가자" in r["error"]
     # 수동 변경 + 개수 저장
-    o = {cs[0].sid: "draw", cs[1].sid: "draw", cs[2].sid: "win"}
+    o = {cs[0].sid: "win", cs[1].sid: "win", cs[2].sid: "lose"}   # 같은 점수 → 둘 다 승리로 직접 고름(모두 승리 허용)
     assert S.save(mid, o, counts={a: 5, b: 5, c: 1})["saved"]
     from app import db
     rows = {str(r["student_id"]): (r["outcome"], json.loads(r["counts_json"])) for r in db.q("SELECT * FROM station_participants WHERE match_id=?", (mid,))}
-    assert rows == {a: ("draw", [5]), b: ("draw", [5]), c: ("win", [1])}
+    assert rows == {a: ("win", [5]), b: ("win", [5]), c: ("lose", [1])}
 
 
 def test_count_helper_fewer_rules_and_no_helper(S):
     from app import stations
     sw = st(SWING)
     assert stations.suggest(sw, [1, 2], "count", {"counts": {"1": 1, "2": 3}}) == {"1": "win", "2": "lose"}   # 남은 공 적은 쪽 승리
-    assert stations.suggest(sw, [1, 2], "count", {"counts": {"1": 2, "2": 2}}) == {"1": "draw", "2": "draw"}   # 동점 무승부
+    assert stations.suggest(sw, [1, 2], "count", {"counts": {"1": 2, "2": 2}}) == {}   # v4.6.0 동점 → 자동으로 고르지 않음
+    assert stations.suggest_ex(sw, [1, 2], "count", {"counts": {"1": 2, "2": 2}})["tie"]
     # 4명 적은 쪽(v4.1.3 규칙): 가장 적은 사람 승리, 가장 많은 사람 패배, 나머지 승리
     S.setst(SWING, max_players_cap=0, max_players=4)
     s4 = st(SWING)
     assert stations.suggest(s4, [1, 2, 3, 4], "count", {"counts": {"1": 0, "2": 2, "3": 4, "4": 1}}) == {"1": "win", "2": "win", "3": "lose", "4": "win"}
-    assert stations.suggest(s4, [1, 2, 3], "count", {"counts": {"1": 0, "2": 0, "3": 4}}) == {"1": "draw", "2": "draw", "3": "lose"}
+    assert stations.suggest(s4, [1, 2, 3], "count", {"counts": {"1": 0, "2": 0, "3": 4}}) == {"1": "win", "2": "win", "3": "lose"}   # v4.6.0 무승부 없음
     # 도우미가 꺼진 게임(승자 고르기)은 개수 칸이 없음 → 결과 입력 화면 정보
     cs, mid = S.play(D, 2)
     f = S.adm.get(f"/api/stations/match/{mid}/form").get_json()["station"]
@@ -491,6 +495,6 @@ def test_same_flow_for_monkey_queue_call_result_reward(S):
     assert S.post(cs[0], MONKEY, "call", kind="finish")["called"]
     o = suggest(S, mid, action="pick", picked=[cs[3].sid])["outcomes"]
     assert S.save(mid, {int(k): v for k, v in o.items()})["saved"]
-    assert S.coins(cs[3])["coins_earned"] == 30 and S.coins(cs[0])["coins_earned"] == 10
+    assert S.coins(cs[3])["coins_earned"] == 30 and S.coins(cs[0])["coins_earned"] == 20   # v4.6.0 패배 20
     S.clock.advance(61)
     assert q.get("/api/stations/me").get_json()["entry"]["status"] == "called"

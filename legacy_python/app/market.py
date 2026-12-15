@@ -151,6 +151,28 @@ CREATE TABLE IF NOT EXISTS market_auth (
   used_at REAL
 );
 """
+# v4.6.0~v4.6.3 산타 마켓 포인트 주기·빼기 기록(담당 선생님). 잔액을 덮어쓰지 않고 coin_ledger 에 줄을 더한다.
+SCHEMA_POINTS = """
+CREATE TABLE IF NOT EXISTS market_points (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  request_id TEXT UNIQUE,
+  student_id INTEGER NOT NULL,
+  kind TEXT NOT NULL,                    -- give(주기) | take(빼기)
+  amount INTEGER NOT NULL,
+  reason TEXT NOT NULL DEFAULT '',
+  staff_id INTEGER,
+  staff_name TEXT NOT NULL DEFAULT '',
+  balance_before INTEGER,
+  balance_after INTEGER,
+  ledger_id INTEGER,
+  created_at REAL NOT NULL,
+  undone_at REAL,
+  undone_by TEXT,
+  undo_ledger_id INTEGER
+);
+CREATE INDEX IF NOT EXISTS ix_mp_student ON market_points(student_id, id);
+CREATE INDEX IF NOT EXISTS ix_mp_created ON market_points(created_at);
+"""
 TABLES = ("market_categories", "market_items", "market_orders", "market_order_lines", "market_shortages",
           "market_devices", "market_pair_codes", "market_staff_sessions", "market_pin_state", "market_auth")
 
@@ -210,6 +232,7 @@ def ensure():
     if not set(TABLES) <= have:
         db.backup_db("market_v420")
     c.executescript(SCHEMA)
+    c.executescript(SCHEMA_POINTS)   # v4.6.0 포인트 주기·빼기(바꾸기 전 백업은 staff.prepare 의 before_v460)
     cols = {r["name"] for r in c.execute("PRAGMA table_info(market_items)")}
     if "sold_out" not in cols:   # 예전 표에 열 추가만
         c.execute("ALTER TABLE market_items ADD COLUMN sold_out INTEGER NOT NULL DEFAULT 0")
@@ -340,10 +363,16 @@ def valid_staff_pin(pin):
 
 
 def staff_pin_set():
+    from . import staff
+    if staff.staff_mode():   # v4.6.0 담당 선생님이 1명이라도 등록되면 담당자 비밀번호만 쓴다
+        return staff.has_market_staff()
     return bool(db.get_setting("market_staff_pin_hash"))
 
 
 def _check_staff_pin(c, pin):
+    from . import staff
+    if staff.staff_mode(c):
+        return staff.match_pin(c, str(pin or ""), "market") is not None
     stored = db.get_setting("market_staff_pin_hash")
     if not stored or not valid_staff_pin(pin):
         return False
@@ -1097,6 +1126,7 @@ def dashboard(t=None):
     low = [{"id": r["id"], "name": r["name"], "stock": r["stock"]} for r in c.execute(
         "SELECT * FROM market_items WHERE archived=0 AND on_sale=1 AND stock IS NOT NULL AND stock<=? ORDER BY stock, sort_order", (LOW_STOCK,))]
     return {"enabled": enabled(), "name": market_name(), "open": is_open(), "closed_reason": closed_reason(), "mode": mode(),
+            "today_points": today_points(t),
             "today_payments": d["n"], "today_coins": d["s"], "today_shortages": sh, "low_stock": low,
             "staff_pin_set": staff_pin_set(), "devices_online": sum(1 for x in devices() if x["online"])}
 
@@ -1198,3 +1228,257 @@ def save_image(data, filename):
     key, _w, _h2 = promo.process_image(data, filename, folder,
                                        variants={"s": (480, 480), "p": (960, 960)})
     return key
+
+
+# ---------------------------------------------------------------- v4.6.0~v4.6.3 포인트 주기·빼기 (산타 마켓 담당 선생님)
+POINT_KIND_LABEL = {"give": "주기", "take": "빼기"}
+
+
+def point_word():
+    from . import staff
+    return staff.point_name()
+
+
+def parse_points(v):
+    """0 이하·소수점·문자는 받지 않는다(화면과 서버 양쪽). 정수(또는 숫자만 있는 글자)만."""
+    if isinstance(v, bool):
+        raise MarketError("포인트는 1 이상의 정수로 넣어 주세요.", 400, bad_amount=True)
+    if isinstance(v, int):
+        n = v
+    elif isinstance(v, str) and re.fullmatch(r"\d{1,7}", v.strip()):
+        n = int(v.strip())
+    else:
+        raise MarketError("포인트는 1 이상의 정수로 넣어 주세요.", 400, bad_amount=True)
+    if n <= 0 or n > AMOUNT_MAX:
+        raise MarketError("포인트는 1 이상의 정수로 넣어 주세요.", 400, bad_amount=True)
+    return n
+
+
+def give_max():
+    try:
+        return max(1, int(db.get_setting("market_give_max", 50)))
+    except (TypeError, ValueError):
+        return 50
+
+
+def reasons():
+    return {"give": [str(x) for x in (db.get_setting("market_reasons_give", None) or [])],
+            "take": [str(x) for x in (db.get_setting("market_reasons_take", None) or [])]}
+
+
+def undo_min():
+    try:
+        return max(1, int(db.get_setting("staff_undo_min", 5)))
+    except (TypeError, ValueError):
+        return 5
+
+
+def _point_ledger_text(kind, amount, reason, staff_name, undo=False):
+    sign = "+" if kind == "give" else "-"
+    head = f"{plain_name()} {POINT_KIND_LABEL[kind]}({sign}{amount})"
+    if undo:
+        head = f"{plain_name()} {POINT_KIND_LABEL[kind]} 되돌리기({'-' if kind == 'give' else '+'}{amount})"
+    return " · ".join(x for x in (head, reason, staff_name) if x)[:200]
+
+
+def _point_json(c, r, t=None, staff_window=True):
+    t = now() if t is None else t
+    st = c.execute("SELECT name, grade FROM students WHERE id=?", (r["student_id"],)).fetchone()
+    win = undo_min() * 60
+    return {"id": r["id"], "kind": r["kind"], "kind_label": POINT_KIND_LABEL.get(r["kind"], r["kind"]), "amount": r["amount"],
+            "reason": r["reason"], "staff_name": r["staff_name"], "name": st["name"] if st else "", "grade": st["grade"] if st else "",
+            "student_id": r["student_id"], "before": r["balance_before"], "after": r["balance_after"], "created_at": r["created_at"],
+            "undone": bool(r["undone_at"]), "undone_at": r["undone_at"], "undone_by": r["undone_by"] or "",
+            "undo_until": r["created_at"] + win, "can_undo_here": (not r["undone_at"]) and t - r["created_at"] <= win}
+
+
+def today_points(t=None):
+    t = now() if t is None else t
+    lt = time.localtime(t)
+    start = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 0, 0, 0, 0, 0, -1))
+    out = {}
+    for k in ("give", "take"):
+        r = db.q1(f"SELECT COUNT(*) AS n, COALESCE(SUM(amount),0) AS s FROM market_points WHERE kind=? AND undone_at IS NULL "
+                  f"AND created_at>=?{_pr()}", (k, start))
+        out[k] = {"count": r["n"], "sum": r["s"]}
+    pw = point_word()
+    out["text"] = (f"오늘 산타 마켓: 주기 {out['give']['count']}건 +{out['give']['sum']} / "
+                   f"빼기 {out['take']['count']}건 -{out['take']['sum']}")
+    out["point_name"] = pw
+    return out
+
+
+def points_adjust(kind, student_id, amount, reason, rid, staff_id=None, staff_name="", by=""):
+    """포인트 주기(give: coins_earned +, 랭킹에도 더함) / 빼기(take: coins_spent +, 랭킹 그대로).
+    잔액은 덮어쓰지 않고 coin_ledger 한 줄 + market_points 한 줄을 더한다. 같은 요청 ID 는 한 번만 처리."""
+    if kind not in POINT_KIND_LABEL:
+        raise MarketError("잘못된 요청이에요.", 400)
+    rid = _clean_rid(rid)
+    n = parse_points(amount)
+    reason = clean_text(reason, 20)
+    staff_name = clean_text(staff_name, 20)
+    t = now()
+    pw = point_word()
+    try:
+        sid = int(student_id)
+    except (TypeError, ValueError):
+        raise MarketError("학생을 골라 주세요.")
+    with db.tx() as c:
+        r = c.execute("SELECT * FROM market_points WHERE request_id=?", (rid,)).fetchone()
+        if r:
+            if r["student_id"] != sid or r["kind"] != kind:
+                raise MarketError("잘못된 요청이에요.", 409)
+            d = _point_json(c, r, t)
+            d.update({"duplicate": True, "coins": balance(c, sid)})
+            return d
+        st = c.execute(f"SELECT * FROM students WHERE id=? AND disabled=0{_practice_cond()}", (sid,)).fetchone()
+        if not st:
+            raise MarketError("학생을 찾을 수 없어요.", 404)
+        bal = balance(c, sid)
+        if kind == "give":
+            mx = give_max()
+            if n > mx:
+                raise MarketError(f"한 번에 {mx}까지 줄 수 있어요", 400, over_max=True, max=mx)
+            after = bal + n
+            c.execute("UPDATE students SET coins_earned=coins_earned+? WHERE id=?", (n, sid))
+            cur = c.execute("INSERT INTO coin_ledger(student_id,delta,kind,ref,memo,activity,created_at,student_seen) VALUES(?,?,?,?,?,?,?,1)",
+                            (sid, n, "market_give", f"market_points:{rid}", _point_ledger_text("give", n, reason, staff_name),
+                             plain_name()[:30], t))
+            note = market_voice.fill("🎅 {포인트} {금액}을 받았어요 · 지금 {잔액}", {"포인트": pw, "금액": n, "잔액": after})
+        else:
+            if bal < n:
+                short = n - bal
+                raise MarketError(market_voice.fill("{포인트}가 {부족} 부족해요", {"포인트": pw, "부족": short}), 409,
+                                  insufficient=True, short=short, coins=bal, recommend=recommend_games(sid))
+            after = bal - n
+            c.execute("UPDATE students SET coins_spent=coins_spent+? WHERE id=?", (n, sid))
+            cur = c.execute("INSERT INTO coin_ledger(student_id,delta,kind,ref,memo,activity,created_at,student_seen) VALUES(?,?,?,?,?,?,?,1)",
+                            (sid, -n, "market", f"market_points:{rid}", _point_ledger_text("take", n, reason, staff_name),
+                             plain_name()[:30], t))
+            note = market_voice.fill("🎅 {포인트} {금액}을 썼어요 · 지금 {잔액}", {"포인트": pw, "금액": n, "잔액": after})
+        lid = cur.lastrowid
+        cur = c.execute("INSERT INTO market_points(request_id,student_id,kind,amount,reason,staff_id,staff_name,balance_before,balance_after,"
+                        "ledger_id,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)", (rid, sid, kind, n, reason, staff_id, staff_name, bal, after, lid, t))
+        pid = cur.lastrowid
+        _push_notice(c, sid, f"market_points:{pid}", "🎅", note)
+        db.log_admin("market_points_" + kind, f"#{pid} {st['name']} {'+' if kind == 'give' else '-'}{n} {reason} ({staff_name or by})"[:500], c)
+        d = _point_json(c, c.execute("SELECT * FROM market_points WHERE id=?", (pid,)).fetchone(), t)
+        d.update({"duplicate": False, "coins": after})
+        return d
+
+
+def points_undo(pid, by, admin=False):
+    """되돌리기: 반대 기록을 한 줄 더한다(원래 줄은 그대로). 담당 화면은 정해진 시간(기본 5분) 안에만, 그 뒤에는 관리자 PC."""
+    t = now()
+    with db.tx() as c:
+        r = c.execute("SELECT * FROM market_points WHERE id=?", (pid,)).fetchone()
+        if not r:
+            raise MarketError("기록을 찾을 수 없어요.", 404)
+        if r["undone_at"]:
+            raise MarketError("이미 되돌렸어요.", 409, already=True)
+        if not admin and t - r["created_at"] > undo_min() * 60:
+            raise MarketError(f"{undo_min()}분이 지나 여기서는 되돌릴 수 없어요. 관리자 PC 에서 해 주세요.", 403, admin_only=True)
+        sid, n = r["student_id"], r["amount"]
+        bal = balance(c, sid)
+        if r["kind"] == "give":
+            if bal < n:
+                raise MarketError(f"이미 {point_word()}를 써서 되돌릴 수 없어요(남은 {bal}).", 409, short=n - bal)
+            c.execute("UPDATE students SET coins_earned=coins_earned-? WHERE id=?", (n, sid))
+            cur = c.execute("INSERT INTO coin_ledger(student_id,delta,kind,ref,memo,activity,created_at,student_seen) VALUES(?,?,?,?,?,?,?,1)",
+                            (sid, -n, "market_give_undo", f"market_points_undo:{pid}",
+                             _point_ledger_text("give", n, r["reason"], by, undo=True), plain_name()[:30], t))
+        else:
+            c.execute("UPDATE students SET coins_spent=coins_spent-? WHERE id=?", (n, sid))
+            cur = c.execute("INSERT INTO coin_ledger(student_id,delta,kind,ref,memo,activity,created_at,student_seen) VALUES(?,?,?,?,?,?,?,1)",
+                            (sid, n, "market_refund", f"market_points_undo:{pid}",
+                             _point_ledger_text("take", n, r["reason"], by, undo=True), plain_name()[:30], t))
+        c.execute("UPDATE market_points SET undone_at=?, undone_by=?, undo_ledger_id=? WHERE id=?", (t, by, cur.lastrowid, pid))
+        after = balance(c, sid)
+        _push_notice(c, sid, f"market_points:{pid}:undo", "↩️",
+                     market_voice.fill("🎅 {포인트} {금액} 기록을 되돌렸어요 · 지금 {잔액}", {"포인트": point_word(), "금액": n, "잔액": after}))
+        db.log_admin("market_points_undo", f"#{pid} {r['kind']} {n} 되돌리기 ({by})", c)
+        return {"undone": True, "id": pid, "coins": after, "kind": r["kind"], "amount": n}
+
+
+def points_recent(limit=10):
+    c = db.connect()
+    t = now()
+    return [_point_json(c, r, t) for r in c.execute(f"SELECT * FROM market_points WHERE 1=1{_pr()} ORDER BY id DESC LIMIT ?", (limit,))]
+
+
+def points_records(q="", day_from="", day_to="", staff="", kind="", limit=2000):
+    c = db.connect()
+    sql = f"SELECT p.* FROM market_points p JOIN students s ON s.id=p.student_id WHERE 1=1{_pr('p')}"
+    args = []
+    if kind in POINT_KIND_LABEL:
+        sql += " AND p.kind=?"
+        args.append(kind)
+    a = _day_bounds(day_from) if day_from else None
+    b = _day_bounds(day_to) if day_to else None
+    if a:
+        sql += " AND p.created_at>=?"
+        args.append(a[0])
+    if b:
+        sql += " AND p.created_at<?"
+        args.append(b[1])
+    staff = clean_text(staff, 20)
+    if staff:
+        sql += " AND p.staff_name LIKE ?"
+        args.append("%" + staff + "%")
+    rows = c.execute(sql + " ORDER BY p.id DESC", args).fetchall()
+    q = clean_text(q, 20)
+    t = now()
+    out = []
+    for r in rows:
+        d = _point_json(c, r, t)
+        if q and not hangul.matches(d["name"], q):
+            continue
+        out.append(d)
+        if len(out) >= limit:
+            break
+    return out
+
+
+POINT_COLUMNS = ["번호", "시각", "이름", "학년", "종류", "포인트", "이유", "담당자", "전", "후", "되돌림", "되돌린 시각", "되돌린 사람"]
+
+
+def _xsafe(v):
+    if isinstance(v, str) and v[:1] in ("=", "+", "-", "@"):
+        return "'" + v
+    return v
+
+
+def points_xlsx(rows):
+    from openpyxl import Workbook
+    from openpyxl.styles import Font
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "산타 마켓 기록"
+    ws.append(POINT_COLUMNS)
+    for cell in ws[1]:
+        cell.font = Font(bold=True)
+
+    def ts(v):
+        return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(v)) if v else ""
+    for d in rows:
+        ws.append([d["id"], ts(d["created_at"]), _xsafe(d["name"]), d["grade"], d["kind_label"],
+                   d["amount"] if d["kind"] == "give" else -d["amount"], _xsafe(d["reason"]), _xsafe(d["staff_name"]),
+                   d["before"], d["after"], "예" if d["undone"] else "", ts(d["undone_at"]), _xsafe(d["undone_by"])])
+    ws.freeze_panes = "A2"
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+def nudge(student_id, staff_name=""):
+    """[학생에게 '게임 하고 오세요' 알림 보내기] — 코인 변화 없음, 알림만(같은 학생에게 1분에 한 번)."""
+    t = now()
+    with db.tx() as c:
+        st = c.execute(f"SELECT * FROM students WHERE id=? AND disabled=0{_practice_cond()}", (int(student_id),)).fetchone()
+        if not st:
+            raise MarketError("학생을 찾을 수 없어요.", 404)
+        rec = recommend_games(st["id"])
+        ref = f"market_nudge:{st['id']}:{int(t // 60)}"
+        txt = market_voice.fill("🎮 게임을 하고 와서 {포인트}를 더 모아요!", {"포인트": point_word()}) + (" 추천 게임: " + ", ".join(rec) if rec else "")
+        _push_notice(c, st["id"], ref, "🎮", txt)
+        return {"sent": True, "recommend": rec}

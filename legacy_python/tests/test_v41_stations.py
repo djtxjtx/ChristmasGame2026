@@ -16,19 +16,20 @@ J = "st_jenga"     # BOARD06: 2~6명, 패자 고르기, 정리 2분
 def test_fresh_install_seed(S):
     from app import db
     rows = db.q("SELECT * FROM stations ORDER BY sort_order")
-    assert [r["tag"] for r in rows] == [f"BOARD0{i}" for i in range(1, 9)]
+    # v4.6.0: 볼링(BOARD09)·포켓볼(BOARD10) 추가 → 10개
+    assert [r["tag"] for r in rows] == [f"BOARD{i:02d}" for i in range(1, 11)]
     assert all(r["active"] for r in rows)
     tags = db.q("SELECT * FROM tags WHERE kind='STATION' ORDER BY code")
-    assert [t["code"] for t in tags] == [f"BOARD0{i}" for i in range(1, 9)] and all(t["active"] for t in tags)
+    assert [t["code"] for t in tags] == [f"BOARD{i:02d}" for i in range(1, 11)] and all(t["active"] for t in tags)
     assert all(r["photos_json"] == "[]" for r in rows)   # 제품·쇼핑몰 사진 없음
     names = {r["id"]: r["name"] for r in rows}
     assert names["st_bone"] == "개밥 뺏기" and names["st_monkey"] == "원숭이 꼬리 게임" and names["st_swing"] == "엉덩이 털기"
     z = S.student().get("/api/stations/zone").get_json()
-    assert len(z["stations"]) == 8 and z["stations"][0]["state_text"] == "🟢 바로 가능"
+    assert len(z["stations"]) == 10 and z["stations"][0]["state_text"] == "🟢 바로 가능"
     # 다시 실행해도 중복 없음
     from app import stations
     stations.ensure(False)
-    assert db.q1("SELECT COUNT(*) AS c FROM stations")["c"] == 8
+    assert db.q1("SELECT COUNT(*) AS c FROM stations")["c"] == 10
 
 
 # ================================================================ 참가 흐름
@@ -166,22 +167,22 @@ def test_student_responses_never_contain_pin_hash_or_tokens(S):
 
 # ================================================================ 결과 입력·보상
 def test_result_multi_outcomes_confirm_and_idempotent(S):
-    S.setst(D, allow_draw=True)
+    # v4.6.0: 무승부 없음(승리·패배만), 보상 = 기본 20 · 승리 20×1.5=30
     cs, mid = S.play(D, 4, start=False)
     a, b, c, d = cs
     before = [S.coins(x)["coins_earned"] for x in cs]
     # 미선택 → 저장 불가
     r = S.adm.post(f"/api/stations/match/{mid}/result", json={"outcomes": {str(a.sid): "win"}, "confirmed": True}).get_json()
     assert not r["ok"] and r.get("missing")
-    outs = {a.sid: "win", b.sid: "win", c.sid: "draw", d.sid: "excluded"}
+    outs = {a.sid: "win", b.sid: "win", c.sid: "lose", d.sid: "excluded"}
     r = S.adm.post(f"/api/stations/match/{mid}/result", json={"outcomes": {str(k): v for k, v in outs.items()}}).get_json()
-    assert r["need_confirm"] and r["summary"] == f"승리: {a.name}, {b.name} / 무승부: {c.name} / 제외: {d.name} — 저장할까요?"
+    assert r["need_confirm"] and r["summary"] == f"승리: {a.name}, {b.name} / 패배: {c.name} / 제외: {d.name} — 저장할까요?"
     assert S.match_status(D) == "playing"
     r = S.save(mid, outs)
     assert r["ok"] and r["saved"]
     after = [S.coins(x)["coins_earned"] for x in cs]
     assert [x - y for x, y in zip(after, before)] == [30, 30, 20, 0]
-    assert S.coins(a)["stars"] == 3 and S.coins(c)["stars"] == 2 and S.coins(d)["stars"] == 0
+    assert S.coins(a)["stars"] == 3 and S.coins(c)["stars"] == 1 and S.coins(d)["stars"] == 0
     r2 = S.save(mid, outs)   # 중복 저장 → 1회만 지급
     assert r2["ok"] and r2["duplicate"]
     assert [S.coins(x)["coins_earned"] for x in cs] == after
@@ -193,11 +194,10 @@ def test_result_multi_outcomes_confirm_and_idempotent(S):
     assert "rank_band" in res
     mr = a.get("/api/stations/me").get_json()["result"]   # 지도·게임 화면 결과 팝업
     assert mr["station_name"] == "다트" and mr["emoji"] == "🎯" and mr["title"] == "🏆 승리!"
-    assert S.view(c, D)["result"]["title"] == "🤝 무승부!"
     lose = S.play(D, 2)
     S.save(lose[1], {lose[0][0].sid: "win", lose[0][1].sid: "lose"})
     r = S.view(lose[0][1], D)["result"]
-    assert r["title"] == "다음엔 이길 수 있어요!" and r["coin_line"] == "+10코인"
+    assert r["title"] == "다음엔 이길 수 있어요!" and r["coin_line"] == "+20코인"
     # 결과 입력 뒤에는 참가 취소 불가
     assert not S.post(a, D, "leave")["ok"]
 
@@ -216,7 +216,7 @@ def test_reward_limit_practice_ranking_and_mission_option(S):
         S.post(a, D, "start")
         r = S.save(S.match_id(D), {a.sid: "win", b.sid: "lose"})
         assert r["ok"]
-    assert S.coins(a)["coins_earned"] == 60 and S.coins(b)["coins_earned"] == 20   # 보상 2회 제한
+    assert S.coins(a)["coins_earned"] == 60 and S.coins(b)["coins_earned"] == 40   # 보상 2회 제한(v4.6.0 패배 20)
     res = S.view(a, D)["result"]
     assert res["practice"] and res["note"] == "이 게임 보상은 모두 받았어요(연습 경기)" and res["coins"] == 0
     rk = a.get("/api/ranking").get_json()

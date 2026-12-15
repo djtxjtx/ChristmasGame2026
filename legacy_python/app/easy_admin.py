@@ -166,7 +166,7 @@ def status():
         "online": c.execute(f"SELECT COUNT(*) FROM students WHERE disabled=0 AND last_seen>?{rs}", (t - 120,)).fetchone()[0],
         "missions_done": c.execute(f"SELECT COUNT(*) FROM completions WHERE completed=1 AND student_id IN (SELECT id FROM students WHERE 1=1{rs})").fetchone()[0],
         "coins_given": c.execute("SELECT COALESCE(SUM(delta),0) FROM coin_ledger WHERE delta>0 AND created_at>=? "
-                                 f"AND kind IN ('game','bonus','teacher','duel','station','treasure','santa'){ar}", (start,)).fetchone()[0],
+                                 f"AND kind IN ('game','bonus','teacher','duel','station','treasure','santa','market_give','market_give_undo'){ar}", (start,)).fetchone()[0],
         "matches_live": 0, "market_on": False, "market_payments": 0,
         "santa": santa.today_stats(t), "rehearsal": practice.rehearsing(),
     }

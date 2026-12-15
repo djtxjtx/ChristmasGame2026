@@ -173,7 +173,7 @@ def student_ledger(student_id, limit=200):
         elif kind in ("deduct", "recover", "deduct_undo", "recover_undo"):   # v4.3.1 관리자 차감·되돌리기
             from . import coinadj
             what = coinadj.student_label(kind, r)
-        elif kind in ("market", "market_refund"):
+        elif kind in ("market", "market_refund", "market_give", "market_give_undo"):   # v4.6.3 주기·빼기 포함
             what = (r["memo"] or ("산타 마켓" if kind == "market" else "산타 마켓 환불"))
         elif kind == "station":
             what = "현장 게임: " + (r["activity"] or "")

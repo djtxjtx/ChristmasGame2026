@@ -1,6 +1,6 @@
 {
   "_comment": "v4.1~v4.1.8 현장 보드게임 초기 구성안(데이터). 코드에는 게임 이름·개수·규칙·보상이 없다(app/stations.py 가 이 파일만 읽음). 새로 설치하면 켜진 상태, 이미 설치된 프로그램을 업데이트하면 새 게임·태그는 꺼진 상태로 추가된다. 이미 있는 게임은 관리자가 고치지 않은 항목(지난 기본값과 같은 값)만 새 기본값으로 바뀐다. 관리자가 고친 항목은 그대로 두고 관리자 화면에 [새 기본값 적용] 버튼을 보여 준다. history = 예전 버전의 기본값(관리자 수정 여부 판단용). 러시아어·중국어 문구는 원어민 교사 검수 필요. 제품 사진·쇼핑몰 이미지는 넣지 않는다(학원이 실제 세트를 찍어 관리자 화면에서 올림).",
-  "version": 8,
+  "version": 9,
   "defaults": {
     "subtitle": "", "art": "", "desc_ru": "", "desc_zh": "",
     "min_players": 2, "max_players": 4, "max_players_cap": 0,
@@ -54,7 +54,7 @@
      "description": "잠자는 개 몰래 밥그릇에서 뼈다귀를 가져와요. 개가 깨서 짖으면 내 뼈다귀를 모두 돌려놔요! 뼈다귀를 가장 많이 모은 사람이 승리",
      "desc_ru": "Тихонько забирайте косточки из миски спящей собаки. Если собака проснулась и залаяла — верните все свои косточки! Побеждает тот, кто собрал больше всех.",
      "desc_zh": "趁狗睡着，从狗碗里偷偷拿骨头。狗醒来叫了，就要把自己的骨头全部放回去！收集骨头最多的人获胜。",
-     "min_players": 2, "max_players": 4, "avg_min": 5, "allow_draw": true,
+     "min_players": 2, "max_players": 4, "avg_min": 5, "allow_draw": false,
      "cleanup_sec": 60, "cleanup_text": "뼈다귀를 밥그릇에 다시 담는 중",
      "result_mode": "count", "count_label": "모은 뼈다귀", "count_win": "more", "result_question": "",
      "table_card_note": "개가 짖어도 놀라지 마세요 🐶",
@@ -68,7 +68,7 @@
      "description": "내 거북이 꼬리를 눌러 구슬을 먹여요. 구슬이 다 없어지면 끝! 구슬을 가장 많이 먹인 사람이 승리",
      "desc_ru": "Нажимайте на хвост своей черепахи, чтобы она ела шарики. Шарики кончились — игра окончена! Побеждает тот, чья черепаха съела больше всех.",
      "desc_zh": "按自己乌龟的尾巴让它吃弹珠。弹珠没有了就结束！喂得最多的人获胜。",
-     "min_players": 2, "max_players": 4, "max_players_cap": 4, "avg_min": 2, "allow_draw": true,
+     "min_players": 2, "max_players": 4, "max_players_cap": 4, "avg_min": 2, "allow_draw": false,
      "cleanup_sec": 60, "cleanup_text": "구슬을 가운데로 다시 모으는 중",
      "result_mode": "count", "count_label": "먹인 구슬", "count_win": "more", "rounds": 1,
      "table_card_note": "구슬이 바닥에 떨어지면 함께 주워 주세요",
@@ -110,7 +110,7 @@
      "description": "허리에 공 통을 차고 엉덩이를 흔들어 공을 털어내요! 1분 뒤 통에 남은 공이 가장 적은 사람이 승리. 먼저 다 털면 바로 승리!",
      "desc_ru": "Наденьте на пояс коробку с мячиками и трясите бёдрами, чтобы вытряхнуть мячики! Через 1 минуту побеждает тот, у кого в коробке осталось меньше всех. Вытряхнул всё первым — сразу победа!",
      "desc_zh": "把装球的盒子系在腰上，扭屁股把球甩出去！1分钟后盒子里剩下的球最少的人获胜。先全部甩完就直接获胜！",
-     "min_players": 2, "max_players": 2, "max_players_cap": 2, "avg_min": 2, "allow_draw": true,
+     "min_players": 2, "max_players": 2, "max_players_cap": 2, "avg_min": 2, "allow_draw": false,
      "cleanup_sec": 60, "cleanup_text": "공을 다시 통에 넣는 중",
      "result_mode": "count", "count_label": "남은 공", "count_win": "fewer",
      "timer_enabled": true, "timer_ready_sec": 3, "timer_play_sec": 60, "timer_sound": true, "timer_sound_all": false,
@@ -123,7 +123,9 @@
        {"icon": "🔊", "text": "3, 2, 1 소리를 들어요", "text_ru": "Слушайте отсчёт 3, 2, 1", "text_zh": "听3、2、1的声音"},
        {"icon": "🕺", "text": "1분 동안 엉덩이를 흔들어 공을 털어요", "text_ru": "1 минуту трясите бёдрами и вытряхивайте мячики", "text_zh": "1分钟内扭屁股把球甩出去"},
        {"icon": "🏆", "text": "남은 공이 적은 사람이 승리", "text_ru": "Побеждает тот, у кого осталось меньше мячиков", "text_zh": "剩下的球少的人获胜"}
-     ]}
+     ]},
+    {"id": "st_bowling", "tag": "BOARD09", "emoji": "🎳", "art": "🎳", "name": "볼링", "description": "핀을 더 많이 쓰러뜨린 사람이 승리", "desc_ru": "Побеждает тот, кто сбил больше кеглей.", "desc_zh": "击倒球瓶最多的人获胜。", "min_players": 2, "max_players": 4, "avg_min": 5, "cleanup_sec": 60, "cleanup_text": "핀을 다시 세우는 중", "result_mode": "pick_winner", "result_question": "핀을 가장 많이 쓰러뜨린 사람은?", "space_required": "공이 굴러갈 바닥 3m, 핀 뒤쪽 비워 두기", "safety_notes": ["공을 던질 때 앞에 사람이 없는지 확인해요", "공은 바닥으로 굴려요", "핀을 세우는 동안에는 공을 굴리지 않아요"], "tag_placement_note": "바닥 게임이라 NFC 태그는 벽이나 근처 책상에 붙이세요", "table_card_note": "공을 던질 때 앞에 사람이 없는지 확인해요", "howto_cards": [{"icon": "🎳", "text": "차례대로 공을 굴려요", "text_ru": "Катите шар по очереди", "text_zh": "轮流滚球"}, {"icon": "🔢", "text": "쓰러진 핀을 세요", "text_ru": "Посчитайте сбитые кегли", "text_zh": "数一数倒下的球瓶"}, {"icon": "🏆", "text": "가장 많이 쓰러뜨린 사람이 승리", "text_ru": "Кто сбил больше всех — победил", "text_zh": "击倒最多的人获胜"}, {"icon": "⚠️", "text": "앞에 사람이 있으면 굴리지 않아요", "bad": true, "text_ru": "Не катите, если впереди кто-то есть", "text_zh": "前面有人时不要滚球"}]},
+    {"id": "st_pool", "tag": "BOARD10", "emoji": "🎱", "art": "🎱", "name": "포켓볼", "description": "내 공을 먼저 다 넣은 사람이 승리", "desc_ru": "Побеждает тот, кто первым забил все свои шары.", "desc_zh": "先把自己的球全部打进的人获胜。", "min_players": 2, "max_players": 2, "max_players_cap": 2, "avg_min": 7, "cleanup_sec": 60, "cleanup_text": "공을 다시 모으는 중", "result_mode": "pick_winner", "result_question": "내 공을 먼저 다 넣은 사람은?", "space_required": "테이블 둘레 1m, 큐대를 뒤로 뺄 공간", "safety_notes": ["큐대를 뒤로 뺄 때 뒤를 확인해요", "큐대는 공을 칠 때만 들어요", "공을 테이블 밖으로 세게 치지 않아요"], "tag_placement_note": "테이블 옆면이나 근처 책상에 붙이세요", "table_card_note": "큐대를 뒤로 뺄 때 뒤를 확인해요", "howto_cards": [{"icon": "🎱", "text": "내 공(줄무늬/한 색)을 정해요", "text_ru": "Выберите свои шары (полосатые/сплошные)", "text_zh": "选定自己的球（花色/纯色）"}, {"icon": "⚪", "text": "큐대로 흰 공을 쳐요", "text_ru": "Бейте кием по белому шару", "text_zh": "用球杆击打白球"}, {"icon": "🏆", "text": "내 공을 먼저 다 넣으면 승리", "text_ru": "Первым забил все свои шары — победа", "text_zh": "先打进自己所有的球就赢"}, {"icon": "👀", "text": "큐대를 뒤로 뺄 때 뒤를 확인", "bad": true, "text_ru": "Отводя кий назад, смотрите за спину", "text_zh": "往后拉球杆时先看身后"}]}
   ],
   "history": {
     "st_darts": [{"version": "4.1", "avg_min": 5}],

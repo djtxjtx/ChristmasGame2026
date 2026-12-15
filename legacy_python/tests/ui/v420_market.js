@@ -41,6 +41,7 @@ async function pad(p, scope, digits) {
     await adm.post('/api/admin/setup', { data: { password: PW } });
     await adm.post('/api/admin/login', { data: { password: PW } });
     await adm.post('/api/admin/settings', { data: { host_ip_override: '127.0.0.1', mode: 'free' } });
+    await adm.post('/api/admin/staff/settings', { data: { point_name: '코인' } });   // v4.6.0 포인트 이름(기본 '포인트') — 이 검사는 예전 이름 '코인'으로 본다
     const j = async r => (await r).json();
     out.admin.pin = (await j(adm.post('/api/admin/market/staff_pin', { data: { pin: STAFF } }))).ok;
     out.admin.settings = (await j(adm.post('/api/admin/market/settings', { data: {
