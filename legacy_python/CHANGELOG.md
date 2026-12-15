@@ -1,5 +1,9 @@
 # 변경 이력
 
+## 4.7.1 — 2026-12-15 (Cloud Shell 한 줄 배포)
+- `cloud/deploy_cloudshell.sh`: Google Cloud Shell 에서 프로젝트 소유자 계정 권한으로 `deploy-cloud.yml` 과 같은 배포를 한 번에 실행. GitHub 저장소 관리자 권한·서비스 계정 키가 필요 없음(초대받은 협업자도 배포 가능). 관리자 첫 비밀번호는 화면에 보이지 않게 입력받아 Secret Manager 에만 저장. 필요하면 Firebase CLI 로그인(`--no-localhost`)을 한 번 안내.
+- `docs/인터넷_사이트_배포_설명서.md` 2-1 절 추가. 실제 Cloud Shell 실행은 미검증.
+
 ## 4.7.0 — 2026-12-15 (지시서 v4.7.0 인터넷 사이트 — Firebase Hosting + Cloud Run)
 - **인터넷 사이트 방식 추가**(`app/cloud.py`, 학원 PC 방식은 그대로): `CG_CLOUD=1` + `PUBLIC_URL` 이면 창 없이 `$PORT` 로 실행, 태그·QR·로그인/담당 카드·업체용 엑셀·NFC 등록 화면의 주소가 모두 `PUBLIC_URL`. NFC 등록 담당 화면의 chrome://flags 안내는 숨김(HTTPS 라 필요 없음).
 - **쿠키 하나로 묶기**(`CookiePacker` WSGI): Firebase Hosting 이 `__session` 쿠키만 넘기므로 앱 쿠키(관리자·학생 세션, 담당·선생님·키오스크·마켓 등)를 `__session` 하나에 이름별 만료와 함께 담고 풀어 줌. 로그아웃(삭제)·만료 처리. 바깥 쿠키 Secure·HttpOnly·SameSite=Lax.
