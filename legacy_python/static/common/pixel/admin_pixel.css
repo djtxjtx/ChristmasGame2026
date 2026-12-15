@@ -1,0 +1,57 @@
+/* v4.8.0 픽셀 아트 테마 — 교사용 관리자 화면 스킨(가벼운 버전).
+ * 학생 화면이 주인공이므로 관리자 화면은 같은 색·테두리만 맞추고, 표·숫자는 읽기 쉬운 기본 글꼴 그대로 둔다.
+ * admin.css 뒤에 불러와 모양만 덮어쓴다(기능·배치 그대로). 외부 CDN 없음. */
+@font-face { font-family: "PixelKR"; src: url("/static/common/pixel/font/Galmuri11-Bold.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+:root {
+  --px-ink: #2a1638; --px-night: #1c1240; --px-night2: #2d1b69; --px-cream: #fff6dd; --px-gold: #ffc83d;
+  --red: #d62f3a; --green: #23894a; --ink: #2a1638; --line: #e6d9bd; --bg: #f7f1e3;
+}
+body:not(.login) { background: var(--bg); }
+
+/* 머리띠: 밤하늘 + 별 + 픽셀 글꼴 제목 */
+header {
+  background: linear-gradient(180deg, #1c1240, #2d1b69);
+  border-bottom: 4px solid var(--px-ink); box-shadow: 0 4px 0 rgba(42, 22, 56, .25); padding-bottom: 14px;
+}
+header::after {   /* 아래 전구 줄 */
+  content: ""; position: absolute; left: 0; right: 0; bottom: -18px; height: 22px; pointer-events: none;
+  background: url("/static/common/pixel/img/lights.png") 0 0 / auto 22px repeat-x; image-rendering: pixelated;
+}
+header > b { font-family: "PixelKR", system-ui, sans-serif; font-weight: 400; font-size: 17px; color: var(--px-gold); letter-spacing: .02em;
+  text-shadow: 2px 0 0 var(--px-ink), -2px 0 0 var(--px-ink), 0 2px 0 var(--px-ink), 0 -2px 0 var(--px-ink), 0 4px 0 #8c1525; }
+header nav button { border-radius: 0; color: #e6defa; }
+header nav button:hover { background: rgba(255, 255, 255, .1); }
+header nav button.on { background: var(--px-cream); color: var(--px-ink); box-shadow: 0 0 0 2px var(--px-ink), inset 0 -3px 0 #ecd3a0; }
+header nav .badge { border-radius: 0; box-shadow: 0 0 0 1px var(--px-ink); }
+main { padding-top: 26px; }
+h2 { font-family: "PixelKR", system-ui, sans-serif; font-weight: 400; letter-spacing: .01em; }
+
+/* 패널·카드: 각진 픽셀 상자 */
+.panel, .kpi, .modal-box {
+  border-radius: 0; box-shadow: 0 0 0 3px var(--px-ink), 4px 4px 0 3px rgba(42, 22, 56, .18); margin-left: 3px; margin-right: 3px;
+}
+.panel { background: #fffdf7; }
+.kpi { background: var(--px-cream); }
+.kpi b { font-family: "PixelKR", system-ui, sans-serif; font-weight: 400; color: #b0222c; }
+th { background: #f3e8cf; }
+th, td { border-bottom-color: var(--line); }
+
+/* 버튼: 각진 모서리 + 아래 두께 */
+button, .btn { border-radius: 0; border: 2px solid var(--px-ink); box-shadow: inset 0 -3px 0 rgba(42, 22, 56, .15); }
+button:active:not(:disabled), .btn:active { transform: translateY(1px); box-shadow: none; }
+button.primary, .btn.primary { background: var(--green); border-color: var(--px-ink); box-shadow: inset 0 -3px 0 #145226, inset 0 2px 0 #6fd884; }
+button.danger { background: var(--red); border-color: var(--px-ink); box-shadow: inset 0 -3px 0 #7c1420, inset 0 2px 0 #ff7a72; }
+header button.ghost { border-color: rgba(255, 255, 255, .6); color: #fff; box-shadow: none; }
+input, select, textarea { border-radius: 0; border: 2px solid #b9a98a; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--green); outline-offset: 0; }
+.tag { border-radius: 0; }
+.note { border-radius: 0; box-shadow: 0 0 0 2px rgba(42, 22, 56, .2); }
+.toast { border-radius: 0; background: var(--px-night2); box-shadow: 0 0 0 3px var(--px-ink); }
+.pv-phone { border-radius: 0; border-color: var(--px-ink); }
+
+/* 큰 글씨 로그인 화면: 글씨 크기·대비는 그대로, 상자만 픽셀로 */
+body.login { background: url("/static/common/pixel/img/stars.svg") 0 0 / 160px 160px, linear-gradient(180deg, #160d36, #2d1b69 60%, #4b2a8c); min-height: 100vh; }
+body.login .box { width: min(560px, 92%) !important; border-radius: 0 !important; border: 0 !important; box-shadow: 0 0 0 4px var(--px-ink), 0 0 0 10px #fff, 0 0 0 14px var(--px-ink), 0 18px 0 8px rgba(13, 8, 32, .5) !important; background: #fff; }
+body.login h1 { font-family: "PixelKR", system-ui, sans-serif; font-weight: 400; color: #b0222c; }
+body.login input[type=password], body.login input[type=text], body.login button { border-radius: 0 !important; }
+body.login #go { background: #23894a !important; border-color: var(--px-ink) !important; box-shadow: inset 0 -5px 0 #145226, inset 0 3px 0 #6fd884; }

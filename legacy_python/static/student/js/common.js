@@ -10,6 +10,8 @@
     document.documentElement.style.setProperty('--app-h', h + 'px');
   }
   setVh();
+  /* v4.8.0 픽셀 테마: 저사양 모드면 눈 내리기·캐릭터 움직임을 멈춘다(pixel.css 의 html.px-lowfx) */
+  try { if (localStorage.getItem('xmas_lowfx') === '1') document.documentElement.classList.add('px-lowfx'); } catch (e) { /* 저장 불가 환경 */ }
   window.addEventListener('resize', setVh);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', setVh);
 

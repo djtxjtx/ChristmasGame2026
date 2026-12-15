@@ -5,7 +5,7 @@
   var prevDone = null, games = [], allShown = false;
   try { prevDone = JSON.parse(sessionStorage.getItem('xmas_done') || 'null'); } catch (e) { prevDone = null; }
   try { $('lowfx').checked = localStorage.getItem('xmas_lowfx') === '1'; } catch (e) { }
-  $('lowfx').onchange = function () { try { localStorage.setItem('xmas_lowfx', this.checked ? '1' : '0'); } catch (e) { } };
+  $('lowfx').onchange = function () { try { localStorage.setItem('xmas_lowfx', this.checked ? '1' : '0'); } catch (e) { } document.documentElement.classList.toggle('px-lowfx', this.checked); };
 
   function render(d) {
     $('who').textContent = '🎅 ' + d.me.name;

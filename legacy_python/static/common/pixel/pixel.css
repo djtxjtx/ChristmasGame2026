@@ -1,0 +1,359 @@
+/* v4.8.0 픽셀 아트 테마 — 학생 화면 공통 스킨.
+ * 학생 페이지마다 맨 마지막에 불러와 app.css 등의 모양만 덮어쓴다(기능·배치는 그대로).
+ * 그림·폰트는 모두 /static/common/pixel/ 안의 파일만 쓴다(외부 CDN 없음).
+ * 협찬·게임 이름 같은 데이터는 여기에 넣지 않는다. 장식 그림은 모두 aria-hidden 의 꾸밈 요소다.
+ * 폰트: 갈무리11(Galmuri11, SIL OFL 1.1, font/OFL.txt) — KS X 1001 한글 2,350자 + 영문·러시아 문자만 담은 작은 파일. 없는 글자는 시스템 글꼴로 보인다. */
+@font-face { font-family: "PixelKR"; src: url("/static/common/pixel/font/Galmuri11.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "PixelKR"; src: url("/static/common/pixel/font/Galmuri11-Bold.woff2") format("woff2"); font-weight: 600 900; font-display: swap; }
+
+:root {
+  --px-ink: #2a1638;        /* 외곽선 */
+  --px-night: #1c1240;      /* 밤하늘 */
+  --px-night2: #2d1b69;
+  --px-night3: #4b2a8c;
+  --px-cream: #fff6dd;
+  --px-red: #e0393f; --px-red-d: #8c1525;
+  --px-green: #2fa652; --px-green-d: #1b5e2c;
+  --px-gold: #ffc83d; --px-gold-d: #a3660c;
+  --px-ice: #bfe3ff;
+  --px-font: "PixelKR", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  /* app.css 색 변수도 픽셀 팔레트로 */
+  --red: #e0393f; --red-d: #8c1525; --green: #2fa652; --green-d: #1b5e2c; --gold: #ffc83d;
+  --ink: #2a1638; --muted: #6b5a73; --bg: #1c1240; --card: #fff6dd; --line: #e2c896;
+}
+
+/* ---------- 바탕: 보라빛 밤하늘 + 별 + 내리는 눈 ---------- */
+body {
+  background-color: var(--px-night);
+  background-image:
+    url("/static/common/pixel/img/stars.svg"),
+    linear-gradient(180deg, #160d36 0%, #2d1b69 45%, #4b2a8c 80%, #6a3fa6 100%);
+  background-size: 192px 192px, 100% 100%;
+  background-attachment: fixed, fixed;
+}
+body:not(.play-page)::before {   /* 내리는 눈 (터치 통과, 저사양·움직임 줄이기에서는 멈춤) */
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: url("/static/common/pixel/img/snow.svg") 0 0 / 288px 288px, url("/static/common/pixel/img/snow.svg") 40px 60px / 192px 192px;
+  opacity: .7; animation: px-snow 18s linear infinite;
+}
+@keyframes px-snow { from { background-position: 0 0, 40px 60px; } to { background-position: 40px 288px, 80px 252px; } }
+html.px-lowfx body::before { animation: none; }
+body > * { position: relative; z-index: 1; }
+body > .toast, body > .overlay, body > .allclear, body > .nfc-overlay { position: fixed; }
+img.px, .px-sprite { image-rendering: pixelated; }
+/* 픽셀 글꼴은 '게임 UI' 글자(제목·버튼·숫자·이름표)에만 쓴다. 긴 설명 글은 휴대폰 기본 글꼴로 읽기 쉽게 둔다. */
+h1, h2, h3, button, .btn, .chip, .topbar, .stat, .stats, label.field, input.inp, .mission .nm, .mission .st, .badge, .coin-badge,
+.hc-text, .title-light, .px-press, .rank-table, .rank-tab, .bz-item b, .bz-item strong, .help-lang-btn, .help-lang-label, .toast,
+.notice, .event-banner, .crowd-rec, .product .nm, .product .price, .intro-reward, .res-stars, .st-result, .xs-r-title, .stamp,
+.px-ribbon, .tr-progress, .tr-count, .xt-more, .xt-unlock, .xn-help-btn, .bottom-nav { font-family: var(--px-font); }
+
+/* ---------- 글자 ---------- */
+h1, h2, h3 { font-weight: 700; letter-spacing: -.01em; }
+.title-light, .px-title {
+  color: var(--px-gold); text-align: center; font-weight: 800; letter-spacing: .02em;
+  text-shadow: 2px 0 0 var(--px-ink), -2px 0 0 var(--px-ink), 0 2px 0 var(--px-ink), 0 -2px 0 var(--px-ink),
+               2px 2px 0 var(--px-ink), -2px 2px 0 var(--px-ink), 2px -2px 0 var(--px-ink), -2px -2px 0 var(--px-ink),
+               0 5px 0 var(--px-red-d), 2px 5px 0 var(--px-red-d), -2px 5px 0 var(--px-red-d);
+}
+.snow-top { display: none; }   /* 카드마다 눈 덮개가 있어 줄무늬 띠는 숨김 */
+
+/* ---------- 패널(카드): 크림색 픽셀 상자 + 눈 덮개 ---------- */
+.card, .map, .product, .notice, .event-banner, .crowd-rec, .nfc-wifi, .st-safety {
+  border-style: solid; border-radius: 0; background: transparent; box-shadow: none;
+}
+.card {
+  border-width: 12px; padding: 6px 6px; margin: 22px 0 14px;
+  border-image: url("/static/common/pixel/img/frame_cream.svg") 4 fill / 12px stretch;
+  position: relative;
+  filter: drop-shadow(0 4px 0 rgba(13, 8, 32, .45));
+}
+.card::before {   /* 눈 덮개 */
+  content: ""; position: absolute; left: -10px; right: -10px; top: -20px; height: 15px; pointer-events: none;
+  background: url("/static/common/pixel/img/snowcap.svg") 0 0 / 40px 15px repeat-x;
+}
+.card h1, .card h2 { color: var(--px-ink); }
+.card h1 { text-shadow: 0 2px 0 #ecd3a0; }
+
+/* ---------- 버튼: 눌리는 픽셀 버튼 ---------- */
+.btn {
+  border-style: solid; border-width: 8px 8px 12px; border-radius: 0; box-shadow: none;
+  border-image: url("/static/common/pixel/img/frame_btn_ghost.svg") 4 4 6 fill / 8px 8px 12px stretch;
+  background: transparent; color: var(--px-ink); font-weight: 700; letter-spacing: .02em;
+  min-height: 56px; padding: 0 14px; transition: transform .05s;
+}
+.btn:active { transform: translateY(3px); }
+.btn-primary { border-image-source: url("/static/common/pixel/img/frame_btn_red.svg"); color: #fff; text-shadow: 0 2px 0 var(--px-red-d); }
+.btn-green { border-image-source: url("/static/common/pixel/img/frame_btn_green.svg"); color: #fff; text-shadow: 0 2px 0 var(--px-green-d); }
+.btn-ghost { border-image-source: url("/static/common/pixel/img/frame_btn_ghost.svg"); color: var(--px-ink); }
+.btn-gold, .btn.gold { border-image-source: url("/static/common/pixel/img/frame_btn_gold.svg"); color: var(--px-ink); }
+.btn[disabled] { filter: grayscale(.8); opacity: .55; }
+
+/* 일반 button(선택 버튼·학년·언어 등): 납작한 픽셀 상자 */
+.grade-grid button, .grade-row-btns button, .nfc-tabs button, .xs-pick, .xs-seg {
+  border-style: solid; border-width: 8px; border-radius: 0; background: transparent; padding: 0;
+  border-image: url("/static/common/pixel/img/frame_paper.svg") 4 fill / 8px stretch; color: var(--px-ink); font-weight: 700;
+}
+.grade-grid button.on, .grade-row-btns button.on, .nfc-tabs button.on, .xs-pick.on, .xs-seg.on {
+  border-image-source: url("/static/common/pixel/img/frame_btn_green.svg"); border-image-slice: 4 4 6 fill; border-width: 8px 8px 10px; color: #fff;
+}
+
+/* 입력칸 */
+input.inp, select.inp {
+  border-style: solid; border-width: 8px; border-radius: 0; padding: 6px 8px; min-height: 56px; background: transparent;
+  border-image: url("/static/common/pixel/img/frame_paper.svg") 4 fill / 8px stretch; color: var(--px-ink);
+}
+input.inp:focus, select.inp:focus { border-image-source: url("/static/common/pixel/img/frame_sel.svg"); outline: none; }
+input.inp::placeholder { color: #a596ad; }
+label.field { color: var(--px-ink); }
+.error { color: var(--px-red); }
+
+/* ---------- 상단 HUD (이름·코인·별) ---------- */
+.topbar {
+  margin: 4px 0 6px; padding: 4px 6px; gap: 6px;
+  border-style: solid; border-width: 8px; border-image: url("/static/common/pixel/img/frame_night.svg") 4 fill / 8px stretch;
+}
+.topbar .who { font-size: 1.05rem; text-shadow: 0 2px 0 #0d0820; }
+.chip {
+  border-style: solid; border-width: 6px; border-radius: 0; padding: 0 6px; min-height: 34px; background: transparent;
+  border-image: url("/static/common/pixel/img/frame_chip_night.svg") 4 fill / 6px stretch; color: #fff; font-weight: 700;
+}
+.chip.gold { border-image-source: url("/static/common/pixel/img/frame_chip_gold.svg"); color: var(--px-ink); }
+.help-q {
+  border-radius: 0 !important; border-style: solid !important; border-width: 6px !important; background: transparent !important;
+  border-image: url("/static/common/pixel/img/frame_btn_gold.svg") 4 4 6 fill / 6px 6px 9px stretch !important; color: var(--px-ink) !important; font-family: var(--px-font);
+}
+
+/* ---------- 진행 상황 ---------- */
+.stat {
+  border-radius: 0; background: transparent; border-style: solid; border-width: 6px;
+  border-image: url("/static/common/pixel/img/frame_paper.svg") 4 fill / 6px stretch;
+}
+.stat b { color: var(--px-red); font-size: 1.35rem; }
+.progress {
+  height: 22px; border-radius: 0; background: #2a1638; padding: 3px; border: 0;
+  box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--px-ink);
+  margin: 14px 6px 4px;
+}
+.progress > i {
+  border-radius: 0;
+  background: repeating-linear-gradient(90deg, #6fd884 0 8px, #2fa652 8px 16px);
+  box-shadow: inset 0 3px 0 rgba(255,255,255,.45), inset 0 -3px 0 rgba(0,0,0,.25);
+  transition: width .6s steps(12);
+}
+
+/* ---------- 지도 화면 머리 그림(픽셀 마을 + 캐릭터) ---------- */
+.px-hero { position: relative; margin: 8px 0 -6px; height: 128px; z-index: 1; pointer-events: none; }
+.px-hero .px-scene {
+  position: absolute; inset: 0; border-style: solid; border-width: 8px;
+  border-image: url("/static/common/pixel/img/frame_night.svg") 4 / 8px stretch;
+  background: url("/static/common/pixel/img/bg_night_village.png") center bottom / cover no-repeat; image-rendering: pixelated;
+}
+.px-hero .px-lights { position: absolute; left: 4px; right: 4px; top: -6px; height: 34px; background: url("/static/common/pixel/img/star_lights.png") 0 0 / auto 34px repeat-x; image-rendering: pixelated; }
+.px-hero img { position: absolute; bottom: -8px; image-rendering: pixelated; }
+.px-hero .c-santa { left: 50%; width: 96px; margin-left: -48px; bottom: -10px; animation: px-bob 1.2s steps(2) infinite; }
+.px-hero .c-elf { left: 10px; width: 54px; animation: px-bob 1.2s steps(2) .3s infinite; }
+.px-hero .c-snow { right: 10px; width: 62px; animation: px-bob 1.2s steps(2) .6s infinite; }
+.px-hero .c-tree { right: 74px; width: 48px; bottom: 0; }
+.px-hero .c-gift { left: 70px; width: 36px; bottom: 0; }
+@keyframes px-bob { 50% { transform: translateY(-4px); } }
+html.px-lowfx .px-hero img { animation: none; }
+
+/* 리본 제목(행사 이름) */
+.px-ribbon, #event-name {
+  position: relative; display: block; margin: 0 auto 12px; padding: 10px 14px; text-align: center; color: #fff !important;
+  font-size: 1.15rem !important; line-height: 1.3; text-shadow: 0 2px 0 var(--px-red-d) !important;
+  background: var(--px-red);
+  box-shadow: inset 0 3px 0 #ff7a72, inset 0 -4px 0 #b0222c, 0 0 0 3px var(--px-ink), 0 6px 0 0 var(--px-ink);
+}
+#event-name::before, #event-name::after {
+  content: ""; position: absolute; top: 10px; width: 12px; height: calc(100% - 4px); background: #b0222c;
+  box-shadow: 0 0 0 3px var(--px-ink); z-index: -1;
+}
+#event-name::before { left: -12px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 50% 50%); }
+#event-name::after { right: -12px; clip-path: polygon(0 0, 100% 0, 50% 50%, 100% 100%, 0 100%); }
+
+/* ---------- 미션 지도: 눈 내린 마을 지도 위의 표지판 ---------- */
+.map {
+  border-width: 12px; padding: 10px 8px; margin: 22px 0 14px;
+  border-image: url("/static/common/pixel/img/frame_night.svg") 4 / 12px stretch;
+  background: url("/static/common/pixel/img/bg_village_map.jpg") center / cover no-repeat;
+  background-origin: border-box; background-clip: padding-box;
+  image-rendering: pixelated; filter: drop-shadow(0 4px 0 rgba(13, 8, 32, .45));
+}
+.map::before {
+  content: "🗺️ 미션 지도"; position: absolute; top: -26px; left: 50%; transform: translateX(-50%); white-space: nowrap;
+  padding: 4px 14px; background: var(--px-green); color: #fff; font-weight: 800; font-size: .95rem; text-shadow: 0 2px 0 var(--px-green-d);
+  box-shadow: inset 0 3px 0 #6fd884, inset 0 -3px 0 #1f7a3a, 0 0 0 3px var(--px-ink); z-index: 3;
+}
+.map-grid { gap: 10px 8px; }
+.mission {
+  border-radius: 0; background: transparent; border-style: solid; border-width: 9px; padding: 4px 2px;
+  border-image: url("/static/common/pixel/img/frame_cream.svg") 4 fill / 9px stretch;
+  filter: drop-shadow(0 4px 0 rgba(42, 22, 56, .55)); color: var(--px-ink); min-height: 118px;
+  transition: transform .08s;
+}
+.mission:active { transform: translateY(3px); }
+.mission .nm { font-size: .82rem; }
+.mission.done { border-image-source: url("/static/common/pixel/img/frame_sel.svg"); background: transparent; }
+.mission.locked { opacity: 1; filter: saturate(.55) brightness(.96) drop-shadow(0 4px 0 rgba(42, 22, 56, .45)); }
+.mission.recommended { box-shadow: none; animation: px-glow 1s steps(2) infinite; }
+@keyframes px-glow { 50% { filter: drop-shadow(0 0 0 #ffc83d) drop-shadow(0 4px 0 #ffc83d); } }
+.mission .stamp {
+  border-radius: 0; border: 0; width: 46px; height: 46px; font-size: .7rem; top: -12px; right: -12px;
+  background: var(--px-red); box-shadow: inset 0 3px 0 #ff7a72, inset 0 -3px 0 #b0222c, 0 0 0 3px var(--px-ink), 3px 3px 0 3px rgba(42,22,56,.4);
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
+}
+.mission .crowd { border-radius: 0; border-width: 2px; }
+.mission .stars { text-shadow: 0 1px 0 var(--px-ink); }
+
+/* 보드게임 존·보물 상자 등 지도 아래 카드 안 목록 */
+.bz .card, .bz > div > div, .st-card, .xs-r-sec, .st-elsewhere, .st-pre {
+  border-radius: 0;
+}
+
+/* ---------- 알림 상자 ---------- */
+.notice { border-width: 9px; padding: 4px 6px; border-image: url("/static/common/pixel/img/frame_note.svg") 4 fill / 9px stretch; }
+.notice.ok { border-image-source: url("/static/common/pixel/img/frame_sel.svg"); }
+.notice.no { border-image-source: url("/static/common/pixel/img/frame_alert.svg"); }
+.event-banner { border-width: 9px; padding: 4px 8px; border-image: url("/static/common/pixel/img/frame_note.svg") 4 fill / 9px stretch; }
+.crowd-rec { border-width: 6px; padding: 4px 6px; border-image: url("/static/common/pixel/img/frame_sel.svg") 4 fill / 6px stretch; }
+.nfc-wifi, .st-safety { border-width: 6px; padding: 4px 8px; border-image: url("/static/common/pixel/img/frame_note.svg") 4 fill / 6px stretch; }
+
+/* ---------- 아래 메뉴 ---------- */
+.bottom-nav { background: linear-gradient(180deg, rgba(28,18,64,0) 0%, rgba(28,18,64,.95) 35%); padding-top: 14px; z-index: 5; }
+.bottom-nav .btn { min-height: 58px; }
+
+/* ---------- 상점 ---------- */
+.product {
+  border-width: 9px; border-image: url("/static/common/pixel/img/frame_cream.svg") 4 fill / 9px stretch; overflow: visible;
+  filter: drop-shadow(0 4px 0 rgba(13, 8, 32, .45));
+}
+.product .img { background: #fff; border-radius: 0; box-shadow: inset 0 0 0 3px #ecd3a0; image-rendering: auto; }
+.product .price { color: var(--px-red); }
+.product .sponsor-badge { border-radius: 0; }
+.orders li { border-bottom: 3px dashed #e2c896; }
+
+/* ---------- 랭킹 ---------- */
+.rank-table td { border-bottom: 3px dotted #e2c896; }
+.rank-table tr:nth-child(1) td.r { color: #b5781a; }
+.rank-table tr:nth-child(2) td.r { color: #7d8aa0; }
+.rank-table tr:nth-child(3) td.r { color: #a0582a; }
+.rank-table tr.me { background: #ffe9a8; box-shadow: inset 0 0 0 3px var(--px-gold); }
+
+/* ---------- 토스트 ---------- */
+.toast {
+  border-radius: 0; background: transparent; color: #fff; border-style: solid; border-width: 8px;
+  border-image: url("/static/common/pixel/img/frame_night.svg") 4 fill / 8px stretch;
+}
+
+/* ---------- 전체 완료 축하 / 덮개 화면 ---------- */
+.allclear { background: rgba(22, 13, 54, .94); }
+.allclear h1 { color: var(--px-gold) !important; text-shadow: 0 3px 0 var(--px-red-d), 0 0 0 var(--px-ink); }
+.overlay { background: rgba(22, 13, 54, .9); }
+.overlay .card, .overlay .box { color: var(--px-ink); }
+
+/* ---------- 게임 화면(HUD·소개) ---------- */
+body.play-page { background-color: var(--px-night); }
+.hud { height: 58px; background: #2b1d5c; box-shadow: inset 0 -3px 0 #1d1342, inset 0 3px 0 #4a3690, 0 4px 0 #0d0820; }
+.hud button {
+  border-radius: 0; background: transparent; border-style: solid; border-width: 6px 6px 9px;
+  border-image: url("/static/common/pixel/img/frame_btn_night.svg") 4 4 6 fill / 6px 6px 9px stretch; color: #fff;
+}
+.intro-head h1 { color: var(--px-gold); text-shadow: 0 3px 0 var(--px-red-d); }
+.hc {
+  border-radius: 0; background: transparent; border-style: solid; border-width: 6px; box-shadow: none; padding: 2px 2px 4px;
+  border-image: url("/static/common/pixel/img/frame_cream.svg") 4 fill / 6px stretch;
+}
+.hc.bad { border-image-source: url("/static/common/pixel/img/frame_alert.svg"); background: transparent; }
+.hc-num { border-radius: 0; box-shadow: 0 0 0 2px var(--px-ink); top: -2px; left: -2px; }
+.hc-pic { border-radius: 0; background: #e6f4ff; box-shadow: inset 0 -6px 0 #fff; }
+.hc.bad .hc-pic { background: #ffe3e3; }
+.coin-badge, .badge { border-radius: 0; box-shadow: 0 0 0 3px var(--px-ink); }
+.coin-badge { background: var(--px-gold); }
+.intro .badge { background: var(--px-night3); }
+.listen-btn, .ls-btn {
+  border-radius: 0; background: transparent; border-style: solid; border-width: 6px 6px 9px;
+  border-image: url("/static/common/pixel/img/frame_btn_night.svg") 4 4 6 fill / 6px 6px 9px stretch; color: #fff;
+}
+.ls-btn.on { border-image-source: url("/static/common/pixel/img/frame_btn_ghost.svg"); color: var(--px-ink); }
+.intro-more { border-radius: 0; background: rgba(255,255,255,.08); box-shadow: 0 0 0 3px rgba(255,255,255,.18); }
+.start-btn { min-height: 58px; font-size: 1.25rem; }
+/* 작은 휴대폰(320×568)에서도 스크롤 없이 [▶ 시작하기]가 보이도록 소개 화면을 촘촘하게 */
+.intro .btn { min-height: 52px; border-width: 6px 6px 9px; border-image-width: 6px 6px 9px; }
+.intro .start-btn { min-height: 56px; }
+.listen-btn, .ls-btn { border-width: 5px 5px 7px; border-image-width: 5px 5px 7px; }
+@media (max-height: 640px) {
+  .hc { border-width: 4px; border-image-width: 4px; }
+  .intro .btn, .intro .start-btn { min-height: 50px; }
+}
+.res-stars .star.on { text-shadow: 0 3px 0 var(--px-gold-d); }
+.start-demo-text { border-radius: 0; box-shadow: 0 0 0 3px var(--px-ink); background: var(--px-night2); }
+.hc-pic, .start-demo .hc-pic.big { border-radius: 0; }
+
+/* ---------- 홍보 슬롯(크기는 그대로, 테두리만 픽셀) ---------- */
+.promo-slot { border-radius: 0; box-shadow: 0 0 0 3px var(--px-ink), 0 4px 0 3px rgba(13,8,32,.4); }
+
+/* ---------- 로그인·가입: 게임 타이틀 화면 ---------- */
+.px-title-screen { text-align: center; padding: 18px 0 0; position: relative; }
+.px-title-screen .px-logo { font-size: 1.9rem; line-height: 1.2; margin: 6px 0 2px; }
+.px-title-screen .px-sub {
+  display: inline-block; margin: 6px 0 0; padding: 4px 12px; color: var(--px-ink); font-weight: 700; font-size: .95rem;
+  background: var(--px-cream); box-shadow: 0 0 0 3px var(--px-ink), 0 5px 0 3px rgba(13,8,32,.4);
+}
+.px-title-screen .px-cast { position: relative; height: 104px; margin-top: 10px; pointer-events: none; }
+.px-title-screen .px-cast img { position: absolute; bottom: 0; image-rendering: pixelated; }
+.px-title-screen .c-santa { left: 50%; width: 100px; margin-left: -50px; animation: px-bob 1.2s steps(2) infinite; }
+.px-title-screen .c-elf { left: 12%; width: 56px; animation: px-bob 1.2s steps(2) .3s infinite; }
+.px-title-screen .c-bear { right: 12%; width: 62px; animation: px-bob 1.2s steps(2) .6s infinite; }
+.px-title-screen .c-gift1 { left: 2%; width: 40px; }
+.px-title-screen .c-gift2 { right: 2%; width: 40px; }
+.px-title-screen .px-wreath { width: 58px; image-rendering: pixelated; }
+.px-press { animation: px-blink 1s steps(2) infinite; color: #fff; font-weight: 700; font-size: .9rem; margin: 6px 0 0; }
+@keyframes px-blink { 50% { opacity: .2; } }
+
+/* ---------- 학년대 랭킹·도움말 등 남은 둥근 모서리 정리 ---------- */
+.st-art, .st-photos img, .st-state, .st-plist li, .st-steps span, .st-sound-off, .xs-step, .nfc-pic, .intro-video { border-radius: 0; }
+.st-plist li, .st-state { box-shadow: 0 0 0 2px var(--px-ink); }
+
+/* ---------- 그 밖의 학생 화면 부품 ---------- */
+.bz-item {
+  border-radius: 0; background: transparent; border-style: solid; border-width: 8px; padding: 0 6px;
+  border-image: url("/static/common/pixel/img/frame_paper.svg") 4 fill / 8px stretch;
+}
+.bz-item:active { transform: translateY(2px); }
+.help-lang-btn {
+  border-radius: 0; border-style: solid; border-width: 8px; background: transparent; padding: 0 4px;
+  border-image: url("/static/common/pixel/img/frame_paper.svg") 4 fill / 8px stretch;
+}
+.help-lang-btn.on { border-image-source: url("/static/common/pixel/img/frame_btn_green.svg"); border-image-slice: 4 4 6 fill; border-width: 8px 8px 10px; }
+.help-lang.dark .help-lang-btn { background: transparent; border-image-source: url("/static/common/pixel/img/frame_chip_night.svg"); color: #fff; }
+.help-lang.dark .help-lang-btn.on { border-image-source: url("/static/common/pixel/img/frame_btn_ghost.svg"); color: var(--px-ink); }
+.help-sheet, .xn-sheet, .xt-box { border-radius: 0 !important; box-shadow: 0 -4px 0 0 var(--px-ink), 0 -10px 0 0 rgba(13,8,32,.35) !important; background: var(--px-cream) !important; }
+.help-item, .xn-reason, .xt-item, .xn-help-status, .su-card, .su-pic, .su-tag, .su-btn, .su-loc { border-radius: 0 !important; }
+.help-item, .xt-item { box-shadow: inset 0 0 0 3px #ecd3a0; background: #fff !important; }
+.help-sheet-x, .xn-sheet-x, .xt-x, .xn-banner .xn-x { border-radius: 0 !important; }
+.xn-banner { border-radius: 0 !important; box-shadow: 0 0 0 3px var(--px-ink), 0 5px 0 3px rgba(13,8,32,.4); }
+.xn-help-btn { border-radius: 0 !important; box-shadow: 0 0 0 3px var(--px-ink), inset 0 -4px 0 #f1cf6a, 0 5px 0 3px rgba(13,8,32,.4); border: 0 !important; }
+.xt-toast { border-radius: 0 !important; box-shadow: 0 0 0 3px var(--px-ink), 0 6px 0 3px rgba(13,8,32,.4) !important; }
+.xt-bell-float { border-radius: 0 !important; background: var(--px-gold) !important; box-shadow: 0 0 0 3px var(--px-ink), inset 0 -4px 0 #e09a1c !important; }
+.xt-badge { border-radius: 0 !important; box-shadow: 0 0 0 2px var(--px-ink); }
+.xt-more, .xt-unlock { border-radius: 0 !important; box-shadow: 0 0 0 3px var(--px-ink) !important; }
+.rank-tabs .rank-tab {
+  border-radius: 0; background: transparent; border-style: solid; border-width: 6px 6px 9px; padding: 0 10px;
+  border-image: url("/static/common/pixel/img/frame_btn_night.svg") 4 4 6 fill / 6px 6px 9px stretch;
+}
+.rank-tabs .rank-tab[aria-selected="true"] { background: transparent; border-image-source: url("/static/common/pixel/img/frame_btn_gold.svg"); }
+body.board .band-cell { border-radius: 0; box-shadow: 0 0 0 4px var(--px-ink), 0 8px 0 4px rgba(13,8,32,.4); background: var(--px-cream); }
+.tr-progress, .tr-map .tr-count, .awards-wrap, .st-card, .xs-r-sec { border-radius: 0 !important; }
+.tr-progress { box-shadow: 0 0 0 3px var(--px-ink); }
+input[type="checkbox"] { accent-color: var(--px-green); }
+
+@media (prefers-reduced-motion: reduce) {
+  body::before, .px-hero img, .px-title-screen img, .px-press, .mission.recommended { animation: none !important; }
+}
+
+/* 보드게임 존은 2칸씩 — 미션 지도가 화면에서 더 빨리 보이도록 */
+.bz-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bz-item { gap: 6px; min-height: 60px; }
+.bz-item .e { font-size: 1.4rem; }
+label.field span.hint { font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; }
