@@ -1,6 +1,6 @@
 {
-  "_comment": "v4.6.0 담당 선생님 초기 배치(데이터). 처음 한 번만 staff_members 표에 넣는다(번호 no 가 이미 있으면 건너뜀). 이름·비밀번호는 비워 두고 관리자가 [전문가 모드 → 👩‍🏫 담당 선생님]에서 넣는다. stations 는 현장 게임 id(stations.id), market = 산타 마켓 관리 화면 담당.",
-  "version": 1,
+  "_comment": "v4.6.0 담당 선생님 초기 배치(데이터). 처음 한 번만 staff_members 표에 넣는다(번호 no 가 이미 있으면 건너뜀). 이름·비밀번호는 비워 두고 관리자가 [전문가 모드 → 👩‍🏫 담당 선생님]에서 넣는다. stations 는 현장 게임 id(stations.id), market = 산타 마켓 관리 화면 담당, nfc = NFC 등록 담당(v4.6.4: 모든 태그 등록·확인·고장 대응, 이미 쓰던 프로그램에도 한 번만 추가).",
+  "version": 2,
   "staff": [
     {"no": 1, "role": "산타 마켓 담당", "market": true, "stations": []},
     {"no": 2, "role": "볼링 담당", "market": false, "stations": ["st_bowling"]},
@@ -8,6 +8,7 @@
     {"no": 4, "role": "다트 담당", "market": false, "stations": ["st_darts"]},
     {"no": 5, "role": "바잡기 담당", "market": false, "stations": ["st_stick"]},
     {"no": 6, "role": "엉덩이 털기 담당", "market": false, "stations": ["st_swing"]},
-    {"no": 7, "role": "테이블 게임 담당", "market": false, "stations": ["st_pool", "st_ice", "st_bone", "st_turtle", "st_jenga"]}
+    {"no": 7, "role": "테이블 게임 담당", "market": false, "stations": ["st_pool", "st_ice", "st_bone", "st_turtle", "st_jenga"]},
+    {"no": 8, "role": "NFC 등록 담당", "market": false, "nfc": true, "stations": []}
   ]
 }

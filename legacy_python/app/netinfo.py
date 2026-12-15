@@ -62,3 +62,9 @@ def tag_url(tag, base=None):
     if db.get_setting("tag_token_in_url", False) and tag["token"]:
         url += f"?k={tag['token']}"
     return url
+
+
+def qr_url(tag, base=None):
+    """v4.6.4 인쇄용 QR 주소 = 태그 주소 + q=1. NFC 태그를 [잠시 끄기] 해도 QR 로는 열리고, QR 로 연 것은 태그 확인으로 세지 않는다."""
+    url = tag_url(tag, base)
+    return url + ("&" if "?" in url else "?") + "q=1"

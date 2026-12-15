@@ -34,6 +34,7 @@ DEFAULTS = {
     "market_reasons_give": ["보드게임", "착한 행동", "기타"],
     "market_reasons_take": ["간식 구매", "기타"],
     "staff_undo_min": 5,                # 담당 화면 되돌리기 가능 시간(분) — 그 뒤에는 관리자 PC 에서만
+    "tag_stale_min": 30,                # v4.6.4 행사 중 이 시간(분) 동안 아무도 NFC 로 안 찍은 게임 태그 → NFC 담당에게 '문제 태그'
 }
 
 SCHEMA = """
@@ -97,16 +98,30 @@ def ensure():
         for st in ([] if seeded else seed.get("staff", [])):
             if c.execute("SELECT 1 FROM staff_members WHERE seed_no=?", (st["no"],)).fetchone():
                 continue
-            c.execute("INSERT INTO staff_members(no,role,name,market,stations_json,seed_no,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)",
-                      (st["no"], st.get("role", ""), "", 1 if st.get("market") else 0, json.dumps(st.get("stations") or []), st["no"], t, t))
+            _insert_seed(c, st, t)
         if not seeded:
             db.set_setting("v460_staff_seeded", True, c)
+        # v4.6.4 8번째 담당자(NFC 등록 담당): 이미 쓰던 프로그램에도 한 번만 추가(관리자가 지운 줄은 다시 만들지 않음)
+        if not db.get_setting("v464_nfc_seeded"):
+            for st in seed.get("staff", []):
+                if st.get("nfc") and not c.execute("SELECT 1 FROM staff_members WHERE seed_no=?", (st["no"],)).fetchone():
+                    _insert_seed(c, st, t)
+            db.set_setting("v464_nfc_seeded", True, c)
         # v4.6.0 무승부 없앰: 기존 무승부 허용 설정을 한 번 모두 끈다(값 이름·열은 남김, 경기 기록은 그대로)
         if not db.get_setting("v460_draw_off"):
             n = c.execute("UPDATE stations SET allow_draw=0 WHERE allow_draw=1").rowcount
             db.set_setting("v460_draw_off", True, c)
             if n:
                 db.log_admin("v460_draw_off", f"무승부 허용 {n}개 게임 → 끔(승·패만)", c)
+
+
+def _insert_seed(c, st, t):
+    no = st["no"]
+    if c.execute("SELECT 1 FROM staff_members WHERE no=?", (no,)).fetchone():   # 관리자가 같은 번호를 이미 쓰면 맨 뒤 번호
+        no = (c.execute("SELECT COALESCE(MAX(no),0) FROM staff_members").fetchone()[0] or 0) + 1
+    c.execute("INSERT INTO staff_members(no,role,name,market,nfc,stations_json,seed_no,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)",
+              (no, st.get("role", ""), "", 1 if st.get("market") else 0, 1 if st.get("nfc") else 0,
+               json.dumps(st.get("stations") or []), st["no"], t, t))
 
 
 # ---------------------------------------------------------------- 조회
@@ -126,6 +141,8 @@ def staff_mode(c=None):
     """이름+비밀번호가 있는 담당자가 한 명이라도 있으면 True → 예전 비밀번호(이전 방식)는 쓰지 않는다."""
     try:
         rows = (c or db.connect()).execute("SELECT * FROM staff_members WHERE active=1 AND pin_hash IS NOT NULL AND TRIM(name)<>''").fetchall()
+        # v4.6.4: NFC 등록만 맡은 담당자는 현장 게임·마켓 비밀번호 방식(이전 방식)을 바꾸지 않는다
+        rows = [r for r in rows if not (r["nfc"] and not r["market"] and not _jl(r["stations_json"]))]
     except Exception:   # 표가 아직 없을 때
         return False
     return bool(rows)
@@ -161,7 +178,7 @@ def _station_label(sid, c=None):
 
 
 def public(r, c=None, admin=False):
-    d = {"id": r["id"], "no": r["no"], "role": r["role"], "name": r["name"], "market": bool(r["market"]),
+    d = {"id": r["id"], "no": r["no"], "role": r["role"], "name": r["name"], "market": bool(r["market"]), "nfc": bool(r["nfc"]),
          "stations": station_ids(r), "station_names": [_station_label(x, c) for x in station_ids(r)],
          "active": bool(r["active"]), "registered": registered(r)}
     if admin:
@@ -214,6 +231,11 @@ def save(staff_id, data, by="관리자"):
             v = 1 if data.get("market") else 0
             if v != r["market"]:
                 sets["market"] = v
+                kill.append("담당 업무 변경")
+        if "nfc" in data:   # v4.6.4 NFC 등록 담당
+            v = 1 if data.get("nfc") else 0
+            if v != r["nfc"]:
+                sets["nfc"] = v
                 kill.append("담당 업무 변경")
         if "stations" in data:
             ids = []
@@ -294,6 +316,8 @@ def save_settings(b):
             v = _int(v, 1, 100000, "한 번에 줄 수 있는 최대 포인트")
         elif k == "staff_undo_min":
             v = _int(v, 1, 60, "되돌리기 시간")
+        elif k == "tag_stale_min":
+            v = _int(v, 5, 600, "태그 미사용 경고 시간")
         elif k == "station_phone_result":
             v = bool(v)
         elif k == "point_name":
@@ -389,7 +413,7 @@ def session(tok):
     if not registered(m):
         return None
     return {"hash": r["token_hash"], "staff_id": m["id"], "name": m["name"], "no": m["no"], "role": m["role"],
-            "market": bool(m["market"]), "stations": station_ids(m), "expires_at": r["expires_at"]}
+            "market": bool(m["market"]), "nfc": bool(m["nfc"]), "stations": station_ids(m), "expires_at": r["expires_at"]}
 
 
 def logout(tok):
@@ -483,7 +507,12 @@ def home(ss):
         if x["status"] == "open":
             calls.append({"id": x["id"], "call_id": x["call_id"], "station_id": x["station_id"], "station_name": x["station_name"],
                           "emoji": x["emoji"], "kind_label": x["kind_label"], "created_at": x["created_at"]})
-    return {"me": {"name": ss["name"], "no": ss["no"], "role": ss["role"], "market": ss["market"], "stations": ss["stations"]},
+    nfc = None
+    if ss.get("nfc"):   # v4.6.4 NFC 등록 담당: 새 문제 태그 알림(3초마다)
+        from . import nfc_staff
+        nfc = nfc_staff.problems_brief()
+    return {"me": {"name": ss["name"], "no": ss["no"], "role": ss["role"], "market": ss["market"], "nfc": ss.get("nfc", False),
+                   "stations": ss["stations"]}, "nfc": nfc,
             "cards": cards, "calls": calls, "server_now": t, "expires_at": ss["expires_at"], "point_name": point_name(),
             "rehearsal": _rehearsal()}
 
@@ -590,12 +619,14 @@ def card_data(staff_id, base):
     r = member(staff_id)
     if not r:
         raise StationError("담당자를 찾을 수 없어요.", 404)
-    return {"no": r["no"], "name": r["name"] or "(이름 없음)", "role": r["role"], "market": bool(r["market"]),
+    return {"no": r["no"], "name": r["name"] or "(이름 없음)", "role": r["role"], "market": bool(r["market"]), "nfc": bool(r["nfc"]),
             "stations": [_station_label(x) for x in station_ids(r)], "url": f"{base}/staff?n={r['no']}"}
 
 
 def guide_kind(r):
     ids = station_ids(r)
+    if r["nfc"] and not ids and not r["market"]:
+        return "nfc"
     if r["market"] and not ids:
         return "market"
     return "one" if len(ids) == 1 else "many"

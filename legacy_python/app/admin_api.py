@@ -175,7 +175,8 @@ def register_admin(app, helpers):
             event=event_state.status(), final=_final_meta(),
             deduct_today=coinadj.today_stats(),
             staff_warnings=_staff_warnings(),   # v4.6.0 "👩‍🏫 … 담당자 없음" · 담당 선생님 비밀번호 5회 오류
-            market_points_today=_market_points_today(),   # v4.6.3 "오늘 산타 마켓: 주기 N건 +합계 / 빼기 N건 -합계"
+            market_points_today=_market_points_today(),
+            nfc_tags=_nfc_summary(),   # v4.6.4 "태그 확인 완료 N / 전체" · "문제 태그 N개"   # v4.6.3 "오늘 산타 마켓: 주기 N건 +합계 / 빼기 N건 -합계"
             santa_today=santa.today_stats(), rehearsal=practice.state(),   # v4.5.0 "오늘 산타 출동 N번 · 보너스 M코인", 리허설 상태   # v4.3.1 "오늘 관리자 차감 N건 · 합계 M코인"
             mode=db.get_setting("mode", "tour"), mode_label=helpers["mode_label"](db.get_setting("mode", "tour")),
             promo={"active_sponsors": len(sponsors), "global_off": bool(db.get_setting("promo_global_off", False)),
@@ -186,6 +187,10 @@ def register_admin(app, helpers):
     def _staff_warnings():
         from . import stations as _st
         return [w for w in _st.warnings() if w["kind"] == "nostaff" or (w["kind"] == "pin" and "담당 선생님" in w["text"])]
+
+    def _nfc_summary():
+        from . import nfc_staff
+        return nfc_staff.summary()
 
     def _market_points_today():
         from . import market as _mk
@@ -679,7 +684,15 @@ def register_admin(app, helpers):
                 "verified_host": t["verified_host"], "setup_status": _tag_setup.status_of(t),   # v3.8 기록 확인·재기록 필요 (app/tag_setup.py)
                 "shop_off": t["kind"] == "SHOP" and not _shopflag.enabled(),   # v4.1.10 상점 끔 → SHOP 태그 '꺼짐'(삭제 안 함)
                 "completed": db.q1("SELECT COUNT(*) AS c FROM completions WHERE game_id=? AND completed=1", (t["game_id"],))["c"] if t["game_id"] else None,
-                "visitors": db.q1("SELECT COUNT(DISTINCT student_id) AS c FROM tag_visits WHERE tag_code=?", (t["code"],))["c"]}
+                "visitors": db.q1("SELECT COUNT(DISTINCT student_id) AS c FROM tag_visits WHERE tag_code=?", (t["code"],))["c"],
+                **_nfc_cols(t)}
+
+    def _nfc_cols(t):   # v4.6.4 NFC 등록 담당: 확인 상태·확인한 담당자·사진·마지막으로 찍힌 시각(NFC)
+        from . import nfc_staff
+        s = nfc_staff.state_of(t)
+        return {"nfc_state": s, "nfc_state_label": nfc_staff.STATE_LABEL[s], "verified_staff": t["verified_staff"] or "",
+                "photo": nfc_staff.photo_url(t["photo"]), "last_nfc_at": t["last_nfc_at"], "nfc_off": bool(t["nfc_off"]),
+                "broken_note": t["broken_note"] or "", "qr_url": netinfo.qr_url(t)}
 
     @app.route("/api/admin/tags")
     @admin_required
@@ -810,7 +823,7 @@ def register_admin(app, helpers):
         t = db.q1("SELECT * FROM tags WHERE code=?", (code,))
         if not t:
             return err("태그를 찾을 수 없습니다.", 404)
-        img = qrcode.make(netinfo.tag_url(t), error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=10, border=4)
+        img = qrcode.make(netinfo.qr_url(t), error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=10, border=4)   # v4.6.4 ?q=1
         buf = io.BytesIO()
         img.save(buf, "PNG")
         buf.seek(0)

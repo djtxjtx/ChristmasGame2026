@@ -202,6 +202,71 @@ def register(app, helpers):
             return err("학생을 골라 주세요.")
         return ok(**market.nudge(sid, ss["name"]))
 
+    # ------------------------------------------------ v4.6.4 NFC 등록 담당 (태그 등록·확인·고장 대응 — app/nfc_staff.py)
+    from . import nfc_staff
+
+    def code_of():
+        return str(body().get("code") or "")
+
+    @app.route("/api/staff/nfc")
+    @staff_api
+    def v46_staff_nfc(ss):
+        return ok(**nfc_staff.view(ss))
+
+    @app.route("/api/staff/nfc/expect", methods=["POST"])
+    @staff_api
+    def v46_staff_nfc_expect(ss):
+        return ok(**nfc_staff.expect(ss, code_of()))
+
+    @app.route("/api/staff/nfc/written", methods=["POST"])
+    @staff_api
+    def v46_staff_nfc_written(ss):
+        return ok(**nfc_staff.written(ss, code_of()))
+
+    @app.route("/api/staff/nfc/place", methods=["POST"])
+    @staff_api
+    def v46_staff_nfc_place(ss):
+        return ok(**nfc_staff.place(ss, code_of(), body().get("location")))
+
+    @app.route("/api/staff/nfc/photo", methods=["POST"])
+    @staff_api
+    def v46_staff_nfc_photo(ss):
+        f = request.files.get("file")
+        data = f.read(config.MAX_UPLOAD_BYTES + 1) if f else b""
+        return ok(**nfc_staff.save_photo(ss, request.form.get("code"), data, (f.filename if f else "") or ""))
+
+    @app.route("/api/staff/nfc/broken", methods=["POST"])
+    @staff_api
+    def v46_staff_nfc_broken(ss):
+        return ok(**nfc_staff.broken(ss, code_of(), body().get("note")))
+
+    @app.route("/api/staff/nfc/replace", methods=["POST"])
+    @staff_api
+    def v46_staff_nfc_replace(ss):
+        return ok(**nfc_staff.replace(ss, code_of()))
+
+    @app.route("/api/staff/nfc/off", methods=["POST"])
+    @staff_api
+    def v46_staff_nfc_off(ss):
+        b = body()
+        return ok(**nfc_staff.set_off(ss, code_of(), bool(b.get("off")), bool(b.get("confirm"))))
+
+    @app.route("/api/staff/nfc/help/<int:hid>/resolve", methods=["POST"])
+    @staff_api
+    def v46_staff_nfc_help(ss, hid):
+        return ok(**nfc_staff.resolve_help(ss, hid))
+
+    @app.route("/media/tags/<name>")
+    def v46_tag_photo(name):
+        # 설치 사진: 관리자 또는 NFC 등록 담당만
+        ss = staff.session(request.cookies.get(staff.COOKIE))
+        if not (is_admin() or (ss and ss.get("nfc"))):
+            return err("볼 수 없어요.", 403)
+        if not name.endswith("_s.webp") or "/" in name or ".." in name:
+            return err("없는 사진이에요.", 404)
+        from flask import send_from_directory
+        return send_from_directory(os.path.join(config.data_dir(), "uploads", "tags"), name, max_age=0)
+
     # ------------------------------------------------ 관리자: 담당 선생님
     def adm(fn):
         def w(*a, **k):
@@ -281,7 +346,7 @@ def register(app, helpers):
         raw = [x for x in (request.args.get("ids") or "").split(",") if x.strip().isdigit()]
         if raw:
             return [int(x) for x in raw]
-        return [r["id"] for r in staff.members() if r["active"] and (r["market"] or staff.station_ids(r))]
+        return [r["id"] for r in staff.members() if r["active"] and (r["market"] or r["nfc"] or staff.station_ids(r))]
 
     @app.route("/admin/print/staff")
     def print_staff_cards():
@@ -295,7 +360,7 @@ def register(app, helpers):
                 d = staff.card_data(sid, base)
             except StationError:
                 continue
-            duties = (["🎅 " + market.market_name()] if d["market"] else []) + d["stations"]
+            duties = (["🎅 " + market.market_name()] if d["market"] else []) + (["📡 NFC 등록"] if d.get("nfc") else []) + d["stations"]
             cards.append(f"""<section class="card">
   <div class="no">담당 {d['no']}</div>
   <h2>👩‍🏫 {e(d['name'])} 선생님</h2>{f'<p class="role">{e(d["role"])}</p>' if d['role'] else ''}
@@ -344,6 +409,13 @@ body {{ font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif; margin:0; 
             "잘못 넣었으면 5분 안에 [최근 기록]에서 [되돌리기]를 눌러요. 그 뒤에는 관리자 PC 에서 해요.",
         ]),
     }
+    GUIDE["nfc"] = ("NFC 등록 담당 선생님 안내", [
+        "행사 전: 화면 맨 위 '확인 완료 0 / 전체'가 전체가 될 때까지 아래 큰 버튼 [다음 태그]를 눌러요.",
+        "[📋 주소 복사] → NFC Tools 앱에서 그 주소를 태그에 써요 → 돌아와서 [태그에 다 썼어요].",
+        "이 휴대폰으로 그 태그를 찍어요. '✅ 확인 완료'가 나와야 끝이에요(찍지 않으면 완료가 아니에요).",
+        "붙인 장소 버튼을 누르고(사진은 선택) [완료 · 다음 태그]. 다른 태그라고 나오면 [다시 하기].",
+        "행사 중: '문제 있는 태그 N개'만 보면 돼요. 알림이 오면 [찍어서 확인] / [새 태그로 바꾸기] / [잠시 끄기].",
+    ])
     PREP = ["학원 Wi-Fi 에 연결했어요", "휴대폰 소리·진동을 켰어요", "화면 자동 꺼짐을 10분으로 바꿨어요",
             "담당자 카드 QR 로 들어가 비밀번호를 넣어 봤어요", "'홈 화면에 추가(첫 화면에 추가)'를 했어요", "배터리를 충분히 충전했어요"]
 
@@ -366,7 +438,7 @@ body {{ font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif; margin:0; 
             title, lines = GUIDE[kind]
             who = ""
             if r is not None:
-                duties = (["🎅 " + market.market_name()] if r["market"] else []) + [staff._station_label(x) for x in staff.station_ids(r)]
+                duties = (["🎅 " + market.market_name()] if r["market"] else []) + (["📡 NFC 등록"] if r["nfc"] else []) + [staff._station_label(x) for x in staff.station_ids(r)]
                 who = f"<p class='who'>👩‍🏫 {e(r['name'] or '(이름 없음)')} 선생님 · {e(' · '.join(duties))}</p>"
             pages.append(f"""<section class="pg"><h1>{e(title)}</h1>{who}
 <h2>이렇게 해요</h2><ol>{''.join(f'<li>{e(x)}</li>' for x in lines)}</ol>

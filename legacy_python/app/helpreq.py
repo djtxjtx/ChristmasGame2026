@@ -95,14 +95,24 @@ def create(st, reason, screen):
             wait = int(COOLDOWN_SEC - (at - last["resolved_at"])) + 1
             raise HelpError(f"조금 전에 선생님이 도와주셨어요. {wait}초 뒤에 다시 부를 수 있어요.", 429, retry_after=wait)
         tag = last_tag(st["id"], c)
+        route = "nfc" if (reason == "tag" and _nfc_mode(c)) else ""   # v4.6.4 '태그가 안 돼요' → NFC 등록 담당에게만
         cur = c.execute(
-            "INSERT INTO help_requests(student_id,name,grade,reason,screen,tag_code,tag_name,tag_location,tag_at,status,created_at) "
-            "VALUES(?,?,?,?,?,?,?,?,?, 'open', ?)",
+            "INSERT INTO help_requests(student_id,name,grade,reason,screen,tag_code,tag_name,tag_location,tag_at,status,created_at,route) "
+            "VALUES(?,?,?,?,?,?,?,?,?, 'open', ?, ?)",
             (st["id"], st["name"], st["grade"] or "", reason, screen, tag["code"] if tag else None,
-             tag["name"] if tag else "", tag["location"] if tag else "", tag["at"] if tag else None, at))
+             tag["name"] if tag else "", tag["location"] if tag else "", tag["at"] if tag else None, at, route))
         rid = cur.lastrowid
         row = c.execute("SELECT * FROM help_requests WHERE id=?", (rid,)).fetchone()
     return _row(row)
+
+
+def _nfc_mode(c=None):
+    from . import nfc_staff
+    return nfc_staff.nfc_mode(c)
+
+
+# v4.6.4: NFC 등록 담당에게만 가는 요청(route='nfc')은 관리자·호출판의 '열린 요청'에서 뺀다(해결 뒤 기록에는 남음)
+NOT_NFC = " AND COALESCE(route,'')<>'nfc'"
 
 
 def student_view(r, at=None):
@@ -147,7 +157,7 @@ def set_status(rid, action):
 
 
 def admin_list(history_limit=50):
-    open_ = [_row(r) for r in db.q("SELECT * FROM help_requests WHERE status IN ('open','going') ORDER BY id ASC")]
+    open_ = [_row(r) for r in db.q("SELECT * FROM help_requests WHERE status IN ('open','going')" + NOT_NFC + " ORDER BY id ASC")]
     hist = [_row(r) for r in db.q("SELECT * FROM help_requests WHERE status='resolved' ORDER BY resolved_at DESC LIMIT ?",
                                   (history_limit,))]
     mx = db.q1("SELECT MAX(id) AS m FROM help_requests")["m"] or 0

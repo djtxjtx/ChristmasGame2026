@@ -273,6 +273,7 @@
   function kind() {
     var me = S.me || {};
     var n = (me.stations || []).length;
+    if (me.nfc && !n && !me.market) return 'nfc';   // v4.6.4 NFC 등록 담당(staff_nfc.js)
     if (me.market && !n) return 'market';
     if (!me.market && n === 1) return 'one';
     return 'many';
@@ -281,6 +282,7 @@
     closeLayerIfNotAlert();
     S.picks = {}; S.out = {}; S.form = null; S.saveErr = '';
     var k = kind();
+    if (k === 'nfc') { if (window.XNfc) window.XNfc.show(); return; }
     if (k === 'market') { showMarket(); return; }
     if (k === 'one') { showGame(S.me.stations[0]); return; }
     showCards();
@@ -340,12 +342,19 @@
         btn('🎅 산타 마켓 열기', 'primary', function () { showMarket(); })
       ]));
     }
+    if (S.me.nfc) {   // v4.6.4
+      app.appendChild(el('section', { cls: 'card', 'data-card': 'nfc' }, [
+        el('div', { cls: 'head' }, [el('span', { cls: 'emo', text: '📡' }), el('span', { cls: 'nm', text: 'NFC 태그' })]),
+        el('p', { text: (d.nfc && d.nfc.problem_count) ? '문제 있는 태그 ' + d.nfc.problem_count + '개' : '태그 등록·확인' }),
+        btn('📡 NFC 태그 열기', 'primary', function () { if (window.XNfc) window.XNfc.show(); })
+      ]));
+    }
     S.order = cardOrder(d.cards || []).map(function (c) { return c.id; });
     S.order.forEach(function (id) {
       var c = (d.cards || []).filter(function (x) { return x.id === id; })[0];
       app.appendChild(stationCard(c));
     });
-    if (!(d.cards || []).length && !S.me.market) app.appendChild(el('p', { cls: 'box', text: '맡은 게임이 없어요. 관리자 선생님께 알려 주세요.' }));
+    if (!(d.cards || []).length && !S.me.market && !S.me.nfc) app.appendChild(el('p', { cls: 'box', text: '맡은 게임이 없어요. 관리자 선생님께 알려 주세요.' }));
     app.appendChild(btn('기타 ▾', '', otherSheet, { id: 'btn-other' }));
   }
   function stationCard(c) {
@@ -486,6 +495,7 @@
     }
     if (S.me && S.me.market && kind() !== 'market' && S.screen !== 'market') kids.push(btn('🎅 산타 마켓', '', function () { closeLayer(); showMarket(); }));
     if (S.screen === 'market') kids.push(btn('최근 기록 보기', '', function () { closeLayer(); showRecent(); }));
+    if (S.me && S.me.nfc && window.XNfc) window.XNfc.otherItems(kids);   // v4.6.4
     kids.push(btn('도움말', '', helpSheet));
     var fs = fsGet();
     kids.push(el('h2', { text: '글자 크기' }));
@@ -516,6 +526,7 @@
   function helpSheet() {
     var m = S.screen.indexOf('market') === 0 || kind() === 'market';
     var lines = HELP[m ? 'market' : 'game'];
+    if (S.screen.indexOf('nfc') === 0 && window.XNfc) lines = window.XNfc.help();   // v4.6.4
     var kids = [el('h1', { text: '도움말' }), el('div', { cls: 'pics' }, [
       pic(['', '', 'g'], '① ' + lines[0]), pic(['', 'g', 's'], '② ' + lines[1]), pic(['g', 's', ''], '③ ' + lines[2])
     ])];
@@ -629,13 +640,46 @@
   /* ================================================================ 호출 알림 */
   function checkCalls() {
     var calls = (S.home && S.home.calls) || [];
+    if (S.alert && S.alert.nfc_key) {   // v4.6.4 문제 태그 알림: 문제가 없어지면 닫는다
+      var live = ((S.home.nfc && S.home.nfc.problems) || []).some(function (p) { return p.key === S.alert.nfc_key; });
+      if (!live) stopAlert();
+      return;
+    }
     if (S.alert) {
       var still = calls.some(function (c) { return c.call_id === S.alert.call_id; });
       if (!still) stopAlert();
       return;
     }
     var c = calls.filter(function (x) { return !S.acked[x.call_id]; })[0];
-    if (c) showAlert(c);
+    if (c) { showAlert(c); return; }
+    var p = ((S.home && S.home.nfc && S.home.nfc.problems) || []).filter(function (x) { return !nfcAcked(x.key); })[0];
+    if (p) showNfcAlert(p);
+  }
+  /* v4.6.4 새 문제 태그 → 호출 알림과 같은 전체 화면 알림 + 소리 + 진동(30초마다 최대 3번). 확인한 것은 이 휴대폰에 기억 */
+  function nfcAcked(k) {
+    if (S.acked['n:' + k]) return true;
+    try { return (JSON.parse(localStorage.getItem('staff_nfc_acked') || '[]')).indexOf(k) >= 0; } catch (e) { return false; }
+  }
+  function nfcAck(k) {
+    S.acked['n:' + k] = 1;
+    try {
+      var a = JSON.parse(localStorage.getItem('staff_nfc_acked') || '[]');
+      a.push(k); localStorage.setItem('staff_nfc_acked', JSON.stringify(a.slice(-200)));
+    } catch (e) { /* 저장 안 됨 */ }
+  }
+  function showNfcAlert(p) {
+    S.alert = { nfc_key: p.key }; S.alertCount = 0;
+    sheet([
+      el('p', { cls: 'call-emo', text: '🔔' }),
+      el('p', { cls: 'call-big', id: 'call-text', text: p.text.replace(/^🔔\s*/, '') }),
+      el('p', { cls: 'say', text: p.sub || '' }),
+      btn('확인', 'go huge', function () {
+        nfcAck(p.key); stopAlert();
+        if (window.XNfc) window.XNfc.openProblem(p);
+      }, { id: 'btn-call-ok' })
+    ], true);
+    ring();
+    S.alertTimer = setInterval(function () { if (S.alertCount >= 3) { clearInterval(S.alertTimer); return; } ring(); }, 30000);
   }
   function showAlert(c) {
     S.alert = c; S.alertCount = 0;
@@ -673,6 +717,8 @@
         if (key !== S.cardsKey) { S.cardsKey = key; renderCards(); }
       } else if (S.screen === 'game' && layer.hidden) {
         loadGame();
+      } else if (S.screen.indexOf('nfc') === 0 && window.XNfc && layer.hidden && !touchHold()) {
+        window.XNfc.poll();
       }
     });
   }
@@ -920,6 +966,10 @@
   /* ================================================================ 처음 */
   window.addEventListener('pointerdown', unlockSound, { once: true });
   window.__staffState = S;   // 자동 테스트용(읽기만)
+  // v4.6.4 NFC 등록 담당 화면(staff_nfc.js)이 같은 틀(큰 버튼·덮는 화면·소리)을 쓰도록 도구를 넘긴다
+  window.__staffKit = { S: S, el: el, btn: btn, api: api, sheet: sheet, closeLayer: closeLayer, setBottom: setBottom, clear: clear,
+    play: play, vibrate: vibrate, push: push, pic: pic, otherSheet: otherSheet, busy: busy, unbusy: unbusy, say: say, goHome: goHome,
+    soundOk: soundOk, unlockSound: unlockSound, kind: kind, app: app };
   api('/api/staff/home').then(function (d) {
     if (d.ok) { start(false); return; }
     if (d._status === 401) return;   // api() 가 로그인 화면을 이미 띄움

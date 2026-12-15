@@ -674,8 +674,12 @@
           h('td', { cls: 'small', style: 'max-width:260px;word-break:break-all' }, t.url, h('div', {}, h('button', { onclick: function () { copy(t.url); } }, 'URL 복사'))),
           h('td', {}, data.qr_enabled ? [h('img', { cls: 'qr-img', src: '/api/admin/tags/' + t.code + '/qr.png?t=' + Date.now(), alt: 'QR' }), h('div', {}, h('a', { href: '/api/admin/tags/' + t.code + '/qr.png?download=1' }, 'QR 저장'))] : h('span', { cls: 'muted small' }, 'QR 꺼짐')),
           h('td', { cls: 'small ts-verified' }, t.setup_status === 'rewrite' ? h('div', { cls: 'tag warn' }, '⚠️ 주소 변경으로 재기록 필요') : t.verified_at ? h('div', { cls: 'tag on' }, '✅ 기록 확인됨') : h('div', { cls: 'tag' }, '미확인'),
-            t.verified_at ? h('div', {}, '(' + fmtT(t.verified_at) + ')') : null, t.verified_at && t.verified_host ? h('div', { cls: 'muted' }, t.verified_host) : null),   // v3.8 기록 확인(시각)
-          h('td', { cls: 'small' }, '접속 ' + t.access_count + '회', h('br'), '마지막 ' + fmtT(t.last_access_at), h('br'), '방문 ' + t.visitors + '명', t.completed !== null ? [h('br'), '완료 ' + t.completed + '명'] : null),
+            t.verified_at ? h('div', {}, '(' + fmtT(t.verified_at) + ')') : null, t.verified_at && t.verified_host ? h('div', { cls: 'muted' }, t.verified_host) : null,   // v3.8 기록 확인(시각)
+            t.nfc_state_label ? h('div', { cls: 'nfc-state', 'data-nfc-state': t.nfc_state }, '📡 ' + t.nfc_state_label + (t.nfc_off ? ' · 잠시 꺼짐' : '')) : null,   // v4.6.4 NFC 등록 담당
+            t.verified_staff ? h('div', { cls: 'nfc-staff' }, '확인: ' + t.verified_staff) : null,
+            t.broken_note ? h('div', { cls: 'muted' }, '고장: ' + t.broken_note) : null,
+            t.photo ? h('a', { href: t.photo, target: '_blank' }, h('img', { src: t.photo, alt: '설치 사진', style: 'width:64px;height:64px;object-fit:cover;border-radius:6px;display:block' })) : null),
+          h('td', { cls: 'small' }, '접속 ' + t.access_count + '회', h('br'), '마지막 ' + fmtT(t.last_access_at), h('br'), '마지막 NFC ' + fmtT(t.last_nfc_at), h('br'), '방문 ' + t.visitors + '명', t.completed !== null ? [h('br'), '완료 ' + t.completed + '명'] : null),
           h('td', {}, h('button', { cls: 'primary', onclick: function () {
             var b = { name: nmI.value, location: loc.value };
             if (t.kind === 'GAME') b.game_id = gs.value || null;

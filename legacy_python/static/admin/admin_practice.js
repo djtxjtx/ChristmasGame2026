@@ -66,12 +66,26 @@
     box.appendChild(h('div', { id: 'pr-event-ask' }));
   }
 
-  function eventStart(box, reload, choice, ct, pw) {
+  function eventStart(box, reload, choice, ct, pw, tagsOk) {
+    var ask0 = box.querySelector('#pr-event-ask');
+    if (!choice && !tagsOk) {   // v4.6.4 행사 전 점검: 확인 안 된 NFC 태그(그래도 시작할 수 있음)
+      A().api('GET', '/api/admin/event/precheck').then(function (p) {
+        var n = (p && p.unverified_tags) || 0;
+        if (!n || p.rehearsal) { eventStart(box, reload, choice, ct, pw, n ? p.message : true); return; }
+        ask0.textContent = '';
+        ask0.appendChild(h('div', { cls: 'note red', id: 'pr-tag-warn' }, h('b', {}, '📡 ' + p.message), ' — NFC 등록 담당 휴대폰으로 찍어서 확인하지 않은 태그예요. 그래도 시작할 수 있어요.'));
+        ask0.appendChild(h('div', { cls: 'row', style: 'gap:8px;flex-wrap:wrap' },
+          h('button', { id: 'pr-tag-go', cls: 'primary', onclick: function () { eventStart(box, reload, choice, ct, pw, true); } }, '그래도 시작'),
+          h('button', { id: 'pr-tag-cancel', onclick: function () { ask0.textContent = ''; } }, '취소')));
+      });
+      return;
+    }
     A().api('POST', '/api/admin/event/start', { choice: choice, confirm_text: ct, password: pw }).then(function (x) {
       var ask = box.querySelector('#pr-event-ask');
       if (x.need_choice) {
         ask.textContent = '';
         ask.appendChild(h('div', { cls: 'note red', id: 'pr-event-warn' }, h('b', {}, '⚠️ ' + x.message)));
+        if (typeof tagsOk === 'string') ask.appendChild(h('div', { cls: 'note red', id: 'pr-tag-warn' }, h('b', {}, '📡 ' + tagsOk), ' (그래도 시작할 수 있어요)'));
         var row = h('div', { cls: 'row', style: 'gap:8px;flex-wrap:wrap' },
           h('button', { id: 'pr-ev-wipe', cls: 'danger', onclick: function () {
             ask.appendChild(h('p', {}, '연습 기록을 지운 뒤 행사를 시작합니다(지우기 직전 자동 백업).'));

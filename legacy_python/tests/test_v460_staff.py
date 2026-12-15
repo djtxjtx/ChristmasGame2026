@@ -38,7 +38,7 @@ def staff_client(S, pin, no=None):
 def test_seed_seven_rows_without_names(S):
     d = S.adm.get("/api/admin/staff").get_json()
     rows = d["staff"]
-    assert [r["no"] for r in rows] == [1, 2, 3, 4, 5, 6, 7]
+    assert [r["no"] for r in rows] == [1, 2, 3, 4, 5, 6, 7, 8]   # v4.6.4: 8번 NFC 등록 담당 추가
     assert all(r["name"] == "" and not r["has_pin"] and not r["registered"] for r in rows)
     assert rows[0]["market"] and rows[0]["stations"] == []
     assert rows[1]["stations"] == ["st_bowling"] and rows[2]["stations"] == ["st_monkey"]
@@ -49,7 +49,7 @@ def test_seed_seven_rows_without_names(S):
     from app import staff
     S.adm.post(f"/api/admin/staff/{rows[4]['id']}/delete", json={})
     staff.ensure()
-    assert len(S.adm.get("/api/admin/staff").get_json()["staff"]) == 6
+    assert len(S.adm.get("/api/admin/staff").get_json()["staff"]) == 7   # v4.6.4: 8줄 - 1
 
 
 def test_backup_before_v460_on_existing_install(env):

@@ -99,6 +99,14 @@ def register(app, helpers):
     def practice_preview():
         return ok(preview=practice.preview())
 
+    @app.route("/api/admin/event/precheck")
+    @admin_required
+    def event_precheck():
+        # v4.6.4 행사 전 점검: 확인 완료가 아닌 태그 수(그래도 시작할 수 있음)
+        from . import nfc_staff
+        n = nfc_staff.unverified_count()
+        return ok(unverified_tags=n, message=(f"확인 안 된 태그가 {n}개 있어요" if n else ""), rehearsal=practice.rehearsing())
+
     @app.route("/api/admin/event/start", methods=["POST"])
     @admin_required
     def event_start():
@@ -109,6 +117,11 @@ def register(app, helpers):
         r, e = guard(practice.start_event, b.get("choice"), b.get("confirm_text"), b.get("password"), _by())
         if e:
             return e
+        if r.get("ok"):
+            from . import nfc_staff
+            n = nfc_staff.unverified_count()
+            if n:
+                r["tag_warning"] = f"확인 안 된 태그가 {n}개 있어요"   # v4.6.4 (시작은 그대로 됨)
         return jsonify(r), (200 if r.get("ok") else 409)
 
     # ------------------------------------------------ 산타 출동

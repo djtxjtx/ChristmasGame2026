@@ -26,8 +26,12 @@
     var tokInfo = h('div', { id: 'ts-token', cls: 'small' });
     var shownToken = null;
 
+    var nfcEl = h('div', { id: 'ts-nfc-mode' });
     function drawStatus(d) {
       progEl.textContent = '📊 ' + progText(d.progress);
+      nfcEl.textContent = '';   // v4.6.4 NFC 등록 담당이 있으면 이 QR 방식은 "이전 방식"
+      if (d.nfc_mode) add(nfcEl, h('div', { cls: 'note' }, h('b', {}, '📡 NFC 등록 담당 선생님이 등록되어 있어요. '), d.nfc_mode_msg + ' 아래 등록 도우미 QR 은 이전 방식이라 지금은 쓰지 않습니다.'));
+      bigBtn.disabled = renewBtn.disabled = !!d.nfc_mode;
       rewriteEl.textContent = '';
       if (d.progress.rewrite) add(rewriteEl, h('div', { cls: 'note red' }, '⚠️ 태그 ' + d.progress.rewrite + '개 재기록 필요 — 서버 주소가 ' + d.base_url + ' 로 바뀌었습니다. 등록 도우미의 [재기록 필요만 보기]로 다시 기록하세요.'));
       var t = d.token;
@@ -70,6 +74,7 @@
 
     add(panel, [
       h('h3', {}, '📱 휴대폰 한 대로 태그 등록하기'),
+      nfcEl,
       h('p', { cls: 'small' }, '① 아래 큰 버튼 → ② 휴대폰 카메라로 QR 찍기 → ③ 휴대폰에서 [URL 복사] → NFC Tools 에서 쓰기 → ④ 같은 휴대폰으로 태그를 다시 찍으면 "확인됨" + 설치 장소 입력. 태그를 실제로 찍어야만 확인됨이 됩니다. 자세한 방법: docs/NFC_태그_기록_방법_설명서.md'),
       h('div', { cls: 'row' }, bigBtn, renewBtn, stopBtn),
       h('div', { cls: 'row', style: 'align-items:flex-start;gap:16px;margin-top:8px' }, qrBox, h('div', { style: 'flex:1;min-width:240px' }, progEl, tokInfo)),
@@ -86,6 +91,8 @@
   function dashWarn(box, d) {
     var h = A().h, add = A().add;
     var p = d && d.tag_setup;
+    var n = d && d.nfc_tags;   // v4.6.4 "태그 확인 완료 N / 전체" · "문제 태그 N개"
+    if (n) add(box, h('div', { cls: 'note' + (n.problems ? ' red' : ''), id: 'dash-nfc' }, h('b', {}, '📡 ' + n.text), ' · ' + n.problems_text));
     if (!p) return;
     if (p.rewrite) add(box, h('div', { cls: 'note red', id: 'dash-tag-rewrite' }, h('b', {}, '🏷 태그 ' + p.rewrite + '개 재기록 필요 '),
       '— 서버 주소(IP·포트)가 태그에 기록된 주소와 다릅니다. NFC 태그 관리 > 휴대폰으로 태그 등록하기 > [재기록 필요만 보기].'));

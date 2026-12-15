@@ -41,7 +41,7 @@
       var tb = h('tbody');
       d.staff.forEach(function (r) { tb.appendChild(row(r, d.stations)); });
       add(listBox, h('div', { cls: 'tbl-wrap' }, h('table', { cls: 'tbl', id: 'staff-table' },
-        h('thead', {}, h('tr', {}, ['번호', '역할', '이름', '비밀번호', '산타 마켓', '현장 게임', '로그인', ''].map(function (x) { return h('th', {}, x); }))), tb)));
+        h('thead', {}, h('tr', {}, ['번호', '역할', '이름', '비밀번호', '산타 마켓', '📡 NFC 등록', '현장 게임', '로그인', ''].map(function (x) { return h('th', {}, x); }))), tb)));
       add(listBox, h('div', { cls: 'row' },
         h('button', { id: 'staff-add', onclick: function () { X().api('POST', '/api/admin/staff', { role: '', name: '' }).then(function (r) { if (X().result(r, '추가했습니다.')) load(); }); } }, '+ 담당 선생님 추가'),
         h('a', { cls: 'btn', href: '/admin/print/staff', target: '_blank', id: 'staff-print' }, '🖨 담당자 카드 인쇄(A6)'),
@@ -53,12 +53,13 @@
       var pin = h('input', { type: 'password', inputmode: 'numeric', maxlength: 4, autocomplete: 'new-password', 'aria-label': '새 비밀번호 4자리',
         placeholder: r.has_pin ? '●●●● (바꿀 때만)' : '4자리' });
       var mk = h('input', { type: 'checkbox', checked: r.market, 'aria-label': '산타 마켓 담당' });
+      var nf = h('input', { type: 'checkbox', checked: r.nfc, 'aria-label': 'NFC 등록 담당', 'data-nfc': r.id });   // v4.6.4
       var boxes = sts.map(function (s) {
         var cb = h('input', { type: 'checkbox', value: s.id, checked: r.stations.indexOf(s.id) >= 0 });
         return h('label', { cls: 'chk', style: 'display:inline-block;margin-right:8px' }, cb, ' ' + s.emoji + ' ' + s.name);
       });
       var save = h('button', { onclick: function () {
-        var body = { name: name.value, role: role.value, market: mk.checked,
+        var body = { name: name.value, role: role.value, market: mk.checked, nfc: nf.checked,
           stations: boxes.map(function (l) { return l.firstChild; }).filter(function (c) { return c.checked; }).map(function (c) { return c.value; }) };
         if (pin.value) body.pin = pin.value;
         X().api('POST', '/api/admin/staff/' + r.id, body).then(function (d) { if (X().result(d, '저장했습니다. 담당 업무·비밀번호가 바뀌면 그 선생님은 다시 로그인해요.')) load(); });
@@ -72,7 +73,7 @@
         X().api('POST', '/api/admin/staff/' + r.id, { clear_pin: true }).then(function (d) { if (X().result(d)) load(); });
       } }, '비밀번호 지우기') : null;
       return h('tr', { 'data-staff': r.id }, h('td', {}, String(r.no)), h('td', {}, role), h('td', {}, name), h('td', {}, pin, clr),
-        h('td', {}, mk), h('td', {}, boxes), h('td', {}, r.sessions ? r.sessions + '대' : '-'),
+        h('td', {}, mk), h('td', {}, nf), h('td', {}, boxes), h('td', {}, r.sessions ? r.sessions + '대' : '-'),
         h('td', {}, save, ' ', del, ' ', h('a', { href: '/admin/print/staff?ids=' + r.id, target: '_blank' }, '카드')));
     }
 
@@ -91,11 +92,13 @@
       add(setBox, h('div', { cls: 'row' }, h('label', {}, phone, ' 학생 휴대폰에 [선생님 결과 입력] 버튼 보이기(기본 끔 — 켜면 담당 선생님 비밀번호를 학생 휴대폰에 넣어 결과 입력)')));
       add(setBox, h('div', { cls: 'row' }, h('label', {}, '포인트 이름 ', pn), h('span', { cls: 'muted' }, '학생·산타 마켓·담당 선생님·랭킹 화면에 보이는 "코인" 글자 대신 씁니다(기록·계산은 그대로).')));
       add(setBox, h('div', { cls: 'row' }, num('staff_session_hours', '담당 화면 로그인 유지(시간)'), num('staff_undo_min', '담당 화면 되돌리기(분)')));
+      add(setBox, h('div', { cls: 'row' }, num('tag_stale_min', '행사 중 태그 미사용 경고(분)'),
+        h('span', { cls: 'muted' }, '이 시간 동안 아무도 NFC 로 찍지 않은 게임 태그를 NFC 등록 담당에게 알려요(고장 가능성). 설치 장소 목록은 [NFC 태그 관리 → 자주 쓰는 설치 장소]에서 정해요.')));
       add(setBox, h('div', { cls: 'row' }, num('market_give_max', '산타 마켓 한 번에 줄 수 있는 최대'),
         h('label', {}, '주기 이유(한 줄에 하나) ', rg), h('label', {}, '빼기 이유 ', rt)));
       add(setBox, h('button', { id: 'staff-settings-save', onclick: function () {
         var b = { station_phone_result: phone.checked, point_name: pn.value, market_reasons_give: rg.value, market_reasons_take: rt.value };
-        ['station_reward_base', 'station_win_mult', 'staff_session_hours', 'staff_undo_min', 'market_give_max'].forEach(function (k) { b[k] = document.getElementById('set-' + k).value; });
+        ['station_reward_base', 'station_win_mult', 'staff_session_hours', 'staff_undo_min', 'market_give_max', 'tag_stale_min'].forEach(function (k) { b[k] = document.getElementById('set-' + k).value; });
         X().api('POST', '/api/admin/staff/settings', b).then(function (d) { X().result(d); });
       } }, '설정 저장'));
     }

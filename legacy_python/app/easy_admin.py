@@ -139,7 +139,7 @@ def todo():
     except Exception:
         pass
     try:
-        for r in db.q("SELECT h.id, s.name FROM help_requests h JOIN students s ON s.id=h.student_id WHERE h.status IN ('open') ORDER BY h.id DESC LIMIT 3"):
+        for r in db.q("SELECT h.id, s.name FROM help_requests h JOIN students s ON s.id=h.student_id WHERE h.status IN ('open') AND COALESCE(h.route,'')<>'nfc' ORDER BY h.id DESC LIMIT 3"):
             out.append({"icon": "🙋", "text": f"{r['name']} 학생이 도움을 요청했어요", "go": "expert_help"})
     except Exception:
         pass

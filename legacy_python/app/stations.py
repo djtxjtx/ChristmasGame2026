@@ -1260,7 +1260,7 @@ def call_list(scope="*", t=None, include_help=True):
                     "can_resolve": r["kind"] == "help"})
     if include_help and scope == "*":
         from . import helpreq
-        for r in db.q("SELECT * FROM help_requests WHERE status IN ('open','going') ORDER BY id"):
+        for r in db.q("SELECT * FROM help_requests WHERE status IN ('open','going')" + helpreq.NOT_NFC + " ORDER BY id"):
             out.append({"id": "h" + str(r["id"]), "help_id": r["id"], "type": "help", "kind": "student_help",
                         "kind_label": "학생 도움 요청 · " + helpreq.REASON_LABEL.get(r["reason"], r["reason"]),
                         "station_id": None, "station_name": (r["tag_location"] or r["tag_name"] or ""), "emoji": "🙋",

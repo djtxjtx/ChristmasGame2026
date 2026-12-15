@@ -207,6 +207,8 @@ def helper_row(touch=True):
     secret = request.cookies.get(COOKIE)
     if not secret or len(secret) > 100:
         return None
+    if _nfc_mode():   # v4.6.4: NFC 등록 담당이 등록되면 이 방식(이전 방식)은 쉰다 → 담당자 로그인(/staff)
+        return None
     r = db.q1("SELECT * FROM tag_setup_tokens WHERE cookie_hash=? AND revoked=0", (_hash(secret),))
     now = _now()
     if not r or r["expires_at"] <= now:
@@ -216,6 +218,14 @@ def helper_row(touch=True):
         with db.tx() as c:
             c.execute("UPDATE tag_setup_tokens SET last_used_at=?, expires_at=? WHERE token=?", (now, exp, r["token"]))
     return r
+
+
+def _nfc_mode():
+    from . import nfc_staff
+    return nfc_staff.nfc_mode()
+
+
+NFC_MODE_MSG = "NFC 등록 담당 선생님이 등록되어 있어요. 담당 선생님 카드의 QR(/staff)로 들어가 비밀번호를 눌러 주세요."
 
 
 def bind(token):
@@ -357,6 +367,8 @@ def register(app, helpers):
         if not (8 <= len(token) <= 64) or not all(ch.isalnum() or ch in "-_" for ch in token):
             return message_page("등록 도우미 QR 이 올바르지 않아요", "관리자 컴퓨터 > NFC 태그 관리에서 등록 도우미 QR 을 새로 만들어 찍어 주세요.",
                                 link="/setup", link_text="확인", status=404)
+        if _nfc_mode():   # v4.6.4 이전 방식 → 담당자 로그인
+            return message_page("담당 선생님 화면으로 들어가 주세요", NFC_MODE_MSG, link="/staff", link_text="담당 선생님 화면으로", status=409)
         res, secret = bind(token)
         if res == "invalid":
             return message_page("등록 도우미 QR 이 만료되었어요", "관리자 컴퓨터 > NFC 태그 관리에서 [새로 만들기]를 누른 뒤 새 QR 을 찍어 주세요.",
@@ -464,7 +476,7 @@ def register(app, helpers):
                    "expires_at": r["expires_at"], "bound": bool(r["cookie_hash"]), "bound_at": r["bound_at"],
                    "last_used_at": r["last_used_at"], "expected": r["expected_code"]}
         return {"ok": True, "token": tok, "progress": progress(), "base_url": netinfo.base_url(),
-                "presets": presets(), "now": _now()}
+                "presets": presets(), "now": _now(), "nfc_mode": _nfc_mode(), "nfc_mode_msg": NFC_MODE_MSG if _nfc_mode() else ""}
 
     @app.route("/api/admin/tag_setup/status")
     @admin_required
@@ -474,6 +486,8 @@ def register(app, helpers):
     @app.route("/api/admin/tag_setup/new", methods=["POST"])
     @admin_required
     def ts_new():
+        if _nfc_mode():
+            return err(NFC_MODE_MSG, 409, nfc_mode=True)
         new_token()
         return jsonify(admin_status())
 
