@@ -280,7 +280,9 @@ html[data-shop="off"] .shop-only { display: none !important; }
 .grade-row-btns button { min-height: 52px; border-radius: 12px; border: 2px solid var(--line); background: #fff; font-size: 1.15rem; font-weight: 800; color: var(--ink); padding: 0; }
 .grade-row-btns button.on { background: var(--green); color: #fff; border-color: var(--green); }
 .intro { width: 100%; min-width: 0; }
-.intro-top .badge { flex: 0 1 auto; max-width: none; white-space: normal; overflow: visible; text-overflow: clip; word-break: keep-all; }   /* v4.8.1 단계 이름이 말줄임으로 잘리지 않게 */
+.intro-top { flex-wrap: nowrap; }   /* v4.8.1 한 줄 유지(320×568 에서 스크롤 없이 [시작하기]) */
+.intro-top .badge { flex: 1 1 0; min-width: 3.5em; max-width: none; white-space: normal; overflow: visible; text-overflow: clip; word-break: keep-all; text-align: center; line-height: 1.2; }   /* v4.8.1 단계 이름은 말줄임 대신 배지 안에서 줄바꿈 */
+.intro-top .intro-back, .intro-top .listen-btn, .intro-top .help-q { flex: 0 0 auto; }
 /* 붐비지 않는 미션 안내 (혼잡도 배지·추천) */
 .mission .crowd { font-size: .72rem; line-height: 1.25; font-weight: 700; padding: 1px 7px; border-radius: 999px; max-width: 100%; box-sizing: border-box;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1px solid transparent; }
