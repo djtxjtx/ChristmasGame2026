@@ -479,7 +479,7 @@ def test_staff_session_permissions(mk):
     for url, b in (("/api/admin/awards", {"student_ids": [a.sid], "coins": 100, "activity": "x", "request_key": "abcdefgh1"}),
                    (f"/api/admin/students/{a.sid}", {"grade": "고3"}), ("/api/admin/market/settings", {"market_open": False}),
                    ("/api/admin/settings", {"mode": "free"}), ("/api/admin/market/staff_pin", {"pin": "1234"}),
-                   (f"/api/admin/market/orders/1/refund", {})):
+                   ("/api/admin/market/orders/1/refund", {})):
         assert s.post(url, json=b).status_code == 403, url
     assert mk.earned(a.sid) == 60
     # X-CG 없으면 거절

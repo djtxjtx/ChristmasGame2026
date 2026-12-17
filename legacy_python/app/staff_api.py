@@ -16,7 +16,7 @@ import time
 import qrcode
 from flask import Response, jsonify, redirect, request, send_file
 
-from . import config, db, market, netinfo, staff, stations
+from . import config, db, market, netinfo, staff
 from .market import MarketError
 from .stations import StationError
 

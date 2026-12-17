@@ -14,7 +14,7 @@
 import json
 import time
 
-from flask import jsonify, redirect, request, session
+from flask import jsonify, redirect, session
 
 from . import coinadj, db, security
 

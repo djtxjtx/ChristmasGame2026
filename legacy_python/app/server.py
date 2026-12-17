@@ -1,17 +1,15 @@
 """Flask 웹 서버: 학생용 모바일 사이트, 교사용 관리자 사이트, NFC 태그 라우팅."""
 import html
-import io
 import json
 import os
 import re
-import secrets
 import time
 from datetime import timedelta
 from functools import wraps
 
 from flask import Flask, Response, abort, jsonify, redirect, request, send_file, send_from_directory, session
 
-from . import bootstrap, config, db, games_registry, levels, netinfo, play, practice, promo, security, shop
+from . import bootstrap, config, db, games_registry, levels, play, practice, promo, security, shop
 from . import rank_groups as _rank_groups   # v3.4 학년대별 랭킹
 from . import event_state as _event_state   # v3.6 행사 진행 상태(진행 중/종료됨)
 from . import help_i18n                      # v3.4 도움말 번역(ru·zh)
@@ -66,6 +64,8 @@ def page(name, folder=PAGES_DIR, **vars):
         from . import staff as _staff
         pn = _staff.point_name()
         text = text.replace('<html lang="ko"', '<html lang="ko" data-point-name="' + html.escape(pn, quote=True) + '"', 1)
+    # v4.8.1 화면 오류 처리(쉬운 말 띠 + 오류 기록) — 다른 스크립트보다 먼저 읽히게 <head> 맨 앞에
+    text = text.replace("<head>", '<head><script src="/static/common/errlog.js?v=481"></script>', 1)
     i = text.rfind("</body>")
     if i >= 0:
         extra = '<script src="/static/common/rehearsal.js?v=450"></script>'
@@ -820,3 +820,6 @@ def register(app):
     from . import sponsor_items as _sponsor_items
     _sponsor_items.register(app, helpers={"err": err, "body": body, "admin_required": admin_required,
                                           "student_required": student_required, "current_student": current_student, "page": page})
+    # v4.8.1 오류 기록: 화면 오류 보고(/api/client-error)·관리자 [오류 기록]·쉬운 말 오류 화면(404·500)
+    from . import errlog as _errlog
+    _errlog.register(app, helpers={"err": err, "body": body, "admin_required": admin_required, "message_page": message_page})

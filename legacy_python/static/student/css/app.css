@@ -190,7 +190,7 @@ html[data-shop="off"] .shop-only { display: none !important; }
 
 /* ===== 게임 소개 화면 (그림 설명 카드) — 320px 화면에서도 스크롤 없이 시작 버튼이 보이도록 ===== */
 .intro { max-width: 480px; margin: 0 auto; padding: 8px 12px 16px; display: flex; flex-direction: column; gap: 8px; color: #fff; }
-.intro-top { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
+.intro-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; min-height: 44px; }
 .intro-back { color: #dfe6f0; text-decoration: none; font-weight: 700; padding: 8px 10px 8px 0; min-height: 40px; display: inline-flex; align-items: center; }
 .intro .badge { background: rgba(255,255,255,.18); color: #fff; }
 .intro-head { display: flex; align-items: center; gap: 10px; }
@@ -280,7 +280,7 @@ html[data-shop="off"] .shop-only { display: none !important; }
 .grade-row-btns button { min-height: 52px; border-radius: 12px; border: 2px solid var(--line); background: #fff; font-size: 1.15rem; font-weight: 800; color: var(--ink); padding: 0; }
 .grade-row-btns button.on { background: var(--green); color: #fff; border-color: var(--green); }
 .intro { width: 100%; min-width: 0; }
-.intro-top .badge { flex: 0 1 auto; max-width: none; }
+.intro-top .badge { flex: 0 1 auto; max-width: none; white-space: normal; overflow: visible; text-overflow: clip; word-break: keep-all; }   /* v4.8.1 단계 이름이 말줄임으로 잘리지 않게 */
 /* 붐비지 않는 미션 안내 (혼잡도 배지·추천) */
 .mission .crowd { font-size: .72rem; line-height: 1.25; font-weight: 700; padding: 1px 7px; border-radius: 999px; max-width: 100%; box-sizing: border-box;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1px solid transparent; }
@@ -294,3 +294,9 @@ html[data-shop="off"] .shop-only { display: none !important; }
 /* v3.6 행사 종료 안내 띠 (선생님이 [행사 종료]를 누른 뒤에만) */
 .event-banner { margin: 8px 12px; padding: 12px 14px; border-radius: 14px; background: #fff3c4; color: #6b4300;
   font-weight: 700; text-align: center; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
+/* v4.8.1 좁은 화면·큰 글자(130%)에서 제목·이름·안내가 말줄임(…)으로 잘리지 않게 줄바꿈 */
+.topbar { flex-wrap: wrap; }
+.topbar .who { flex: 1 1 7em; white-space: normal; overflow: visible; text-overflow: clip; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.25; }
+/* 떠 있는 🔔 알림함 버튼(.xt-bell-float)이 제목 위를 덮지 않게 제목 양옆을 비워 둔다 */
+body:has(.xt-bell-float) h1.title-light { padding-left: 52px; padding-right: 52px; }
+.intro-reward > span#intro-reward { white-space: normal; overflow: visible; text-overflow: clip; word-break: keep-all; overflow-wrap: anywhere; }

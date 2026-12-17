@@ -11,7 +11,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import urllib.parse
 
 import pytest
 from openpyxl import load_workbook

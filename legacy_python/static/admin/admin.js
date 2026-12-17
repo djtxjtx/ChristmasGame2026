@@ -37,7 +37,7 @@
       else { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(body); }
     }
     return fetch(url, init).then(function (r) {
-      return r.json().catch(function () { return { ok: false, error: '응답 오류 (' + r.status + ')' }; });
+      return r.json().catch(function () { return { ok: false, error: '잠시 문제가 생겼어요. 다시 해 주세요.' }; });   // v4.8.1 쉬운 말(자세한 내용은 [오류 기록])
     }).then(function (d) {
       if (d.admin_login) location.reload();
       return d;
@@ -125,6 +125,7 @@
   if (window.XPractice) TABS.splice(1, 0, ['prep', '🧪 행사 준비', function () { XPractice.tab(main); }]);   // v4.5.0 리허설·연습 기록 (admin_practice.js)
   if (window.XStaff) TABS.splice(TABS.length - 1, 0, ['staff', '👩‍🏫 담당 선생님', function () { XStaff.tab(main, every); }]);   // v4.6.0 담당 선생님·포인트 이름·산타 마켓 기록 (admin_staff.js)
   if (window.XEasySettings) TABS.splice(TABS.length - 1, 0, ['easy', '🙂 쉬운 관리 모드', function () { XEasySettings.tab(main); }]);   // v4.4.0 (admin_easy_settings.js)
+  if (window.XErrors) TABS.splice(TABS.length - 1, 0, ['errors', '🧯 오류 기록', function () { XErrors.tab(main); }]);   // v4.8.1 오류 기록 (admin_errors.js)
   if (window.XItemsAdmin) {   // v4.8.0 협찬 아이템 (admin_items.js) — [협찬·홍보 관리] 바로 뒤
     var pi = TABS.map(function (t) { return t[0]; }).indexOf('promo');
     TABS.splice(pi < 0 ? TABS.length - 1 : pi + 1, 0, ['items', '🎁 협찬 아이템', function () { XItemsAdmin.tab(main); }]);
