@@ -2,7 +2,7 @@
 body.teacher { padding-bottom: calc(74px + var(--sab)); }
 .t-top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 8px; padding: 10px 14px; color: #fff; background: #0f2a45; font-size: 1.1rem; }
 .t-top .sp { flex: 1; }
-.t-small { min-width: 44px; min-height: 40px; border: 0; border-radius: 10px; background: rgba(255,255,255,.18); color: #fff; font-size: 1.1rem; }
+.t-small { min-width: 44px; min-height: 44px; border: 0; border-radius: 10px; background: rgba(255,255,255,.18); color: #fff; font-size: 1.1rem; }
 .t-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; background: #fff; border-top: 1px solid #dde3ec; padding-bottom: var(--sab); }
 .t-nav button { flex: 1; min-height: 62px; border: 0; background: none; font-size: .82rem; color: #667085; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .t-nav button span { font-size: 1.35rem; }

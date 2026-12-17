@@ -1059,8 +1059,8 @@ def arrive(st, sid):
         if not s:
             return None
         tick(c, s, t)
-        r = c.execute(f"SELECT p.*, m.id AS mid FROM station_participants p JOIN station_matches m ON m.id=p.match_id "
-                      f"WHERE m.station_id=? AND p.student_id=? AND p.status='called' AND m.status='gather'", (sid, st["id"])).fetchone()
+        r = c.execute("SELECT p.*, m.id AS mid FROM station_participants p JOIN station_matches m ON m.id=p.match_id "
+                      "WHERE m.station_id=? AND p.student_id=? AND p.status='called' AND m.status='gather'", (sid, st["id"])).fetchone()
         if not r:
             return None
         c.execute("UPDATE station_participants SET status='arrived', arrived_at=? WHERE match_id=? AND student_id=?", (t, r["mid"], st["id"]))
@@ -1114,7 +1114,7 @@ def _timer_start(c, s, m, t, device_id):
 def timer_redo(st, sid):
     t = now()
     with db.tx() as c:
-        s = tick(c, station_row(sid, c), t)
+        tick(c, station_row(sid, c), t)
         m = _my_match(c, sid, st["id"], ("playing",))
         if not m or m["timer_state"] != "running":
             raise StationError("진행 중인 타이머가 없어요.", 409)

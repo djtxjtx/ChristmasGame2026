@@ -274,6 +274,12 @@ def set_db_path(path):
     """테스트용."""
     global _db_path
     _db_path = path
+    old = getattr(_local, "conn", None)
+    if old is not None:   # v4.8.1 경로를 바꿀 때 예전 연결을 닫는다(닫지 않은 연결 경고)
+        try:
+            old.close()
+        except Exception:
+            pass
     _local.__dict__.clear()
 
 

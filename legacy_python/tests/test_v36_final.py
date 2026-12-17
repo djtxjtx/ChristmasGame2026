@@ -160,7 +160,7 @@ def test_result_backup_zip(fx):
     z = zipfile.ZipFile(io.BytesIO(r.data))
     names = z.namelist()
     assert any(n.endswith(".db") for n in names) and any(n.endswith(".xlsx") for n in names) and any(n.endswith(".html") for n in names)
-    import sqlite3, tempfile, os
+    import sqlite3, tempfile
     with tempfile.TemporaryDirectory() as td:
         p = z.extract([n for n in names if n.endswith(".db")][0], td)
         con = sqlite3.connect(p)

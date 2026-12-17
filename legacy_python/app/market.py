@@ -1128,7 +1128,12 @@ def dashboard(t=None):
     return {"enabled": enabled(), "name": market_name(), "open": is_open(), "closed_reason": closed_reason(), "mode": mode(),
             "today_points": today_points(t),
             "today_payments": d["n"], "today_coins": d["s"], "today_shortages": sh, "low_stock": low,
-            "staff_pin_set": staff_pin_set(), "devices_online": sum(1 for x in devices() if x["online"])}
+            "staff_pin_set": staff_pin_set(), "staff_mode": _staff_mode(), "devices_online": sum(1 for x in devices() if x["online"])}
+
+
+def _staff_mode():
+    from . import staff as _staff
+    return _staff.staff_mode()
 
 
 def student_orders(sid, limit=50):
@@ -1145,6 +1150,8 @@ def admin_settings():
     keys = [k for k in seed_settings()]
     d = {k: setting(k) for k in keys}
     d["staff_pin_set"] = staff_pin_set()
+    from . import staff as _staff
+    d["staff_mode"] = _staff.staff_mode()   # v4.8.1 담당자 비밀번호로 운영 중이면 직원 PIN 칸은 숨김(값은 그대로)
     return d
 
 

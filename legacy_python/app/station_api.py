@@ -334,7 +334,9 @@ def register(app, helpers):
     @app.route("/api/admin/stations")
     @admin_api
     def adm_list():
+        from . import staff as _staff
         return ok(stations=stations.admin_view(), global_pin_set=bool(db.get_setting("station_pin_hash")),
+                  staff_mode=_staff.staff_mode(),   # v4.8.1 담당 선생님 비밀번호로 운영 중이면 예전 비밀번호 칸은 숨김(값은 그대로)
                   settings=admin_settings(), warnings=stations.warnings(), server_now=stations.now(),
                   fields={f: {"kind": v[1], "arg": v[2]} for f, v in stations.FIELDS.items()},
                   teacher_url=netinfo.base_url() + "/teacher/calls")

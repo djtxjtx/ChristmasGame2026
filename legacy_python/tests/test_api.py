@@ -268,7 +268,7 @@ def test_activation_requires_validation_rules(env, tmp_path):
     adm = admin_client(app)
     gid = adm.post("/api/admin/games", json={"module": "my_new_game"}).get_json()["id"]
     assert adm.post(f"/api/admin/games/{gid}/state", json={"active": True}).get_json()["ok"]
-    assert app.test_client().get(f"/games/my_new_game/game.js").status_code == 200
+    assert app.test_client().get("/games/my_new_game/game.js").status_code == 200
     bad = adm.post("/api/admin/games", json={"module": "no_rules"}).get_json()["id"]
     r = adm.post(f"/api/admin/games/{bad}/state", json={"active": True}).get_json()
     assert not r["ok"] and "검증" in r["error"]

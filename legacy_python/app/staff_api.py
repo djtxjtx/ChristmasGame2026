@@ -16,7 +16,7 @@ import time
 import qrcode
 from flask import Response, jsonify, redirect, request, send_file
 
-from . import config, db, market, netinfo, staff, stations
+from . import config, db, market, netinfo, staff
 from .market import MarketError
 from .stations import StationError
 
@@ -347,7 +347,10 @@ def register(app, helpers):
     @app.route("/api/admin/staff/<int:sid>/qr.png")
     @admin_required
     def adm_staff_qr(sid):
-        d = staff.card_data(sid, netinfo.base_url())
+        try:
+            d = staff.card_data(sid, netinfo.base_url())
+        except StationError:
+            return ("", 404)   # v4.8.1 없는 담당자 번호 → 500 대신 404
         img = qrcode.make(d["url"], error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=8, border=3)
         buf = io.BytesIO()
         img.save(buf, "PNG")

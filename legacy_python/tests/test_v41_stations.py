@@ -3,7 +3,6 @@
 실제 게임 테이블에서 여러 휴대폰으로 동시에 참가·알림·도착 확인하는 것은 이 테스트로 검증하지 않는다(미검증).
 태그를 '찍는 것'은 /t/<코드> 로 접속하는 것으로 흉내 낸다. 시간은 conftest 의 시계(clock.advance)로 앞당긴다.
 """
-import json
 import threading
 
 from st_helpers import S, Ctx, kname, no_secret  # noqa: F401
