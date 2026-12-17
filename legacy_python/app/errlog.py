@@ -147,6 +147,9 @@ def _xsafe(v):
     return "'" + s if s[:1] in ("=", "+", "-", "@") else s
 
 
+_KIND = {"server": "서버", "input": "잘못된 입력"}
+
+
 def xlsx():
     from openpyxl import Workbook
     from openpyxl.styles import Font
@@ -158,12 +161,12 @@ def xlsx():
     ws.title = "오류 목록"
     ws.append(["번호", "시각", "종류", "화면 주소", "기기", "브라우저", "누구", "오류 메시지", "자세히"])
     for r in db.q("SELECT * FROM client_errors ORDER BY id DESC"):
-        ws.append([r["id"], ts(r["at"]), "서버" if r["kind"] == "server" else "화면", _xsafe(r["page"]), r["device"], r["browser"],
+        ws.append([r["id"], ts(r["at"]), _KIND.get(r["kind"], "화면"), _xsafe(r["page"]), r["device"], r["browser"],
                    _xsafe(r["who"]), _xsafe(r["message"]), _xsafe(r["detail"])])
     ws2 = wb.create_sheet("같은 오류 묶음")
     ws2.append(["횟수", "종류", "화면 주소", "오류 메시지", "처음", "마지막", "기기·브라우저"])
     for g in groups(1000):
-        ws2.append([g["count"], "서버" if g["kind"] == "server" else "화면", _xsafe(g["page"]), _xsafe(g["message"]),
+        ws2.append([g["count"], _KIND.get(g["kind"], "화면"), _xsafe(g["page"]), _xsafe(g["message"]),
                     ts(g["first"]), ts(g["last"]), ", ".join(g["devices"])])
     for w in (ws, ws2):
         for cell in w[1]:
@@ -253,8 +256,14 @@ def register(app, helpers):
         if isinstance(orig, HTTPException) and orig.code and orig.code < 500:
             return orig
         log.error("서버 오류 %s %s", request.method, request.path, exc_info=orig if isinstance(orig, BaseException) else None)
-        record("server", request.path, request.headers.get("User-Agent", ""), who_now(),
+        # v4.8.1 형식이 틀린 요청 값(숫자 자리에 글자, 글자 자리에 목록 등)으로 생긴 오류는 400 "입력 확인" 으로 답한다.
+        # 서버 기록·[오류 기록]에는 그대로 남겨(kind 'input') 진짜 버그가 묻히지 않게 한다.
+        bad_input = (request.path.startswith("/api/") and request.method in ("POST", "PUT", "PATCH", "DELETE")
+                     and isinstance(orig, (TypeError, AttributeError, ValueError, KeyError)))
+        record("input" if bad_input else "server", request.path, request.headers.get("User-Agent", ""), who_now(),
                f"{type(orig).__name__}: {orig}", request.method + " " + request.path)
+        if bad_input:
+            return jsonify({"ok": False, "error": "입력한 내용을 다시 확인해 주세요."}), 400
         if request.path.startswith("/api/"):
             return jsonify({"ok": False, "error": FRIENDLY}), 500
         return friendly_page(500, "잠시 문제가 생겼어요", "다시 해 주세요. 계속 안 되면 선생님께 말씀해 주세요.")

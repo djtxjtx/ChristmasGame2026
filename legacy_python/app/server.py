@@ -91,7 +91,8 @@ def err(msg, status=400, **extra):
 
 
 def body():
-    return request.get_json(silent=True) or {}
+    d = request.get_json(silent=True)
+    return d if isinstance(d, dict) else {}   # v4.8.1 목록·글자 등 dict 가 아닌 JSON 은 빈 요청으로
 
 
 def current_student():

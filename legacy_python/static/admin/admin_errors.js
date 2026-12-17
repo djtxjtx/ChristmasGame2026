@@ -26,7 +26,7 @@
       rows.forEach(function (r) { tb.appendChild(h('tr', {}, r.map(function (c) { return h('td', {}, c); }))); });
       return h('table', {}, h('thead', {}, h('tr', {}, head.map(function (x) { return h('th', {}, x); }))), tb);
     }
-    function kindText(k) { return k === 'server' ? '서버' : '화면'; }
+    function kindText(k) { return k === 'server' ? '서버' : k === 'input' ? '잘못된 입력' : '화면'; }
     function load() {
       bGroups.classList.toggle('primary', view === 'groups');
       bRecent.classList.toggle('primary', view === 'recent');

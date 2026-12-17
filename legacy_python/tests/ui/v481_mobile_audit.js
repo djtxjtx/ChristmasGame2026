@@ -15,7 +15,7 @@ const BASE = process.argv[2];
 const SHOT = process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3] : '';
 const QUICK = process.argv.includes('--quick');
 const ONLY = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7);
-const PW = 'teacher123';
+const PW = process.env.CG_AUDIT_PW || 'teacher123';   // 인터넷 사이트 방식은 12자 이상(CG_AUDIT_PW 로 바꿈)
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const WIDTHS = QUICK ? [375] : [320, 375, 390, 430];
