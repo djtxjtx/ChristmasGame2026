@@ -112,7 +112,7 @@ async function layout(p) {
     await a.waitForSelector('#pk-card:not([hidden])');
     step('lookupCard', await a.textContent('#pk-card .pk-who') + ' / ' + await a.textContent('#pk-card .pk-what'));
     await a.keyboard.press('Enter');                              // 조회된 상태에서 Enter → 수령 완료
-    await a.waitForFunction(() => document.getElementById('pk-msg').textContent.includes('수령 완료'));
+    await a.waitForFunction(() => document.getElementById('pk-msg').textContent.includes('✅ 수령 완료'));
     step('afterEnter', { msg: await a.textContent('#pk-msg'), value: await a.inputValue('#pk-input'), focused: await a.evaluate(() => document.activeElement.id) });
     await a.keyboard.type(c1[1]); await a.keyboard.press('Enter');  // 같은 번호 두 번 스캔 → 완료
     await a.keyboard.type(c1[1]); await a.keyboard.press('Enter');

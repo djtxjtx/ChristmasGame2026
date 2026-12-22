@@ -92,6 +92,7 @@ async function pad(p, scope, digits) {
     await sleep(400);
     // 시작 → 학년대 → 이름
     await k.click('#start-btn');
+    await k.click('#id-list');   // v4.9.0 아이디 입력 화면 → 이름 목록
     await k.waitForSelector('#s-band:not([hidden])');
     out.kiosk.bands = await k.$$eval('#bands button', e => e.map(x => x.textContent));
     await k.click('#bands button[data-band="1"]');   // 초3~4
@@ -145,6 +146,7 @@ async function pad(p, scope, digits) {
     out.kiosk.coinsAfter = (await j(adm.get('/api/admin/students'))).students.find(s => s.name === '김하늘');
     // 쉬는 시간: 4초 누르지 않으면 "계속할까요? 2" → 처음으로
     await k.click('#start-btn');
+    await k.click('#id-list');   // v4.9.0 아이디 입력 화면 → 이름 목록
     await k.waitForSelector('#s-band:not([hidden])');
     await k.waitForSelector('#o-idle:not([hidden])', { timeout: 8000 });
     out.kiosk.idleQ = await k.textContent('#idle-q');
@@ -184,6 +186,7 @@ async function pad(p, scope, digits) {
     await k.click('#restart');
     await k.waitForSelector('#s-start:not([hidden])');
     await k.click('#start-btn');
+    await k.click('#id-list');   // v4.9.0 아이디 입력 화면 → 이름 목록
     await k.click('#bands button[data-band="1"]');
     await k.waitForSelector('#names button');
     await k.click('#names button:has-text("김하람")');

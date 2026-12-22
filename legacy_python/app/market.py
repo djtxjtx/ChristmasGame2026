@@ -24,12 +24,14 @@ import re
 import secrets
 import threading
 import time
+import unicodedata
 
 from . import config, db, hangul, market_voice, security
 
 SEED_FILE = os.path.join(os.path.dirname(__file__), "seed", "market.json")
 MODES = ("staff", "kiosk", "both")
 STAFF_SESSION_SEC = 7200
+STAFF_SESSION_ADMIN_SEC = 12 * 3600   # v4.9.0 관리자가 [선생님용 키오스크 열기]로 연 기기: 행사 하루 동안
 PAIR_CODE_SEC = 300
 STAFF_FAIL_MAX, STAFF_LOCK_SEC = 5, 300
 STUDENT_FAIL_MAX, STUDENT_LOCK_SEC = 5, 60
@@ -408,12 +410,50 @@ def staff_pin_ok(pin, scope_key):
 
 def staff_login(pin, client="?"):
     staff_pin_ok(pin, "login:" + str(client)[:60])
+    return _new_staff_session(client, STAFF_SESSION_SEC)
+
+
+def _new_staff_session(client, sec):
     t = now()
     tok = secrets.token_urlsafe(32)
     with db.tx() as c:
         c.execute("INSERT INTO market_staff_sessions(token_hash,created_at,expires_at,last_seen,client) VALUES(?,?,?,?,?)",
-                  (_h(tok), t, t + STAFF_SESSION_SEC, t, str(client)[:60]))
+                  (_h(tok), t, t + sec, t, str(client)[:60]))
     return tok
+
+
+# ---------------------------------------------------------------- v4.9.0 관리자가 지금 이 기기를 키오스크로 열기
+def _turn_on(screen):
+    """꺼져 있으면 마켓을 켜고, 그 화면이 열리는 운영 방식으로 바꾼다(다른 화면은 그대로 둔다)."""
+    if not enabled():
+        db.set_setting("market_enabled", True)
+        db.log_admin("market_settings", "키오스크 열기 → 마켓 사용 켬")
+    if mode() not in (screen, "both"):
+        db.set_setting("market_mode", "both")
+        db.log_admin("market_settings", "키오스크 열기 → 운영 방식 '둘 다'")
+
+
+def open_kiosk_here(old_token=None, name=""):
+    """관리자로 들어온 기기를 연결 코드 없이 학생용 키오스크로 등록. 이미 연결된 기기면 그 연결을 그대로 쓴다. → (토큰, 이름)."""
+    _turn_on("kiosk")
+    dev = device_for(old_token)
+    if dev:
+        return old_token, dev["name"]
+    t = now()
+    name = clean_text(name, 30)
+    tok = secrets.token_urlsafe(32)
+    with db.tx() as c:
+        name = name or f"키오스크 {c.execute('SELECT COUNT(*) FROM market_devices').fetchone()[0] + 1}"
+        cur = c.execute("INSERT INTO market_devices(name,token_hash,created_at,last_seen) VALUES(?,?,?,?)", (name, _h(tok), t, t))
+        db.log_admin("market_device_pair", f"키오스크 연결(관리자가 이 기기에서 열기): {name} (#{cur.lastrowid})", c)
+    return tok, name
+
+
+def open_staff_here(client="?"):
+    """관리자로 들어온 기기에서 선생님용 키오스크(관리 화면)를 직원 PIN 없이 연다. → 토큰."""
+    _turn_on("staff")
+    db.log_admin("market_staff_open", "선생님용 키오스크 열기(관리자 로그인 기기)")
+    return _new_staff_session("admin:" + str(client), STAFF_SESSION_ADMIN_SEC)
 
 
 def staff_session(tok):
@@ -550,6 +590,15 @@ def kiosk_students(band):
         raise MarketError("학년대를 골라 주세요.")
     rows = sorted([r for r in _active_students() if r["grade"] in gs], key=lambda r: (r["name"], r["grade"]))
     return [{"id": r["id"], "label": lb, "name": r["name"], "cho": hangul.choseong(r["name"])[:1]} for r, lb in zip(rows, labels(rows))]
+
+
+def kiosk_find(login_id):
+    """키오스크 아이디 입력: 아이디(= 가입한 이름)가 정확히 같은 학생만. 코인은 보내지 않는다(비밀번호 확인 뒤에만)."""
+    q = "".join(unicodedata.normalize("NFC", str(login_id or "")).split())[:20]   # 아이패드 키보드의 풀어쓴 한글·끝 빈칸도 맞게
+    for r in _active_students() if q else []:
+        if "".join(unicodedata.normalize("NFC", r["name"]).split()) == q:
+            return {"id": r["id"], "name": r["name"], "label": r["name"]}
+    raise MarketError("없는 아이디예요. 아이디를 다시 확인해 주세요.", 404, no_student=True)
 
 
 def staff_search(q="", band=None, limit=30):
@@ -786,7 +835,8 @@ def admin_menu():
     sold = {r["item_id"]: r["q"] for r in c.execute(
         "SELECT l.item_id, SUM(l.qty) AS q FROM market_order_lines l JOIN market_orders o ON o.id=l.order_id WHERE o.status<>'refunded' GROUP BY l.item_id")}
     return {"categories": [_cat_json(r) for r in c.execute("SELECT * FROM market_categories ORDER BY sort_order, id")],
-            "items": [item_json(r, sold.get(r["id"]), admin=True) for r in c.execute("SELECT * FROM market_items ORDER BY archived, sort_order, id")]}
+            "items": [item_json(r, sold.get(r["id"]), admin=True) for r in c.execute("SELECT * FROM market_items ORDER BY archived, sort_order, id")],
+            "presets": presets()}
 
 
 # ---------------------------------------------------------------- 결제
@@ -1233,8 +1283,32 @@ def save_image(data, filename):
     folder = os.path.join(config.data_dir(), "uploads", "market")
     os.makedirs(folder, exist_ok=True)
     key, _w, _h2 = promo.process_image(data, filename, folder,
-                                       variants={"s": (480, 480), "p": (960, 960)})
+                                       variants={"s": (512, 512), "p": (960, 960)})   # 512 픽셀 그림은 줄이지 않고 또렷하게
     return key
+
+
+# v4.9.0 준비된 상품 그림(app/seed/market_presets.json): 관리자가 가격을 넣어 추가할 때만 상품이 된다
+PRESET_FILE = os.path.join(os.path.dirname(__file__), "seed", "market_presets.json")
+PRESET_DIR = os.path.join(os.path.dirname(__file__), "seed", "market_items")
+
+
+def preset_data(key):
+    """준비된 그림의 PNG 내용. 목록에 있는 것만(경로 조작 방지)."""
+    with open(PRESET_FILE, encoding="utf-8") as f:
+        if not any(x["key"] == key for x in json.load(f)["items"]):
+            raise MarketError("준비된 상품을 찾을 수 없어요.", 404)
+    with open(os.path.join(PRESET_DIR, key + ".png"), "rb") as f:
+        return f.read()
+
+
+def presets():
+    """아직 추가하지 않은 준비된 상품(같은 그림을 쓰는 상품이 보관이 아니면 추가한 것으로 본다)."""
+    import hashlib
+    used = {r["image_file"] for r in db.q("SELECT image_file FROM market_items WHERE archived=0")}
+    with open(PRESET_FILE, encoding="utf-8") as f:
+        items = json.load(f)["items"]
+    return [{"key": x["key"], "name": x["name"], "image": f"/api/admin/market/presets/{x['key']}.png"} for x in items
+            if hashlib.sha256(preset_data(x["key"])).hexdigest()[:20] not in used]
 
 
 # ---------------------------------------------------------------- v4.6.0~v4.6.3 포인트 주기·빼기 (산타 마켓 담당 선생님)

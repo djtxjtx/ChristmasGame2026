@@ -20,7 +20,7 @@ app/seed/            최초 1회만 쓰는 초기 구성안(JSON). 코드에는 
 games/<모듈>/        미니게임 모듈 (manifest.json + game.js + game.css + assets/). _template = 샘플 게임 템플릿
 static/student/      학생용 모바일 사이트 (common.js, framework.js = 공통 게임 프레임워크)
 static/admin/        교사용 관리자 사이트
-static/market/       산타 마켓 키오스크(/kiosk)·관리 화면(/santa-market)
+static/market/       산타 마켓 학생용 키오스크(/kiosk)·선생님용 키오스크(/santa-market). 모양은 static/common/pixel/market_pixel.css, 관리자에서 바로 열기는 static/admin/kiosk_panel.js
 static/teacher/      선생님 휴대폰 호출판(/teacher)
 static/staff/        담당 선생님 휴대폰 화면(/staff) — 현장 게임 결과 입력·산타 마켓 포인트 주기·빼기·NFC 태그 등록(staff_nfc.js)
 static/common/       여러 화면이 함께 쓰는 스크립트(rehearsal.js 리허설 띠, pointname.js 포인트 이름)

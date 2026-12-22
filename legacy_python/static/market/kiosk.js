@@ -1,5 +1,5 @@
 /* v4.2.0~v4.2.2 산타 마켓 키오스크.
- * 흐름: 시작 → 학년대 → 이름(초성·화면 키보드) → 학생 비밀번호 → 메뉴·장바구니 → 확인 → 결제(바로 완료)
+ * 흐름: 시작 → 아이디 입력(v4.9.0, 아이디 = 가입한 이름. 또는 이름 목록: 학년대 → 이름) → 학생 비밀번호 → 메뉴·장바구니 → 확인 → 결제(바로 완료)
  *      → 큰 주문 번호 + 딩동·한국어 음성 안내 → 안내가 끝나고 5초 뒤(최대 12초) 처음 화면.
  * 다른 학생의 코인은 보이지 않는다(이름 목록에는 이름만). 30초 동안 누르지 않으면 "계속할까요? 10" 후 처음으로.
  * 오른쪽 위 구석을 3초 누르면 직원 PIN → 새로고침·종료·음성 설정. 모든 글은 textContent. */
@@ -25,7 +25,8 @@
     kiosk_done_say: '간식 받는 곳에서 주문 번호를 말해 주세요', kiosk_replay: '🔊 다시 듣기', kiosk_continue_q: '계속할까요?',
     kiosk_continue: '계속하기', kiosk_coins: '코인', kiosk_problem_back: '장바구니로 돌아가기', kiosk_allergy: '알레르기',
     kiosk_wrong_pin: '비밀번호가 맞지 않아요', kiosk_locked: '비밀번호를 여러 번 틀렸어요. {n}초 뒤에 다시 해 주세요',
-    kiosk_changed: '주문 내용이 바뀌었어요'
+    kiosk_changed: '주문 내용이 바뀌었어요', kiosk_id: '내 아이디를 입력해 주세요', kiosk_id_hint: '아이디는 가입할 때 쓴 이름이에요',
+    kiosk_id_next: '다음', kiosk_id_list: '이름 목록에서 찾기', kiosk_id_none: '없는 아이디예요. 다시 확인해 주세요'
   };
   function T(key, vars) {
     var it = S.ui[key], t = (it && it.text) || KO[key] || key;
@@ -46,7 +47,7 @@
   }
 
   // ---------------------------------------------------------------- 화면 전환
-  var SCREENS = ['pair', 'start', 'band', 'names', 'pin', 'menu', 'done', 'ended'];
+  var SCREENS = ['pair', 'start', 'id', 'band', 'names', 'pin', 'menu', 'done', 'ended'];
   function show(name) {
     S.screen = name;
     document.body.setAttribute('data-screen', name);
@@ -71,7 +72,7 @@
   function armIdle() {
     clearTimeout(S.idleT); clearInterval(S.cdT);
     $('o-idle').hidden = true;
-    if (['band', 'names', 'pin', 'menu'].indexOf(S.screen) < 0) return;
+    if (['id', 'band', 'names', 'pin', 'menu'].indexOf(S.screen) < 0) return;
     S.idleT = setTimeout(askContinue, timing('idle_sec', 30) * 1000);
   }
   function askContinue() {
@@ -88,11 +89,14 @@
   }
   document.addEventListener('pointerdown', function () { if ($('o-idle').hidden && $('o-staff').hidden) armIdle(); }, true);
 
+  document.addEventListener('input', function () { if ($('o-idle').hidden && $('o-staff').hidden) armIdle(); }, true);   // 아이패드 키보드로 쓰는 동안
+
   // ---------------------------------------------------------------- 처음 화면
   function goHome() {
     clearTimeout(S.doneT); clearTimeout(S.doneMax);
     if (S.auth) MK.api('POST', '/api/kiosk/reset', { auth: S.auth }).catch(function () {});
     S.auth = ''; S.who = null; S.coins = 0; S.cart = {}; S.rid = ''; S.band = null; S.cho = ''; S.kb = []; S.menu = null; S.paying = false;
+    $('id-in').value = ''; $('id-in').blur();
     var p = S.lang !== 'ko' ? loadLang('ko') : Promise.resolve();
     p.then(function () { return refreshConfig(); }).then(function (okc) { if (okc) paintStart(); });
   }
@@ -120,7 +124,36 @@
   }
   $('start-btn').addEventListener('click', function () {
     V.unlock();   // 아이패드: 첫 터치 때 소리·음성 준비
-    paintBands();
+    paintId();
+  });
+
+  // ---------------------------------------------------------------- 아이디 입력(v4.9.0)
+  function paintId() {
+    $('id-title').textContent = T('kiosk_id');
+    $('id-hint').textContent = T('kiosk_id_hint');
+    $('id-in').placeholder = T('kiosk_id_hint');
+    $('id-in').setAttribute('aria-label', T('kiosk_id'));
+    $('id-next').textContent = T('kiosk_id_next');
+    $('id-list').textContent = T('kiosk_id_list');
+    $('id-msg').textContent = '';
+    fillHome();
+    show('id');
+    try { $('id-in').focus({ preventScroll: true }); } catch (e) { /* 무시 */ }   // 누른 순간에 불러야 아이패드 키보드가 올라온다
+  }
+  $('id-in').addEventListener('input', function () { $('id-msg').textContent = ''; });
+  $('id-list').addEventListener('click', function () { $('id-in').blur(); paintBands(); });
+  $('id-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = $('id-in').value.trim();
+    if (!v || $('id-next').disabled) return;
+    $('id-next').disabled = true;
+    MK.api('POST', '/api/kiosk/find', { login_id: v }).then(function (d) {
+      $('id-next').disabled = false;
+      if (S.screen !== 'id') return;   // 기다리는 사이 처음 화면으로 돌아갔으면 무시
+      if (d.ok) { $('id-in').blur(); pickStudent(d.student, 'id'); return; }
+      if (d.no_student) { $('id-msg').textContent = T('kiosk_id_none'); return; }
+      handleCommon(d);
+    }).catch(function () { $('id-next').disabled = false; netFail(); });
   });
 
   // ---------------------------------------------------------------- 학년대
@@ -211,8 +244,9 @@
 
   // ---------------------------------------------------------------- 학생 비밀번호
   var pinPad = null;
-  function pickStudent(s) {
+  function pickStudent(s, from) {
     S.who = { id: s.id, name: s.name, label: s.label };
+    S.from = from || 'names';
     $('pin-name').textContent = s.label;
     $('pin-title').textContent = T('kiosk_pin');
     $('pin-forgot').textContent = T('kiosk_forgot');
@@ -223,7 +257,7 @@
     pinPad = MK.numpad(box, { min: 4, max: 8, mask: true, okText: T('kiosk_ok'), onDone: sendPin });
     show('pin');
   }
-  $('pin-back').addEventListener('click', function () { S.who = null; paintNames(); });
+  $('pin-back').addEventListener('click', function () { S.who = null; if (S.from === 'id') paintId(); else paintNames(); });
   function sendPin(pin, say) {
     MK.api('POST', '/api/kiosk/verify', { student_id: S.who.id, pin: pin }).then(function (d) {
       if (d.ok) {

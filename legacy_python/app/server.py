@@ -796,7 +796,7 @@ def register(app):
     _shopflag.register(app, helpers={"err": err, "admin_required": admin_required, "message_page": message_page})
     # v4.2.0~v4.2.2 🎅 산타 마켓: 키오스크·관리 화면·학생 안내·관리자 (app/market.py, app/market_api.py)
     from . import market_api as _market_api
-    _market_api.register(app, helpers={"err": err, "body": body, "admin_required": admin_required,
+    _market_api.register(app, helpers={"err": err, "body": body, "admin_required": admin_required, "is_admin": is_admin,
                                        "student_required": student_required, "current_student": current_student,
                                        "page": page, "message_page": message_page})
     # v4.1.9 학생 알림 상자·알림함 (app/student_notices.py)

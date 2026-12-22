@@ -254,7 +254,7 @@ function audit(banned) {
     // ---------------- 산타 마켓·오늘 현황
     await p.click('#home-btn');
     await p.click('#tile-market');
-    await p.waitForSelector('#m-open');
+    await p.waitForSelector('#m-items .m-item, #m-items p');
     C.marketText = await p.textContent('#screen');
     await p.click('#home-btn');
     await p.click('#tile-status');

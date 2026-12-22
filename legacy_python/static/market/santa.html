@@ -2,18 +2,20 @@
 <html lang="ko"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#8e1b1b">
+<meta name="theme-color" content="#1c1240">
 <meta name="format-detection" content="telephone=no">
 <title>{{market_name}} 관리 화면</title>
-<link rel="stylesheet" href="/static/market/santa.css?v=481">
+<link rel="stylesheet" href="/static/market/santa.css?v=490">
+<link rel="stylesheet" href="/static/common/pixel/market_pixel.css?v=490">
 </head>
 <body class="santa" data-place="market">
-<!-- v4.2.1 산타 마켓 관리 화면: 직원 PIN → ① 이름 조회 → ② 가격 입력 → ③ 결제. 최근 결제 환불·품절 처리.
+<!-- v4.2.1 산타 마켓 관리 화면: 직원 PIN → ① 학생 조회 → ② 가격 입력 → ③ 결제. 최근 결제 환불·품절 처리.
      학생 정보·코인·설정은 고칠 수 없다(관리자 PC 에서). 모든 글은 textContent. -->
 <header class="sm-top">
   <b id="sm-title">{{market_name}}</b>
   <span class="sp"></span>
   <span id="sm-status" class="sm-status"></span>
+  <a class="sm-small" id="sm-admin" href="/admin" hidden>🏠 관리자</a>
   <button type="button" class="sm-small" id="sm-logout" hidden>🔒 잠그기</button>
 </header>
 
@@ -30,12 +32,12 @@
 
 <main id="v-main" class="sm-main" hidden>
   <div class="sm-work">
-    <div class="sm-steps" id="steps"><span data-step="1">① 이름 조회</span><span data-step="2">② 가격 입력</span><span data-step="3">③ 결제</span></div>
+    <div class="sm-steps" id="steps"><span data-step="1">① 학생 조회</span><span data-step="2">② 가격 입력</span><span data-step="3">③ 결제</span></div>
     <div class="sm-closed" id="closed-banner" hidden></div>
 
     <section id="st-1" class="sm-card">
       <div class="sm-bands" id="bands"></div>
-      <input id="q" class="sm-q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="이름 또는 초성 (예: 김하 · ㄱㅎㄴ)" aria-label="이름 검색">
+      <input id="q" class="sm-q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="학생 아이디(이름) 또는 초성 (예: 김하 · ㄱㅎㄴ)" aria-label="학생 아이디 검색">
       <div class="sm-results" id="results"></div>
     </section>
 
@@ -102,7 +104,7 @@
   <button type="button" class="sm-ghost" id="refund-cancel">취소</button>
 </div></div>
 
-<script src="/static/market/market_common.js?v=422"></script>
+<script src="/static/market/market_common.js?v=490"></script>
 <script src="/static/market/voice.js?v=422"></script>
-<script src="/static/market/santa.js?v=422"></script>
+<script src="/static/market/santa.js?v=490"></script>
 <script src="/static/market/notice_strip.js?v=433"></script></body></html>

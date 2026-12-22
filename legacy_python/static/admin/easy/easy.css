@@ -96,6 +96,9 @@ textarea.big-in { min-height: 160px; resize: vertical; }
 .stat .n { font-size: 2.6rem; font-weight: bold; line-height: 1.2; }
 .stat .l { font-size: 1.1rem; }
 .list-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 2px solid #999; }
+.m-item img, .m-item .noimg { width: 64px; height: 64px; object-fit: contain; border: 2px solid var(--line); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; }
+.m-item .tx { flex: 1 1 160px; font-weight: bold; }
+.m-item input.m-price { width: 130px; min-height: 64px; font: inherit; font-weight: bold; text-align: right; padding: 4px 12px; border: 3px solid var(--line); border-radius: 14px; }
 .list-row .tx { flex: 1 1 280px; overflow-wrap: anywhere; }
 
 /* 확인 창·도움말·둘러보기 */

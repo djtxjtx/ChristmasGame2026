@@ -13,6 +13,7 @@ button { font: inherit; cursor: pointer; touch-action: manipulation; }
 .k-dev { font-size: .85rem; color: var(--muted); font-weight: 500; }
 .k-screen { min-height: calc(100vh - 0px); padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 16px; color: #fff; }
 .k-top:not([hidden]) ~ .k-screen { min-height: calc(100vh - 60px); }
+@supports (height: 100dvh) { .k-screen { min-height: 100dvh; } .k-top:not([hidden]) ~ .k-screen { min-height: calc(100dvh - 60px); } }   /* 아이패드 Safari 주소창 높이 빼기 */
 .k-screen h1, .k-screen h2 { margin: 8px 0; text-align: center; font-size: 2rem; }
 .k-sub { color: #dbe6f3; font-size: 1.2rem; text-align: center; margin: 0; }
 .k-start { justify-content: center; }
@@ -42,6 +43,12 @@ button { font: inherit; cursor: pointer; touch-action: manipulation; }
 .k-names button { min-height: 76px; border: 0; border-radius: 18px; background: #fff; color: var(--ink); font-size: 1.6rem; font-weight: 800; overflow-wrap: anywhere; }
 .k-empty { color: #dbe6f3; font-size: 1.3rem; }
 .k-forgot { font-size: 1.15rem; color: #ffe7a8; text-align: center; margin: 0; }
+/* 아이디 입력(v4.9.0): 아이패드 키보드가 올라와도 가려지지 않게 위쪽에 둔다 */
+.k-id { width: min(620px, 100%); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.k-id input { width: 100%; min-height: 84px; padding: 8px 20px; border: 0; border-radius: 18px; font: inherit; font-size: 2.2rem; font-weight: 800; text-align: center; color: var(--ink); background: #fff;
+  user-select: text; -webkit-user-select: text; }
+.k-id-hint { margin: 0; font-size: 1.15rem; }
+.k-id-msg { margin: 0; min-height: 1.5em; font-size: 1.3rem; font-weight: 800; color: #ffd0cc; }
 /* 숫자패드 */
 .mk-pad { width: min(420px, 100%); display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .mk-pad-dots { min-height: 56px; font-size: 2.4rem; letter-spacing: 8px; color: #fff; font-weight: 900; }
