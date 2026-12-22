@@ -900,7 +900,7 @@ def register_admin(app, helpers):
         """v3.5 입장 안내 포스터(A4): ① Wi-Fi QR ② 게임 시작 QR/NFC ③ 연결 유지 (app/roster.py)."""
         if not is_admin():
             return redirect("/admin")
-        if not (db.get_setting("wifi_ssid", "") or ""):
+        if not _cloud.is_cloud() and not (db.get_setting("wifi_ssid", "") or ""):
             return Response("<meta charset=utf-8><p style='font:16px sans-serif;padding:20px'>관리자 > 네트워크·설정에서 학원 Wi-Fi 이름·비밀번호를 먼저 입력한 뒤 다시 열어 주세요.</p>", mimetype="text/html")
         from . import roster
         return Response(roster.entrance_poster_html(), mimetype="text/html", headers={"Cache-Control": "no-store"})
@@ -960,7 +960,7 @@ def register_admin(app, helpers):
                 parts.append(f'<div class="pi">{inner}</div>')
             label = '<span class="pl">협찬</span>' if slot.get("mode") == "sponsors" else ""
             promo_html = f'<div class="promo">{label}{"".join(parts)}</div>'
-        ssid = db.get_setting("wifi_ssid", "") or ""
+        ssid = "" if _cloud.is_cloud() else (db.get_setting("wifi_ssid", "") or "")   # v4.8.3 인터넷 사이트: 학원 Wi-Fi 안내 없음
         wifi_line = f'<p class="wifi">📶 먼저 학원 Wi-Fi「{e(ssid)}」에 연결하세요 (모바일 데이터 X)</p>' if ssid else ""
         # v3.5: 회원가입(JOIN) 안내 카드에는 Wi-Fi QR 도 함께 (관리자 인쇄물 전용)
         join_wifi = ('<div class="jw"><img class="qr" src="/api/admin/wifi_qr.png" alt="Wi-Fi QR">'

@@ -54,6 +54,10 @@ def page(name, folder=PAGES_DIR, **vars):
     if "{{shop:" in text:
         tx = shopflag.texts(on)
         text = re.sub(r"\{\{shop:([a-z_]{1,40})\}\}", lambda m: html.escape(tx.get(m.group(1), ""), quote=True), text)
+    # v4.8.3 인터넷 사이트 방식 표시(<html data-cloud>): 화면이 '학원 Wi-Fi 연결' 안내를 하지 않게
+    from . import cloud
+    if cloud.is_cloud():
+        text = text.replace('<html lang="ko"', '<html lang="ko" data-cloud="on"', 1)
     # v4.5.0 🧪 리허설 띠: 모든 화면에 상태 플래그 + 공통 스크립트 하나(켜져 있을 때만 띠가 보임)
     on_r = practice.rehearsing()
     text = text.replace('<html lang="ko"', '<html lang="ko" data-rehearsal="' + ("on" if on_r else "off") + '" data-rehearsal-text="' +
@@ -240,14 +244,16 @@ def register(app):
         if not tag:
             return message_page("등록되지 않은 태그예요", "선생님께 알려 주세요.", status=404)
         from . import supervisor   # v3.5: 태그에 기록된 주소(Host) 기억 → 프로그램 창에서 IP 변경 경고
-        supervisor.note_tag_host(request.host)
+        from . import netinfo
+        host = netinfo.seen_host(request.host)   # v4.8.3 인터넷 사이트: 구글 내부 주소가 아니라 사이트 주소
+        supervisor.note_tag_host(host)
         from . import nfc_staff   # v4.6.4 NFC 등록 담당 휴대폰(xmas_staff, nfc)이면 학생 방문이 아니라 '찍어서 확인', 아니면 None
         via_qr = request.args.get("q") == "1"   # 인쇄된 QR 주소(?q=1) — NFC 태그 확인·미사용 시간에 세지 않음
-        nfc_resp = nfc_staff.staff_scan(tag, request.host, request.args.get("k"), via_qr, message_page)
+        nfc_resp = nfc_staff.staff_scan(tag, host, request.args.get("k"), via_qr, message_page)
         if nfc_resp is not None:
             return nfc_resp
         from . import tag_setup   # v3.8 등록 도우미 휴대폰(도우미 쿠키)이면 학생 화면 대신 '기록 확인' 화면, 아니면 None
-        helper_resp = tag_setup.helper_scan(tag, request.host, request.args.get("k"), message_page)
+        helper_resp = tag_setup.helper_scan(tag, host, request.args.get("k"), message_page)
         if helper_resp is not None:
             return helper_resp
         if not tag["active"]:
@@ -266,7 +272,7 @@ def register(app):
         admin = is_admin()
         if admin:   # 관리자 휴대폰으로 찍으면 '카드 확인' 기록 (카드에 주소가 제대로 써졌는지 검증)
             from . import tag_setup   # v3.8: 확인 시각 + 접속한 서버 주소(재기록 필요 판단)
-            tag_setup.mark_verified(tag["code"], request.host, "admin")
+            tag_setup.mark_verified(tag["code"], host, "admin")
         if tag["kind"] == "NEW":
             if admin:
                 return message_page("✅ 카드 등록 확인: " + tag["code"],

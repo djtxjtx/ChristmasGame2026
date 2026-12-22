@@ -10,7 +10,6 @@
 """
 import html
 import io
-import ipaddress
 import json
 import os
 import re
@@ -27,11 +26,7 @@ STATIC_TEACHER = os.path.join(config.STATIC_DIR, "teacher")
 
 
 def _lan_ok():
-    try:
-        ip = ipaddress.ip_address(request.remote_addr or "")
-        return ip.is_private or ip.is_loopback or ip.is_link_local
-    except ValueError:
-        return False
+    return netinfo.venue_ok(request.remote_addr)
 
 
 def tag_scan(tag, st, admin, nxt, message_page):

@@ -17,9 +17,11 @@
 <div class="btn-row"><button class="btn btn-primary" id="again" type="button">다시 테스트</button><a class="btn btn-green" href="/login">로그인하러 가기</a></div></div>
 <div class="promo-slot" data-slot="net_test" hidden></div>
 </div>
-<script src="/static/student/js/common.js?v=480"></script>
+<script src="/static/student/js/common.js?v=483"></script>
 <script>
-(function(){function t(){var s=performance.now();document.getElementById('r1').textContent='확인 중…';
+(function(){if(XC.cloud){document.querySelector('h1').textContent='📶 인터넷 연결 테스트';var li=document.querySelectorAll('ol.muted li');
+li[0].textContent='아무 Wi-Fi나 모바일 데이터(LTE/5G)로 연결하면 돼요.';li[1].hidden=true;}
+function t(){var s=performance.now();document.getElementById('r1').textContent='확인 중…';
 XC.api('GET','/api/ping').then(function(d){var ms=Math.round(performance.now()-s);var ok=d.ok;var el=document.getElementById('r1');
 el.className='notice '+(ok?'ok':'no');el.textContent=ok?('✅ 서버 연결 성공! (응답 '+ms+'ms)'):'❌ 서버 응답 이상';
 document.getElementById('detail').textContent='접속 주소: '+location.host+' · 브라우저: '+navigator.userAgent.slice(0,80);

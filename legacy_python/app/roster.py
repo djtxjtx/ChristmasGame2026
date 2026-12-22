@@ -349,7 +349,9 @@ PRINT_CSS_BASE = """body { font-family:'Malgun Gothic','Apple SD Gothic Neo',san
 def login_cards_html(students):
     e = html.escape
     ev = promo.event_info("p")
-    wtxt = wifi_qr_text()
+    from . import cloud
+    on_cloud = cloud.is_cloud()   # v4.8.3 인터넷 사이트 방식: Wi-Fi QR·학원 Wi-Fi 안내가 필요 없다
+    wtxt = None if on_cloud else wifi_qr_text()
     wifi_uri = qr_data_uri(wtxt, box=6, border=3) if wtxt else None
     ssid = db.get_setting("wifi_ssid", "") or ""
     promo_html = promo_strip_html()
@@ -362,6 +364,8 @@ def login_cards_html(students):
                     f'<span class="ss">{e(ssid)}</span></div>') if wifi_uri else ""
         steps = ('<div class="steps"><span>📶 1. Wi-Fi QR 찍기</span><span class="ar">→</span><span>🔑 2. 로그인 QR 찍기</span></div>'
                  if wifi_uri else '<div class="steps"><span>📶 학원 Wi-Fi 연결 후</span><span class="ar">→</span><span>🔑 로그인 QR 찍기</span></div>')
+        if on_cloud:
+            steps = '<div class="steps"><span>🔑 카메라로 로그인 QR 찍기</span></div>'
         cards.append(f"""<div class="lc" data-student="{int(s['id'])}">
  <div class="ev">{e(ev.get('event_name') or '')}</div>
  <div class="who"><span class="nm">{e(s['name'])}</span><span class="gr">{e(s['grade'])}</span></div>
@@ -396,6 +400,7 @@ def login_cards_html(students):
 
 def entrance_poster_html():
     """입장 안내 포스터(A4): ① Wi-Fi QR ② 게임 시작 QR(회원가입 카드) 또는 NFC ③ '인터넷 없음' 알림이 나와도 연결 유지."""
+    from . import cloud
     e = html.escape
     ssid = db.get_setting("wifi_ssid", "") or ""
     pw = db.get_setting("wifi_password", "") or ""
@@ -409,7 +414,8 @@ def entrance_poster_html():
         step2 = (f'<img class="qr" src="{qr_data_uri(join_url())}" alt="게임 시작 QR">'
                  '<div class="big">게임 시작 QR 찍기</div><div class="sm">또는 회원가입 NFC 카드에 휴대폰 뒷면 대기 📱〰️</div>')
     else:
-        step2 = ('<div class="pict">🪪📱</div><div class="big">로그인 카드의 ② 로그인 QR 찍기</div>'
+        no2 = "" if cloud.is_cloud() else "② "
+        step2 = (f'<div class="pict">🪪📱</div><div class="big">로그인 카드의 {no2}로그인 QR 찍기</div>'
                  '<div class="sm">로그인 카드는 선생님께 받아요</div>')
     wifi_block = (f'<img class="qr" src="{wifi_uri}" alt="Wi-Fi QR"><div class="big">카메라로 Wi-Fi QR 찍기</div>'
                   '<div class="sm">"네트워크 연결" 알림을 누르면 자동 연결</div>') if wifi_uri else \
@@ -430,6 +436,19 @@ h1 { font-size:26pt; margin:1mm 0 3mm; } .ev { color:#c62828; font-weight:bold; 
 .ssid { font-size:16pt; font-weight:bold; margin:3mm 0; }
 .tips { text-align:left; font-size:10.5pt; line-height:1.55; margin:3mm auto 0; max-width:175mm; }
 .promo { margin-top:4mm; height:16mm; } .pi img { max-height:12mm; max-width:40mm; }"""
+    if cloud.is_cloud():   # v4.8.3 인터넷 사이트 방식: 아무 Wi-Fi·모바일 데이터로 접속 — Wi-Fi 단계 없이
+        return f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>입장 안내 포스터</title><style>{css}
+.steps {{ grid-template-columns:1fr 1fr; }}</style></head><body>
+<div class="bar"><button onclick="print()">인쇄하기</button> · 입장 안내 포스터(A4) — 입구·회원가입 카드 옆·교실에 붙여 주세요.</div>
+<div class="poster"><div class="ev">{e(ev.get('event_name') or '')}</div>
+<h1>🎄 이렇게 시작해요!</h1>
+<div class="warn">아무 Wi-Fi 나 모바일 데이터(LTE·5G)로 다 돼요.</div>
+<div class="steps">
+ <div class="step s1"><div class="num">1</div>{step2}</div>
+ <div class="step s2"><div class="num">2</div><div class="pict">📱🏷️</div><div class="big">미션 카드에 휴대폰 대기</div><div class="sm">화면 위에 뜨는 알림을 누르면 미션이 열려요</div></div>
+</div>
+<div class="tips" style="text-align:center">안 열리면 카드 옆 QR코드를 카메라로 찍거나 선생님께 말씀해 주세요!</div>
+{promo_html}</div></body></html>"""
     pw_line = ('<br>비밀번호: ' + e(pw)) if sec != "nopass" and pw else ""
     return f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>입장 안내 포스터</title><style>{css}</style></head><body>
 <div class="bar"><button onclick="print()">인쇄하기</button> · 입장 안내 포스터(A4) — 입구·회원가입 카드 옆·교실에 붙여 주세요.</div>

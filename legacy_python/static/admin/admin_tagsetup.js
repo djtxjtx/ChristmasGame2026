@@ -83,7 +83,7 @@
         h('a', { cls: 'btn', href: '/admin/print/tag_order', target: '_blank', id: 'ts-print' }, '🖨 태그 기록 순서표 인쇄 (번호 스티커 포함)'),
         h('a', { cls: 'btn', href: '/api/admin/tags/order.csv', id: 'ts-order-csv' }, '📦 업체 기록 주문용 파일 내보내기'),
         h('a', { cls: 'btn', href: '/api/admin/tags/vendor.xlsx', id: 'ts-vendor-xlsx' }, '📑 태그 업체용 주소 목록 저장 (엑셀)')),
-      h('p', { cls: 'small muted' }, '업체에 기록을 맡기기 전에 서버 컴퓨터의 IP 를 공유기 DHCP 예약으로 먼저 고정하세요. 업체가 기록해 온 태그도 등록 도우미 휴대폰으로 한 번씩 찍어야 "확인됨"이 됩니다.'),
+      h('p', { cls: 'small muted' }, (document.documentElement.getAttribute('data-cloud') === 'on' ? '' : '업체에 기록을 맡기기 전에 서버 컴퓨터의 IP 를 공유기 DHCP 예약으로 먼저 고정하세요. ') + '업체가 기록해 온 태그도 등록 도우미 휴대폰으로 한 번씩 찍어야 "확인됨"이 됩니다.'),
       h('div', { cls: 'row', style: 'margin-top:6px' }, h('b', {}, '자주 쓰는 설치 장소: '), presetIn, presetSave)]);
     load().then(function (d) { if (d && d.ok) presetIn.value = (d.presets || []).join(', '); });
     if (every) every(3, load);   // 진행률 실시간(3초)

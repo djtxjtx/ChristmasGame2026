@@ -646,6 +646,8 @@
         h('a', { cls: 'btn', href: '/api/admin/tags/urls.csv' }, 'URL 목록 CSV'),
         h('button', { onclick: function () { copy(data.tags.map(function (t) { return t.code + '\t' + t.url; }).join('\n')); } }, '전체 URL 복사'),
         data.qr_enabled ? null : h('span', { cls: 'tag warn' }, 'QR 대체 접속 꺼짐(설정에서 변경)')));
+      if (document.documentElement.getAttribute('data-cloud') === 'on') add(box, h('div', { cls: 'note', id: 'cloud-tag-note' }, h('b', {}, '🌐 태그에 이 사이트 주소(' + data.base_url + ')를 써야 어느 Wi-Fi·모바일 데이터에서나 열립니다. '),
+        '예전에 학원 컴퓨터 주소(http://192.168… 처럼 숫자로 된 주소)를 쓴 태그는 그 Wi-Fi 에서만 열리니 한 번 다시 써 주세요.'));
       var newCnt = data.tags.filter(function (t) { return t.kind === 'NEW'; }).length;
       if (newCnt) add(box, h('div', { cls: 'note red' }, '📱 관리자 휴대폰에서 등록한 미지정 카드가 ' + newCnt + '장 있습니다. 아래 표에서 종류와 게임을 고르고 "저장"하세요. (카드를 다시 쓸 필요 없음)'));
       add(box, h('div', { cls: 'note' }, '새 카드는 관리자 휴대폰(/teacher) > 카드 등록 에서 만들 수 있습니다. "기록 확인됨(시각)"은 등록 도우미 휴대폰 또는 관리자 휴대폰으로 태그를 실제로 찍어 정상적으로 읽힌 시각입니다.'));
@@ -1062,7 +1064,11 @@
       ipSel.value = n.override && n.candidates.indexOf(n.override) >= 0 ? n.override : '';
       var ipManual = h('input', { type: 'text', value: n.override && n.candidates.indexOf(n.override) < 0 ? n.override : '', placeholder: '직접 입력(선택)' });
       var port = h('input', { type: 'number', min: 1, max: 65535, value: n.port });
-      add(box, h('div', { cls: 'panel' }, h('h3', {}, '서버 주소 · 학생 접속 URL'),
+      var cloudOn = document.documentElement.getAttribute('data-cloud') === 'on';   // v4.8.3 인터넷 사이트 방식: IP·학원 Wi-Fi 설정이 필요 없다
+      if (cloudOn) add(box, h('div', { cls: 'panel', id: 'cloud-net' }, h('h3', {}, '🌐 사이트 주소'),
+        h('p', {}, 'NFC 태그·QR 에 들어가는 주소: ', h('b', {}, n.base_url), ' ', h('button', { onclick: function () { copy(n.base_url); } }, '복사')),
+        h('p', {}, '학생·선생님 휴대폰은 아무 Wi-Fi 나 모바일 데이터로 접속할 수 있습니다. 학원 Wi-Fi 를 따로 정하지 않아도 됩니다.')));
+      else add(box, h('div', { cls: 'panel' }, h('h3', {}, '서버 주소 · 학생 접속 URL'),
         h('p', {}, '현재 학생 접속 기준 주소: ', h('b', {}, n.base_url), ' ', h('button', { onclick: function () { copy(n.base_url); } }, '복사'),
           ' · 연결 테스트: ', h('code', {}, n.base_url + '/net-test')),
         h('p', {}, '검색된 이 컴퓨터의 LAN IPv4: ', n.candidates.join(', ') || '없음'),
@@ -1084,7 +1090,7 @@
       var wsec = h('select', {}, h('option', { value: 'WPA' }, 'WPA/WPA2/WPA3 (대부분)'), h('option', { value: 'WEP' }, 'WEP'), h('option', { value: 'nopass' }, '비밀번호 없음'));
       wsec.value = s.wifi_security || 'WPA';
       var whid = h('input', { type: 'checkbox', checked: !!s.wifi_hidden });
-      add(box, h('div', { cls: 'panel' }, h('h3', {}, '📶 학원 Wi-Fi 연결 QR (모바일 데이터 쓰는 학생용)'),
+      if (!cloudOn) add(box, h('div', { cls: 'panel' }, h('h3', {}, '📶 학원 Wi-Fi 연결 QR (모바일 데이터 쓰는 학생용)'),
         h('p', { cls: 'small muted' }, '모바일 데이터(LTE·5G)로는 학원 서버에 접속할 수 없습니다. 여기에 학생이 쓸 Wi-Fi 를 넣으면 카메라로 찍기만 하면 연결되는 QR 이 만들어집니다(삼성·아이폰 기본 카메라 지원). 1·2층 Wi-Fi 가 다르면 서버에 접속되는 쪽(또는 행사용 Wi-Fi)을 넣으세요.'),
         h('div', { cls: 'form-grid' }, h('label', {}, 'Wi-Fi 이름(SSID)', ws), h('label', {}, '비밀번호', wp), h('label', {}, '보안 방식', wsec)),
         h('p', {}, h('label', {}, whid, ' 숨김 Wi-Fi')),
