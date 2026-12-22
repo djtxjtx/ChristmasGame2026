@@ -7,6 +7,10 @@ app/seed/migrations/*.json 을 이름 순서로 읽어, 아직 적용하지 않�
 - relink_tag   : 태그가 from 목록(null = 연결 없음)의 게임에 연결돼 있을 때만 to 게임으로 다시 연결.
                  관리자가 이미 다른 게임에 연결했으면 바꾸지 않고 관리자 알림(notice)만 남긴다. NFC 태그 재기록 불필요.
 - archive_game : 게임을 삭제하지 않고 보관(이미 받은 별·코인·완료 기록 유지). unless_tagged=true 면 활성 태그가 연결된 동안은 보관하지 않고 알림.
+- set_rewards  : 게임별 보상 숫자를 한 번에 바꾼다. games = {게임 id: [별0,별1,별2,별3 코인]}, stations = {현장 게임 id: 기본 보상(패배)},
+                 win_mult = 현장 게임 승리 배수, game_limit·station_limit = 보상 받는 횟수. 적용한 뒤 관리자가 고친 값은 다시 덮어쓰지 않는다(1회만).
+                 없는 게임은 건너뛰고 관리자 알림만 남긴다. 이미 지급된 코인은 다시 계산하지 않는다.
+파일의 phase 가 "after_stations" 이면 현장 게임·담당 선생님 설정이 만들어진 뒤(bootstrap)에 적용한다. 없으면 "base".
 학생 기록·별·코인·랭킹은 어떤 동작도 바꾸지 않는다.
 """
 import json
@@ -74,10 +78,29 @@ def _archive_game(c, st, mig_id):
     return "보관"
 
 
-OPS = {"add_game": _add_game, "relink_tag": _relink_tag, "archive_game": _archive_game}
+def _set_rewards(c, st, mig_id):
+    now, missing = time.time(), []
+    for gid, table in (st.get("games") or {}).items():
+        n = c.execute("UPDATE games SET coins_by_stars_json=?, reward_limit=?, updated_at=? WHERE id=?",
+                      (json.dumps([int(x) for x in table]), int(st["game_limit"]), now, gid)).rowcount
+        if not n:
+            missing.append(gid)
+    for sid, base in (st.get("stations") or {}).items():
+        n = c.execute("UPDATE stations SET reward_base=?, reward_limit=?, updated_at=? WHERE id=?",
+                      (int(base), int(st["station_limit"]), now, sid)).rowcount
+        if not n:
+            missing.append(sid)
+    if "win_mult" in st:
+        db.set_setting("station_win_mult", st["win_mult"], c)
+    if missing:
+        _notice(c, "포인트를 바꾸지 못한 게임이 있어요(게임을 찾을 수 없음): " + ", ".join(missing), mig_id)
+    return "적용" + (f" · 없음 {missing}" if missing else "")
 
 
-def run_all():
+OPS = {"add_game": _add_game, "relink_tag": _relink_tag, "archive_game": _archive_game, "set_rewards": _set_rewards}
+
+
+def run_all(phase="base"):
     if not os.path.isdir(MIG_DIR):
         return []
     done = db.get_setting("data_migrations_done", {}) or {}
@@ -87,6 +110,8 @@ def run_all():
             continue
         with open(os.path.join(MIG_DIR, name), encoding="utf-8") as f:
             mig = json.load(f)
+        if mig.get("phase", "base") != phase:
+            continue
         mid = mig.get("id") or name
         if mid in done:
             continue

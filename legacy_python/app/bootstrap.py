@@ -158,6 +158,7 @@ def init_all(backup=True):
     nfc_staff.prepare(fresh)        # v4.6.4: 바꾸기 전 1회 자동 백업(before_v464, 이미 설치된 프로그램만)
     nfc_staff.ensure_schema()       # v4.6.4 NFC 등록 담당: tags·help_requests·staff 열 추가(ADD COLUMN), tag_checks 표 — staff.ensure 보다 먼저
     staff.ensure()         # v4.6.0 담당 선생님 표(CREATE IF NOT EXISTS)·초기 배치 7명(이름 비움)·보상·포인트 이름 설정 기본값·무승부 끄기(1회)
+    data_migrations.run_all("after_stations")   # v4.9.1 게임별 포인트 표 등 현장 게임 표가 있어야 하는 데이터 파일(1회씩, 직전 백업)
     from . import student_notices
     student_notices.ensure_schema()   # v4.1.9 학생 알림(student_notices 표) — CREATE IF NOT EXISTS 만
     from . import shopflag

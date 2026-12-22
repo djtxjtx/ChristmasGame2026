@@ -66,7 +66,7 @@ def test_station_ui_flow(server):
     assert not o.get("fatal"), o.get("fatal")
     assert not o["errors"], o["errors"]
     # 학생 화면: 정보·그림 카드·보상, 안전 안내는 비어 있으면 숨김
-    assert o["freeTitle"] == "🎯 다트" and o["freeState"] == "🟢 비어 있음" and o["cards"] >= 3 and "+30코인" in o["rewards"]
+    assert o["freeTitle"] == "🎯 다트" and o["freeState"] == "🟢 비어 있음" and o["cards"] >= 3 and "+60코인" in o["rewards"]
     assert o["spaceHiddenDarts"] is True
     # 참가 → 실시간 이름 목록 → 시작 → 끝났어요 → 진행 단계, 다른 참가자도 결과 입력 대기
     assert o["gatherNamesA"]
@@ -78,7 +78,7 @@ def test_station_ui_flow(server):
     # 호출판: 숫자판 로그인 → 호출 → 확인(학생 화면 '오는 중') → 결과 입력 → 확인 화면 → 저장 → 학생 결과
     assert "끝났어요" in o["callsList"] and "③ 선생님 오는 중" in o["ackOnStudent"]
     assert o["question"] == "점수가 가장 높은 사람은?" and "— 저장할까요?" in o["confirm"]
-    assert "🏆 승리!" in o["resultA"] and "+30코인" in o["resultA"] and "+20코인" in o["resultB"]
+    assert "🏆 승리!" in o["resultA"] and "+60코인" in o["resultA"] and "+20코인" in o["resultB"]
     # 학생 휴대폰에서 선생님 4자리(키보드 입력칸 없음) → 패자 고르기 → 저장, 정리 중 표시
     assert o["pinInputs"] == 0 and "비밀번호가 맞지 않아요" in o["wrongPin"] and o["jengaQ"] == "탑을 무너뜨린 사람은?"
     assert "승리" in o["resultC"] and "다음엔" in o["resultD"] and "정리 중" in o["cleanup"]
