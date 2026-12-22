@@ -533,6 +533,7 @@
       modSel.value = g.module;
       var coins = g.coins_by_stars.slice(1).map(function (c) { return h('input', { type: 'number', min: 0, value: c, style: 'width:80px' }); });
       var rl = h('input', { type: 'number', min: 0, value: g.reward_limit, style: 'width:80px' });
+      var sl = h('input', { type: 'checkbox', checked: !!g.stop_at_limit });
       var ms = h('select', {}, [0, 1, 2, 3].map(function (x) { return h('option', { value: x }, x === 0 ? '결과 제출만 하면 완료' : '별 ' + x + '개 이상'); })); ms.value = g.min_stars_complete;
       var mc = h('input', { type: 'number', min: 0, value: g.max_concurrent, style: 'width:80px' });
       var mx = h('input', { type: 'number', min: 0, max: 100, step: 1, value: g.map_x === null ? '' : g.map_x, style: 'width:70px', placeholder: '자동' });
@@ -582,7 +583,7 @@
         var bodyData = {
           name: f.name.input.value, description: f.description.input.value, howto: f.howto.input.value, hint: f.hint.input.value,
           icon_emoji: f.icon.input.value, coins_by_stars: [0].concat(coins.map(function (c) { return +c.value; })),
-          reward_limit: +rl.value, min_stars_complete: +ms.value, max_concurrent: +mc.value, map_x: mx.value, map_y: my.value
+          reward_limit: +rl.value, stop_at_limit: sl.checked, min_stars_complete: +ms.value, max_concurrent: +mc.value, map_x: mx.value, map_y: my.value
         };
         if (modSel.value !== g.module) {
           if (!confirm('게임 모듈을 교체하면 이 게임(ID ' + g.id + ')에 연결된 NFC 태그는 그대로 두고 새 모듈이 실행됩니다. 난이도 값은 새 모듈 기본값으로 바뀝니다. 계속할까요?')) return;
@@ -612,7 +613,7 @@
             api('POST', '/api/admin/games/' + g.id, { howto_cards: null }).then(function (r) { if (result(r, '카드를 기본값으로 되돌렸습니다.')) { closeModal(); load(); } });
           } }, '기본값으로')),
         h('h3', {}, '보상'),
-        h('div', { cls: 'row' }, '별 1개 ', coins[0], ' 별 2개 ', coins[1], ' 별 3개 ', coins[2], ' 코인 · 보상 가능 횟수(학생당, 0=무제한) ', rl, ' · 완료 기준 ', ms),
+        h('div', { cls: 'row' }, '별 1개 ', coins[0], ' 별 2개 ', coins[1], ' 별 3개 ', coins[2], ' 코인 · 보상 가능 횟수(학생당, 0=무제한) ', rl, h('label', {}, sl, ' 횟수를 다 쓰면 더 못 하게'), ' · 완료 기준 ', ms),
         h('h3', {}, '운영'),
         h('div', { cls: 'row' }, '동시 접속 제한(0=없음) ', mc, ' · 지도 위치 X% ', mx, ' Y% ', my, h('span', { cls: 'small muted' }, '(모든 게임에 위치를 넣으면 그 위치에, 아니면 자동 배치)')),
         h('h3', {}, '난이도별 설정 (빈칸 = 모듈 기본값, 회색 글자)'),

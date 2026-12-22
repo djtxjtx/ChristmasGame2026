@@ -470,6 +470,7 @@ def register_admin(app, helpers):
             "effective_settings": {d: games_registry.effective_settings(mod["manifest"], json.loads(g["settings_json"] or "{}"), d)
                                    for d in levels.LEVEL_KEYS} if mod else {},
             "coins_by_stars": json.loads(g["coins_by_stars_json"] or "[0,0,0,0]"), "reward_limit": g["reward_limit"],
+            "stop_at_limit": bool(g["stop_at_limit"]),
             "min_stars_complete": g["min_stars_complete"], "active": bool(g["active"]), "archived": bool(g["archived"]),
             "paused": bool(g["paused"]), "max_concurrent": g["max_concurrent"], "sort_order": g["sort_order"],
             "map_x": g["map_x"], "map_y": g["map_y"], "module_valid": bool(mod and mod["valid"]),
@@ -586,6 +587,8 @@ def register_admin(app, helpers):
                 sets["howto_cards_json"] = json.dumps(cards, ensure_ascii=False)
         if "paused" in b:
             sets["paused"] = 1 if b["paused"] else 0
+        if "stop_at_limit" in b:
+            sets["stop_at_limit"] = 1 if b["stop_at_limit"] else 0
         if impact and play.has_student_records() and not b.get("confirm"):
             return jsonify({"ok": False, "need_confirm": True, "message": IMPACT_MSG})
         if not sets:

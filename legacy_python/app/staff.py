@@ -484,10 +484,22 @@ def now_task(c, s, t):
     return best
 
 
-def _station_card(c, s, t, ss):
+def _board_task(c, s, t):
+    """v4.10.0 자동 매칭 게임: 카드에는 상태만, 할 일(승·패 고르기)은 그 게임 화면에서."""
     task = now_task(c, s, t)
+    if task["state"] in ("off", "paused"):
+        return dict(task, button="", action=None)
+    n = sum(1 for m in stations._open_matches(c, s["id"]) if m["status"] in ("playing", "result_wait"))
+    unit = "팀" if stations.eff_max(s) >= 2 else "명"
+    if n:
+        return {"state": "playing", "label": "진행 중", "button": "", "action": None, "text": f"{n}{unit}이 하고 있어요"}
+    return {"state": "free", "label": "비어 있음", "button": "", "action": None, "text": "하고 있는 학생이 없어요"}
+
+
+def _station_card(c, s, t, ss):
+    task = _board_task(c, s, t) if s["auto_match"] else now_task(c, s, t)
     calls = [x for x in c.execute("SELECT * FROM station_calls WHERE station_id=? AND status='open' ORDER BY id", (s["id"],)).fetchall()]
-    return {"id": s["id"], "name": s["name"], "emoji": s["emoji"], "art": s["art"] or s["emoji"], "task": task,
+    return {"id": s["id"], "name": s["name"], "emoji": s["emoji"], "art": s["art"] or s["emoji"], "task": task, "auto_match": bool(s["auto_match"]),
             "urgency": URGENCY.get(task["state"], 9), "queue": len(stations._queue(c, s)),
             "calls": len(calls), "last_call_id": calls[-1]["id"] if calls else None,
             "call_kinds": [stations.CALL_KIND_LABEL.get(x["kind"], x["kind"]) for x in calls]}

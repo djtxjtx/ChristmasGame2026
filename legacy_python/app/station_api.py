@@ -43,7 +43,11 @@ def tag_scan(tag, st, admin, nxt, message_page):
     from . import play
     play.record_tag_visit(st["id"], tag)
     msg = stations.arrive(st, s["id"])
-    return redirect("/station/" + s["id"] + ("?arrived=1" if msg else ""))
+    if not msg:   # v4.10.0 자동 매칭 게임: 태그를 찍으면 바로 참가(자리가 없으면 줄)
+        from . import station_board
+        done = station_board.scan_join(st, s["id"])
+        return redirect("/station/" + s["id"] + ("?" + done + "=1" if done else ""))
+    return redirect("/station/" + s["id"] + "?arrived=1")
 
 
 def register(app, helpers):

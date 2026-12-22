@@ -253,6 +253,7 @@ ADDED_COLUMNS = [
     ("students", "login_token", "login_token TEXT"),                      # v3.5: 로그인 카드 바로 로그인 QR 토큰(/l/<token>)
     ("orders", "pickup_code", "pickup_code TEXT"),                        # v3.6: 수령 번호(5자리, 승인 시 부여, app/pickup.py)
     ("orders", "approve_fail", "approve_fail TEXT"),                      # v3.6: 일괄 승인 실패 사유(대기 유지)
+    ("games", "stop_at_limit", "stop_at_limit INTEGER NOT NULL DEFAULT 0"),   # v4.10.0: 보상 횟수(reward_limit)를 다 쓰면 더 할 수 없음
     ("coin_ledger", "notice_text", "notice_text TEXT"),                   # v4.3.1: 관리자 차감 학생 알림 문장(NULL = 알림 없음)
 ]
 

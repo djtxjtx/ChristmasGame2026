@@ -625,6 +625,11 @@
           add(card, el('div', 'nm', (s.emoji || '🎲') + ' ' + s.name),
             el('p', 'state', (st.emoji || '') + ' ' + (STATE_WORDS[st.key] || st.label || '')),
             el('p', 'meta', '줄 서 있는 학생 ' + (s.queue || []).length + '명'));
+          if (s.auto_match) {   // v4.10.0 승·패 고르기·최근 기록 고치기는 게임별 관리자 화면에서
+            add(card, btn('🏆 관리자 화면 열기', 'main wide', function () { location.href = '/manage/' + s.id ; }));
+            wrap.appendChild(card);
+            return;
+          }
           (s.matches || []).filter(function (m) { return m.status === 'playing' || m.status === 'result_wait'; }).forEach(function (m) {
             var names = (m.participants_full || []).filter(function (x) { return x.status === 'arrived'; }).map(function (x) { return x.name; }).join(', ');
             add(card, el('p', 'hint', (s.sets > 1 ? m.set_no + '번 자리 · ' : '') + (names || '')),

@@ -12,6 +12,7 @@
   var LABEL = {
     name: '이름', emoji: '이모지', art: '그림(이모지 조합)', subtitle: '부제', description: '설명(한국어)', desc_ru: '설명(러시아어)', desc_zh: '설명(중국어)',
     howto_cards: '그림 카드', min_players: '최소 인원', max_players: '최대 인원', max_players_cap: '최대 인원 상한(0=없음)',
+    auto_match: '태그를 찍으면 바로 참가(2명 게임은 순서대로 2명씩) + 관리자 화면',
     reward_base: '기본 보상(0 = 전체 설정, 패배 = 기본 · 승리 = 기본×배수 올림)',
     coins_win: '승리 코인', coins_draw: '무승부 코인', coins_lose: '패배 코인', stars_win: '승리 별', stars_draw: '무승부 별', stars_lose: '패배 별',
     reward_limit: '보상 받는 횟수(0=무제한)', cooldown_sec: '다시 참가까지 기다림(초)', count_mission: '미션 수에 포함', allow_draw: '무승부 허용',
@@ -30,7 +31,7 @@
   };
   var GROUPS = [
     ['기본', ['name', 'emoji', 'art', 'subtitle', 'description', 'desc_ru', 'desc_zh', 'howto_cards']],
-    ['인원·보상', ['min_players', 'max_players', 'max_players_cap', 'reward_base', 'stars_win', 'stars_lose', 'reward_limit', 'cooldown_sec', 'count_mission']],
+    ['인원·보상', ['auto_match', 'min_players', 'max_players', 'max_players_cap', 'reward_base', 'stars_win', 'stars_lose', 'reward_limit', 'cooldown_sec', 'count_mission']],
     ['줄 서기·시간', ['sets', 'avg_min', 'max_min', 'arrival_sec', 'noshow_rule', 'priority', 'alert_sound', 'cleanup_sec', 'cleanup_text']],
     ['결과 입력', ['result_mode', 'result_question', 'count_label', 'count_win', 'rounds', 'team_mode']],
     ['공간·안전·안내', ['space_required', 'safety_notes', 'tag_placement_note', 'table_card_note']],
@@ -247,6 +248,7 @@
           h('span', { cls: 'small muted' }, '평균 ' + s.avg_effective + '분' + (s.avg_learned ? '(기록)' : '(기본값)') + ' · 최대 ' + s.eff_max + '명 · ' + s.sets + '세트'),
           Object.keys(s.pending_defaults || {}).length ? h('span', { cls: 'tag' }, '🆕 새 기본값') : null,
           h('span', { style: 'flex:1' }),
+          s.auto_match && s.active && !s.archived ? h('a', { cls: 'btn', href: '/manage/' + s.id, target: '_blank' }, '🏆 관리자 화면 열기') : null,
           h('button', { type: 'button', onclick: function () { settingsModal(s, fields, load); } }, '설정'),
           h('button', { type: 'button', cls: s.paused ? 'danger' : '', onclick: function () { api('POST', '/api/admin/stations/' + s.id + '/pause', { paused: !s.paused }).then(load); } }, s.paused ? '⏸ 멈춤 → 다시 열기' : '잠시 멈춤'),
           h('button', { type: 'button', onclick: function () { api('POST', '/api/admin/stations/' + s.id + '/call_next', {}).then(function (r) { A().result(r, '다음 차례를 불렀습니다.'); load(); }); } }, '다음 차례 부르기'),

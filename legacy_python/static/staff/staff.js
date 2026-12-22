@@ -375,7 +375,20 @@
   }
 
   /* ================================================================ 한 게임 화면 */
+  function isBoard(sid) { return ((S.home && S.home.cards) || []).some(function (c) { return c.id === sid && c.auto_match; }); }
   function showGame(sid) {
+    if (isBoard(sid) && window.XManage) {   // v4.10.0 자동 매칭 게임: 승·패 고르기 + 최근 기록 고치기(manage.js, 스스로 새로 고침)
+      S.screen = 'board'; S.sid = sid;
+      clear(app); setBottom();
+      push('board');
+      soundBtnBox = el('div', { hidden: soundOk() }, [btn('🔔 알림 소리 켜기', 'primary', function () { unlockSound(); play('ok'); })]);
+      var box = el('div', { cls: 'row' });
+      app.appendChild(soundBtnBox);
+      app.appendChild(box);
+      app.appendChild(btn('기타 ▾', '', otherSheet, { id: 'btn-other' }));
+      window.XManage.mount(box, sid, { onLogin: function () { showLogin(); } });
+      return Promise.resolve();
+    }
     S.screen = 'game'; S.sid = sid;
     clear(app); setBottom('불러오는 중…');
     push('game');
@@ -518,6 +531,9 @@
     sheet(kids);
   }
   var HELP = {
+    board: ['학생이 태그를 찍으면 이 화면에 저절로 나와요.',
+      '이긴 학생은 승리, 진 학생은 패배나 실패를 누르고 결과 저장을 눌러요.',
+      '잘못 넣었으면 아래 최근 기록에서 고치기를 눌러요.'],
     game: ['화면 아래 큰 버튼 하나만 누르면 돼요. 버튼 글자가 지금 할 일이에요.',
       '결과는 두 번만 눌러요. 이긴 학생 이름을 누르고 다음, 그리고 맞아요 저장.',
       '잘못 넣었으면 5분 안에 방금 결과 되돌리기를 눌러요.'],
@@ -527,7 +543,7 @@
   };
   function helpSheet() {
     var m = S.screen.indexOf('market') === 0 || kind() === 'market';
-    var lines = HELP[m ? 'market' : 'game'];
+    var lines = HELP[m ? 'market' : S.screen === 'board' ? 'board' : 'game'];
     if (S.screen.indexOf('nfc') === 0 && window.XNfc) lines = window.XNfc.help();   // v4.6.4
     var kids = [el('h1', { text: '도움말' }), el('div', { cls: 'pics' }, [
       pic(['', '', 'g'], '① ' + lines[0]), pic(['', 'g', 's'], '② ' + lines[1]), pic(['g', 's', ''], '③ ' + lines[2])

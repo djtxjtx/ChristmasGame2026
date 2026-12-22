@@ -70,7 +70,7 @@
   function showDetail(g, mode) {
     $('d-name').textContent = (g.icon_emoji || '') + ' ' + g.name;
     var lines = [];
-    if (g.done) lines.push('✅ 완료한 미션이에요! (별 ' + g.stars + '개) 다시 도전해서 기록을 올릴 수 있어요.');
+    if (g.done) lines.push('✅ 완료한 미션이에요! (별 ' + g.stars + '개)' + (g.playable ? ' 다시 도전해서 기록을 올릴 수 있어요.' : ''));
     if (!g.playable && g.reason) lines.push(g.reason);
     if (g.crowd) lines.push('👥 지금 혼잡도: ' + g.crowd.emoji + ' ' + g.crowd.label);
     if (g.location) lines.push('📍 설치 장소: ' + g.location);
