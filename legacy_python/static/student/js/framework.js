@@ -157,7 +157,7 @@
       $('intro-block').hidden = d.playable;
       show('screen-intro');
       if (!preview) XC.loadPromo($('screen-intro'));
-    }).catch(function () { message('연결할 수 없어요', '학원 Wi-Fi에 연결되어 있는지 확인한 뒤 새로고침해 주세요.', [{ label: '다시 시도', onClick: function () { location.reload(); } }]); });
+    }).catch(function () { message('연결할 수 없어요', (XC.cloud ? '인터넷에' : '학원 Wi-Fi에') + ' 연결되어 있는지 확인한 뒤 새로고침해 주세요.', [{ label: '다시 시도', onClick: function () { location.reload(); } }]); });
   }
 
   /* 한 단계 쉽게 / 어렵게 (lv1 에서 쉽게 = 보조 모드, lv6 에서 어렵게 = 도전 모드) */

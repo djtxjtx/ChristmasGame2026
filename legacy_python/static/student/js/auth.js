@@ -55,7 +55,7 @@
           return;
         }
         $('err').textContent = d.error || '다시 시도해 주세요.'; $('go').disabled = false;
-      }).catch(function () { $('err').textContent = '서버에 연결할 수 없어요. 학원 Wi-Fi를 확인해 주세요.'; $('go').disabled = false; });
+      }).catch(function () { $('err').textContent = '서버에 연결할 수 없어요. ' + (XC.cloud ? '인터넷 연결을' : '학원 Wi-Fi를') + ' 확인해 주세요.'; $('go').disabled = false; });
   });
   if (isJoin && document.getElementById('nfc-guide')) document.getElementById('nfc-guide').appendChild(XC.nfcGuideCard());
   XC.loadPromo();

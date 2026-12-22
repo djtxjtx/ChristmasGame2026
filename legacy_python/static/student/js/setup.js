@@ -5,6 +5,7 @@
    - 글자는 모두 textContent 로만 넣는다(innerHTML 사용 안 함). Web NFC 를 쓰지 않는다. */
 (function () {
   'use strict';
+  var CLOUD = document.documentElement.getAttribute('data-cloud') === 'on';   // v4.8.3 인터넷 사이트 방식
   var S = { data: null, view: 'list', open: null, filter: false, cont: false, first: true, sig: '', timer: null, ended: false };
   var main = document.getElementById('su-main');
   var prog = document.getElementById('su-prog');
@@ -38,7 +39,7 @@
     if (body !== undefined) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(body); }
     return fetch(url, init).then(function (r) {
       return r.json().catch(function () { return { ok: false, error: '응답 오류 (' + r.status + ')' }; });
-    }, function () { return { ok: false, error: '서버에 연결할 수 없어요. 학원 Wi-Fi 에 연결되어 있는지 확인하세요.', net: true }; });
+    }, function () { return { ok: false, error: '서버에 연결할 수 없어요. ' + (CLOUD ? '인터넷' : '학원 Wi-Fi ') + '에 연결되어 있는지 확인하세요.', net: true }; });
   }
   function qs(k) { var m = new RegExp('[?&]' + k + '=([^&]*)').exec(location.search); return m ? decodeURIComponent(m[1]) : null; }
   function clearScanParam() { try { if (qs('scan')) history.replaceState(null, '', '/setup'); } catch (e) { } }
@@ -131,7 +132,7 @@
     var ul = el('ul', 'su-list');
     ['휴대폰에 "NFC Tools" 앱 설치 — Android: Play 스토어 · iPhone: App Store 에서 검색',
       'Android: 설정 → 연결 → NFC 켜기 (iPhone 은 설정 필요 없음)',
-      '이 휴대폰은 학원 Wi-Fi 에 연결해 두세요 (모바일 데이터 X)'].forEach(function (t) { ul.appendChild(el('li', '', t)); });
+      CLOUD ? '인터넷에 연결해 두세요 (아무 Wi-Fi 나 모바일 데이터)' : '이 휴대폰은 학원 Wi-Fi 에 연결해 두세요 (모바일 데이터 X)'].forEach(function (t) { ul.appendChild(el('li', '', t)); });
     prep.appendChild(ul);
     wrap.appendChild(prep);
     var pics = el('div', 'su-pics');

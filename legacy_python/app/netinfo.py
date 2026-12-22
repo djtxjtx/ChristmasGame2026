@@ -71,6 +71,29 @@ def lan_ipv4_candidates():
     return good
 
 
+def venue_ok(addr):
+    """담당 선생님·호출판·마켓 화면을 열어 줄 접속인지.
+    학원 PC 방식: 학원 Wi-Fi(사설 주소)에서만. v4.8.3 인터넷 사이트 방식: 어느 Wi-Fi·모바일 데이터에서든(비밀번호·PIN 은 그대로 필요)."""
+    from . import cloud
+    if cloud.is_cloud():
+        return True
+    try:
+        ip = ipaddress.ip_address(addr or "")
+    except ValueError:
+        return False
+    return ip.is_private or ip.is_loopback or ip.is_link_local
+
+
+def seen_host(host):
+    """태그를 찍어 들어온 주소(tags.verified_host 등에 남길 값).
+    v4.8.3 인터넷 사이트 방식: Firebase Hosting 이 요청을 Cloud Run 의 내부 주소(….run.app)로 넘기므로 Host 가 태그에 쓴 주소와 다르다.
+    → 사이트 주소(PUBLIC_URL)로 본다. (학원 PC 주소가 적힌 태그는 여기까지 올 수 없다.)"""
+    from . import cloud
+    if cloud.is_cloud() and cloud.public_url():
+        return cloud.public_url().split("://", 1)[-1]
+    return host
+
+
 def server_ip():
     override = (db.get_setting("host_ip_override", "") or "").strip()
     if override:

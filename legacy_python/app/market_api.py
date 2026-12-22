@@ -8,7 +8,6 @@
 - /market-staff(v4.2.0 직원 화면)는 v4.2.2 에서 없앴다 → /santa-market 안내만 한다.
 """
 import io
-import ipaddress
 import os
 import re
 
@@ -25,11 +24,7 @@ STATIC_MARKET = os.path.join(config.STATIC_DIR, "market")
 
 
 def _lan_ok():
-    try:
-        ip = ipaddress.ip_address(request.remote_addr or "")
-        return ip.is_private or ip.is_loopback or ip.is_link_local
-    except ValueError:
-        return False
+    return netinfo.venue_ok(request.remote_addr)
 
 
 def register(app, helpers):

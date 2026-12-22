@@ -63,12 +63,21 @@ def seed_items():
                            "shop_only": bool(it.get("shop_only")), "noshop_for": str(it.get("noshop_for") or "")}
                     for lg in LANGS:
                         row[lg] = clean_text(it.get(lg))[0]
+                    # v4.8.3 인터넷 사이트 방식에서 대신 쓰는 기본 문구("학원 Wi-Fi 필수" 안내를 뺀 것)
+                    row["cloud"] = {k: clean_text(v, 60 if k == "label" else TEXT_MAX)[0] for k, v in (it.get("cloud") or {}).items()
+                                    if k == "label" or k in LANGS}
                     items.append(row)
                 _seed_cache["items"] = items
                 _seed_cache["mtime"] = mt
             except (OSError, ValueError):
                 return []
-        return [dict(x) for x in _seed_cache["items"]]
+        from . import cloud
+        out = [dict(x) for x in _seed_cache["items"]]
+        for x in out:
+            alt = x.pop("cloud")
+            if cloud.is_cloud():
+                x.update(alt)
+        return out
 
 
 def overrides():

@@ -3,6 +3,7 @@
 (function () {
   'use strict';
   var XC = window.XC = {};
+  XC.cloud = document.documentElement.getAttribute('data-cloud') === 'on';   /* v4.8.3 인터넷 사이트 방식: 아무 Wi-Fi·모바일 데이터로 됨 */
 
   /* 모바일 주소창 높이 변화 대응: 실제 보이는 높이를 --vh 로 제공 */
   function setVh() {
@@ -257,11 +258,13 @@
     });
     card.appendChild(tabs); card.appendChild(body); draw();
     var wifi = XC.el('details', 'nfc-wifi');
-    wifi.appendChild(XC.el('summary', '', '📶 미션이 안 열리면? (모바일 데이터 쓰는 친구)'));
+    wifi.appendChild(XC.el('summary', '', XC.cloud ? '📶 미션이 안 열리면?' : '📶 미션이 안 열리면? (모바일 데이터 쓰는 친구)'));
+    (XC.cloud ? [['아무 Wi-Fi나 모바일 데이터(LTE·5G)로 다 돼요. 다른 사이트가 열리는지 먼저 확인해요.'],
+     ['그래도 안 열리면 카드 옆 QR코드를 카메라로 찍거나 선생님께 말씀해 주세요.']] :
     [['모바일 데이터(LTE·5G)로는 미션이 열리지 않아요. 꼭 학원 Wi-Fi 에 연결해요. 입구의 Wi-Fi QR을 카메라로 찍으면 바로 연결돼요.'],
      ['"인터넷에 연결되어 있지 않음" 알림이 뜨면 "연결 유지"를 눌러요.'],
      ['삼성: 설정 → 연결 → Wi-Fi → ⋮ → 인텔리전트 Wi-Fi(고급) → "모바일 데이터로 전환" 끄기. 또는 행사 동안 모바일 데이터 끄기.'],
-     ['아이폰: 설정 → 셀룰러 → 맨 아래 "Wi-Fi 지원" 끄기. 또는 행사 동안 셀룰러 데이터 끄기.']].forEach(function (t) { wifi.appendChild(XC.el('p', 'muted', t[0])); });
+     ['아이폰: 설정 → 셀룰러 → 맨 아래 "Wi-Fi 지원" 끄기. 또는 행사 동안 셀룰러 데이터 끄기.']]).forEach(function (t) { wifi.appendChild(XC.el('p', 'muted', t[0])); });
     card.appendChild(wifi);
     if (opts.onDone) {
       var done = XC.el('button', 'btn btn-primary btn-block', '✅ NFC 켰어요');

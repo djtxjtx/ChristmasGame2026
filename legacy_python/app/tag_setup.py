@@ -91,6 +91,8 @@ def status_of(t, cur=None):
         return "unverified"
     vh = (t["verified_host"] or "").lower()
     cur = cur or current_host()
+    if vh.endswith(".run.app") and netinfo.seen_host(vh) == cur:   # v4.8.3 이전에 사이트로 찍은 기록(구글 내부 주소로 남음)
+        return "verified"
     if vh and not _is_local(vh) and vh != cur:
         return "rewrite"
     return "verified"

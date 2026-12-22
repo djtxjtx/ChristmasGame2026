@@ -1,7 +1,7 @@
 """v4.6.0~v4.6.3 담당 선생님 라우트: 담당 선생님 휴대폰 화면(/staff)·API, 산타 마켓 포인트 주기·빼기, 관리자 담당자 관리, 인쇄물.
 
 보안
-- /staff 화면·API 는 학원 Wi-Fi(사설 주소)에서만, 모든 POST 는 X-CG 헤더가 있어야 한다.
+- /staff 화면·API 는 학원 PC 방식이면 학원 Wi-Fi(사설 주소)에서만(인터넷 사이트 방식은 어디서나, netinfo.venue_ok), 모든 POST 는 X-CG 헤더가 있어야 한다.
 - 로그인: 담당자 4자리 비밀번호(PBKDF2 해시와 비교) → HttpOnly 쿠키 xmas_staff(기본 8시간, 관리자 설정). 5번 틀리면 5분 잠금 + 관리자 경고.
 - 담당하지 않은 게임·산타 마켓 기능은 서버가 403. 담당 업무·비밀번호가 바뀌면 그 사람 로그인은 바로 끊긴다.
 - xmas_staff 쿠키로는 관리자 API 가 열리지 않는다(server.admin_required).
@@ -9,7 +9,6 @@
 """
 import html
 import io
-import ipaddress
 import os
 import time
 
@@ -24,11 +23,7 @@ STATIC_STAFF = os.path.join(config.STATIC_DIR, "staff")
 
 
 def _lan_ok():
-    try:
-        ip = ipaddress.ip_address(request.remote_addr or "")
-        return ip.is_private or ip.is_loopback or ip.is_link_local
-    except ValueError:
-        return False
+    return netinfo.venue_ok(request.remote_addr)
 
 
 def register(app, helpers):

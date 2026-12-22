@@ -152,7 +152,7 @@
         .then(function (r) {
           if (r.ok) { buzz(80); XC.toast(r.message); if (r.errors && r.errors.length) alert(r.message); S.sel = {}; load().then(renderGive); }
           else { alert(r.error); upd(); }
-        }).catch(function () { alert('서버에 연결할 수 없어요. 학원 Wi-Fi를 확인하세요.'); upd(); });
+        }).catch(function () { alert('서버에 연결할 수 없어요. ' + (document.documentElement.getAttribute('data-cloud') === 'on' ? '인터넷 연결을' : '학원 Wi-Fi를') + ' 확인하세요.'); upd(); });
     };
     upd();
   }
@@ -478,6 +478,7 @@
   }
 
   /* ---------------- Wi-Fi QR 보여주기 (데이터 쓰는 학생용) ---------------- */
+  if (document.documentElement.getAttribute('data-cloud') === 'on') $('wifi-btn').style.display = 'none';   // v4.8.3 인터넷 사이트 방식: 학원 Wi-Fi 필요 없음
   $('wifi-btn').onclick = function () {
     api('GET', '/api/admin/wifi_info').then(function (d) {
       if (!d.ok) return;

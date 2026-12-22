@@ -12,6 +12,8 @@
   var bottom = document.getElementById('bottom');
   var layer = document.getElementById('layer');
   var netBar = document.getElementById('net');
+  var NET = document.documentElement.getAttribute('data-cloud') === 'on' ? '인터넷 연결을' : '학원 Wi-Fi 를';   // v4.8.3 인터넷 사이트 방식은 아무 인터넷이나 됨
+  netBar.textContent = '연결이 끊겼어요. ' + NET + ' 확인해 주세요';
   var who = document.getElementById('who');
   var btnHome = document.getElementById('btn-home');
   var cueLog = window.__staffCue = [];
@@ -85,7 +87,7 @@
       });
     }, function () {
       netBar.hidden = false;
-      return { ok: false, net: true, error: '연결이 끊겼어요. 학원 Wi-Fi 를 확인해 주세요' };
+      return { ok: false, net: true, error: '연결이 끊겼어요. ' + NET + ' 확인해 주세요' };
     });
   }
   window.addEventListener('offline', function () { netBar.hidden = false; });
@@ -623,7 +625,7 @@
     api('/api/stations/match/' + S.mid + '/result', { outcomes: outs, confirmed: true }).then(function (d) {
       S.saving = false;
       if (!d.ok) {
-        S.saveErr = '저장이 안 됐어요.' + (d.net ? ' 학원 Wi-Fi 를 확인해 주세요.' : (d.error ? ' ' + d.error : ''));
+        S.saveErr = '저장이 안 됐어요.' + (d.net ? ' ' + NET + ' 확인해 주세요.' : (d.error ? ' ' + d.error : ''));
         renderResult();
         return;
       }
@@ -913,7 +915,7 @@
       M.busy = false;
       if (!d.ok) {
         if (d.insufficient) { M.st.coins = d.coins; M.err = d.error; S.screen = 'm-amount'; renderAmount(); return; }
-        M.err = '저장이 안 됐어요. ' + (d.net ? '학원 Wi-Fi 를 확인하고 다시 눌러 주세요.' : (d.error || ''));
+        M.err = '저장이 안 됐어요. ' + (d.net ? NET + ' 확인하고 다시 눌러 주세요.' : (d.error || ''));
         renderConfirm();
         return;
       }
