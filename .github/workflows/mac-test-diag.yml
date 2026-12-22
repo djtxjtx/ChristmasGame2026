@@ -30,7 +30,7 @@ jobs:
           python /tmp/h.py | tee /tmp/h.txt
           while read l; do echo "::warning::$l"; done < /tmp/h.txt
       - name: tests
-        run: timeout 900 python -m pytest -v tests/test_api.py --durations=15 2>&1 | tee /tmp/t.txt
+        run: python -m pytest -v tests/test_api.py --durations=15 2>&1 | tee /tmp/t.txt
         timeout-minutes: 17
       - name: report
         if: always()
