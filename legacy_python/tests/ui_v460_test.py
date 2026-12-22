@@ -49,7 +49,7 @@ def test_v460_staff_ui(server):
     assert any("win" in x and "🏆 승리" in x for x in st["pickClasses"]) and any("lose" in x and "패배" in x for x in st["pickClasses"])
     assert st["backConfirm"] and st["stillPicked"] == 1
     assert "참가 안 한 학생 빼기" in st["otherItems"] and "보통" in st["otherItems"] and "아주 크게" in st["otherItems"]
-    assert st["sum"] == ["🏆 승리: 김하늘 (+30)", "패배: 이도윤 (+20)"]
+    assert st["sum"] == ["🏆 승리: 김하늘 (+60)", "패배: 이도윤 (+20)"]
     assert [x[0] for x in st["step2Btns"]] == ["✅ 맞아요, 저장", "↩ 다시 고르기"] and st["step2Btns"][0][1] < st["step2Btns"][1][1]
     assert st["saveErr"].startswith("저장이 안 됐어요.") and st["saveRetry"] == "다시 저장"
     assert st["netStrip"] == "연결이 끊겼어요. 학원 Wi-Fi 를 확인해 주세요"
@@ -66,7 +66,7 @@ def test_v460_staff_ui(server):
     assert st["order2"][0] == "st_jenga" and st["waitCard"]["red"] and "학생들이 기다려요" in st["waitCard"]["text"]
     assert st["jengaQ"] == "진 사람을 눌러 주세요"
     assert "정민호:패배" in st["jengaPick"] and "최유나:🏆 승리" in st["jengaPick"]
-    assert st["jengaSum"] == ["🏆 승리: 최유나 (+30)", "패배: 정민호 (+20)"]
+    assert st["jengaSum"] == ["🏆 승리: 최유나 (+60)", "패배: 정민호 (+20)"]
     assert st["cleanup"] == "도구를 다시 놓아 주세요 ✅ 정리 다 했어요"
     # 산타 마켓 검색(v4.6.2)
     assert st["mFocus"] == "m-search" and st["mPlaceholder"] == "학생 이름을 입력하세요"

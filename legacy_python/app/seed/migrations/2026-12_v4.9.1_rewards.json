@@ -1,0 +1,28 @@
+{
+  "id": "v4.9.1-rewards",
+  "phase": "after_stations",
+  "description": "게임별 포인트 표 적용(선생님 결정 2026-12-22). 현장 게임 승리 = 기본 보상(패배) x 승리 배수 3",
+  "steps": [
+    {"op": "set_rewards",
+     "game_limit": 1,
+     "games": {
+       "g_typing_magic": [0, 30, 50, 80],
+       "g_code_breaker": [0, 30, 50, 80],
+       "g10-bell-memory": [0, 30, 50, 80],
+       "g_memory_cards": [0, 20, 40, 60],
+       "g_snow_maze": [0, 20, 40, 60],
+       "g_spot_diff": [0, 20, 40, 60],
+       "g_jewel_pop": [0, 20, 40, 60],
+       "g_catch_gifts": [0, 10, 20, 40],
+       "g_elf_tap": [0, 10, 20, 40],
+       "g_santa_run": [0, 10, 20, 40]
+     },
+     "win_mult": 3,
+     "station_limit": 2,
+     "stations": {
+       "st_monkey": 40, "st_swing": 40,
+       "st_bowling": 20, "st_darts": 20, "st_stick": 20, "st_ice": 20, "st_bone": 20,
+       "st_jenga": 20, "st_pool": 20, "st_turtle": 20
+     }}
+  ]
+}
