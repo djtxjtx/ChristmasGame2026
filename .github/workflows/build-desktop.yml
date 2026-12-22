@@ -5,6 +5,11 @@ name: 데스크톱 실행 파일 빌드
 
 on:
   workflow_dispatch:
+    inputs:
+      release_id:
+        description: "(선택) 결과 zip 을 올릴 초안(draft) 릴리스 번호"
+        required: false
+        default: ""
   push:
     tags: ["v*"]
 
@@ -26,6 +31,7 @@ jobs:
         run: python -m pip install --only-binary=cryptography -r requirements.txt pyinstaller pytest
       - name: 백엔드 빠른 테스트
         run: python -m pytest -q tests/test_api.py
+        timeout-minutes: 15
       - name: exe 빌드
         run: python -m PyInstaller --noconfirm ChristmasGame.spec
       - name: zip 만들기
@@ -39,6 +45,15 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: legacy_python/dist/ChristmasGame2026_Windows.zip
+      - name: 초안 릴리스에 올리기 (release_id 를 넣은 경우만)
+        if: inputs.release_id != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -sSf -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/zip" \
+            --data-binary @dist/ChristmasGame2026_Windows.zip \
+            "https://uploads.github.com/repos/${{ github.repository }}/releases/${{ inputs.release_id }}/assets?name=ChristmasGame2026_Windows.zip" > /dev/null
 
   macos:
     strategy:
@@ -63,6 +78,7 @@ jobs:
         run: python -m pip install --only-binary=cryptography -r requirements.txt pyinstaller pytest
       - name: 백엔드 빠른 테스트
         run: python -m pytest -q tests/test_api.py
+        timeout-minutes: 15
       - name: .app 빌드
         run: python -m PyInstaller --noconfirm ChristmasGame_mac.spec
       - name: 실행 확인 (서버가 뜨는지)
@@ -91,3 +107,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: legacy_python/dist/ChristmasGame2026_Mac_${{ matrix.arch }}.zip
+      - name: 초안 릴리스에 올리기 (release_id 를 넣은 경우만)
+        if: inputs.release_id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -sSf -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/zip" \
+            --data-binary @dist/ChristmasGame2026_Mac_${{ matrix.arch }}.zip \
+            "https://uploads.github.com/repos/${{ github.repository }}/releases/${{ inputs.release_id }}/assets?name=ChristmasGame2026_Mac_${{ matrix.arch }}.zip" > /dev/null

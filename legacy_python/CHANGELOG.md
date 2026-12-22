@@ -1,5 +1,9 @@
 # 변경 이력
 
+## 4.8.2 — 2026-12-22 (Mac 실행 파일 빌드 수리)
+- **Mac 에서 서버 주소 찾기가 멈추던 문제**(`app/netinfo.py`): 컴퓨터 이름으로 IP 를 찾는 조회가 Mac 에서 한 번에 30초 넘게 걸려, 주소가 필요한 화면·QR 마다 오래 멈추고 Mac 빌드의 자동 시험이 70분 넘게 끝나지 않았음 → 이 조회를 처음 한 번만 백그라운드로 하고 최대 2초만 기다림. Windows 는 조회가 바로 끝나 동작이 같음.
+- 빌드 워크플로: 시험 단계 15분 제한, 초안 릴리스에 zip 올리기(선택).
+
 ## 4.8.1 — 2026-12-17 (안정화 — 새 기능 없음, 오류 전수 점검과 수리)
 학생 계정·게임 기록·포인트·랭킹·마켓 데이터와 DB 열은 지우지 않았습니다. 새 표 `client_errors`(오류 기록)만 `CREATE TABLE IF NOT EXISTS` 로 추가. 자세한 보고서: `docs/v4.8.1_안정화_점검_보고서.md`.
 - **아이폰 관리자 로그인 왼쪽 잘림 수리**(`static/admin/admin_login.html`, `admin_pixel.css`): 입력 칸이 flex 기본 폭 때문에 상자를 넘치고(375px 에서 111px), 가운데 정렬이 넘친 왼쪽을 잘라냈음 → `width:min(420px, 100% - 32px)`·`max-width:100%`·`box-sizing:border-box`·`margin:auto`·`justify-content:safe center`·입력 `min-width:0`.
