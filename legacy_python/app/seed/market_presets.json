@@ -1,0 +1,12 @@
+{
+  "_comment": "v4.9.0 준비된 상품 그림(선생님이 만든 픽셀 그림, app/seed/market_items/<key>.png). 가격은 없다 — 관리자가 가격을 넣어 추가할 때만 상품이 된다. 이름은 추가할 때 바꿀 수 있다.",
+  "items": [
+    {"key": "candy", "name": "사탕"},
+    {"key": "jelly", "name": "젤리"},
+    {"key": "tteokbokki", "name": "떡볶이"},
+    {"key": "chicken", "name": "치킨"},
+    {"key": "cup_ramen", "name": "컵라면"},
+    {"key": "pizza", "name": "피자"},
+    {"key": "hot_cocoa_marshmallow", "name": "마시멜로 핫초코"}
+  ]
+}

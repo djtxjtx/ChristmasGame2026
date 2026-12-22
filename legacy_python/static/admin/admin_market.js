@@ -13,6 +13,9 @@
 
   function tab(main, every) {
     main.appendChild(h('h2', {}, '🎅 산타 마켓'));
+    main.appendChild(window.XKioskPanel.build({ api: api,   // v4.9.0
+      ask: function (text, _yes, fn) { if (confirm(text)) fn(); },
+      fail: function (d) { alert(d.error || '키오스크를 열지 못했습니다. 다시 눌러 주세요.'); } }));
     var bar = h('div', { cls: 'row', id: 'mk-subnav' });
     var body = h('div', { id: 'mk-body' });
     main.appendChild(bar); main.appendChild(body);
@@ -187,7 +190,7 @@
     var codeBox = h('div', { id: 'mk-pair-box' });
     box.appendChild(h('div', { cls: 'panel' },
       h('h3', {}, '새 키오스크 연결'),
-      h('p', { cls: 'small muted' }, '태블릿에서 /kiosk 를 열고 아래 6자리 코드를 누르거나, QR 을 찍으세요. 코드는 5분 동안 한 번만 쓸 수 있습니다. 키오스크로 연결된 기기는 키오스크 기능만 쓸 수 있습니다(관리자 화면 불가).'),
+      h('p', { cls: 'small muted' }, '관리자로 로그인하지 않은 태블릿을 연결할 때 씁니다. 태블릿에서 /kiosk 를 열고 아래 6자리 코드를 누르거나, QR 을 찍으세요. 코드는 5분 동안 한 번만 쓸 수 있습니다. 키오스크로 연결된 기기는 키오스크 기능만 쓸 수 있습니다(관리자 화면 불가).'),
       h('div', { cls: 'row' }, name, h('button', { id: 'mk-pair', onclick: function () {
         api('POST', '/api/admin/market/pair', { name: name.value }).then(function (r) {
           if (!r.ok) { alert(r.error || '실패했습니다.'); return; }

@@ -4,6 +4,8 @@
 - 키오스크·관리 화면 API 는 X-CG 헤더 + 학원 Wi-Fi(사설 주소) + 각자의 HttpOnly 쿠키(xmas_kiosk / xmas_market)가 모두 맞아야 한다.
 - 키오스크 쿠키·관리 화면 쿠키로는 관리자 API 가 열리지 않는다(server.admin_required 가 403). 서로의 API 도 열리지 않는다.
 - 키오스크 응답에는 다른 학생의 코인을 넣지 않는다(이름 버튼은 이름·동명이인 학년만). PIN 해시·토큰은 어떤 응답에도 없다.
+- v4.9.0 관리자로 들어온 기기는 연결 코드·직원 PIN 없이 바로 키오스크로 열 수 있다(/api/admin/market/open_here).
+  학생용으로 열면 그 브라우저의 관리자 로그인은 끝난다.
 - 꺼진 운영 방식의 화면·API 는 열리지 않는다(market_mode: staff | kiosk | both).
 - /market-staff(v4.2.0 직원 화면)는 v4.2.2 에서 없앴다 → /santa-market 안내만 한다.
 """
@@ -12,7 +14,7 @@ import os
 import re
 
 import qrcode
-from flask import Response, jsonify, request, send_from_directory
+from flask import Response, jsonify, request, send_from_directory, session
 
 from . import config, db, market, netinfo
 from .market import MarketError
@@ -130,6 +132,11 @@ def register(app, helpers):
     def kiosk_students(dev):
         return ok(students=market.kiosk_students(request.args.get("band")))
 
+    @app.route("/api/kiosk/find", methods=["POST"])
+    @kiosk_api
+    def kiosk_find(dev):
+        return ok(student=market.kiosk_find(body().get("login_id")))
+
     @app.route("/api/kiosk/verify", methods=["POST"])
     @kiosk_api
     def kiosk_verify(dev):
@@ -216,7 +223,7 @@ def register(app, helpers):
     @staff_api
     def staff_config(ss):
         return ok(quick_amounts=market.amounts("market_quick_amounts"), plus_amounts=market.amounts("market_plus_amounts"),
-                  student_pin=bool(market.setting("market_student_pin")), refund_min=int(market.setting("market_refund_min") or 0),
+                  student_pin=bool(market.setting("market_student_pin")), refund_min=int(market.setting("market_refund_min") or 0), admin=helpers["is_admin"](),
                   expires_at=ss["expires_at"], server_now=market.now(), **market.public_config())
 
     @app.route("/api/market/staff/menu")
@@ -311,6 +318,29 @@ def register(app, helpers):
     def adm_market_settings():
         return ok(settings=market.save_settings(body()), message="저장했습니다.")
 
+    @app.route("/api/admin/market/open_here", methods=["POST"])
+    @adm
+    def adm_open_here():
+        """v4.9.0 지금 이 기기(아이패드)를 키오스크로 연다. screen: kiosk(학생이 직접) | staff(선생님이 결제).
+        학생용은 학생이 만지는 기기이므로 이 브라우저의 관리자·선생님·학생 로그인을 모두 끝낸다."""
+        screen = body().get("screen")
+        if screen == "staff":
+            resp = ok(url="/santa-market")
+            resp.set_cookie(STAFF_COOKIE, market.open_staff_here(request.remote_addr or "?"), max_age=market.STAFF_SESSION_ADMIN_SEC,
+                            httponly=True, samesite="Strict", path="/")
+            return resp
+        if screen != "kiosk":
+            return err("어떤 키오스크를 열지 골라 주세요.")
+        from . import staff, station_api
+        tok, name = market.open_kiosk_here(request.cookies.get(KIOSK_COOKIE), body().get("name"))
+        market.staff_logout(request.cookies.get(STAFF_COOKIE))
+        session.clear()
+        resp = ok(url="/kiosk", device_name=name)
+        for ck in (STAFF_COOKIE, staff.COOKIE, station_api.TEACHER_COOKIE):
+            resp.delete_cookie(ck, path="/")
+        resp.set_cookie(KIOSK_COOKIE, tok, max_age=KIOSK_COOKIE_SEC, httponly=True, samesite="Strict", path="/")
+        return resp
+
     @app.route("/api/admin/market/staff_pin", methods=["POST"])
     @adm
     def adm_market_pin():
@@ -345,7 +375,15 @@ def register(app, helpers):
                 except UploadError as e:
                     raise MarketError(str(e))
             return b, key
-        return body(), None
+        b = body()
+        if b.get("preset"):   # v4.9.0 준비된 상품 그림
+            return b, market.save_image(market.preset_data(str(b["preset"])), "preset.png")
+        return b, None
+
+    @app.route("/api/admin/market/presets/<key>.png")
+    @adm
+    def adm_preset_png(key):
+        return Response(market.preset_data(key), mimetype="image/png", headers={"Cache-Control": "private, max-age=3600"})
 
     @app.route("/api/admin/market/items", methods=["POST"])
     @adm

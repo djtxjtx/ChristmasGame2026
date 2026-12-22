@@ -166,8 +166,8 @@
       text: '알릴 내용을 쓰고, 미리 보기를 확인한 다음 올리기를 누르세요. 다 알렸으면 내리기를 누르세요.' },
     stations: { pics: [['🎲', '테이블 카드 보기'], ['📝', '[결과 넣기] 누르기'], ['🏆', '이긴 학생 고르기']],
       text: '경기가 끝난 테이블 카드에서 결과 넣기를 누르고, 화면에서 결과를 고른 뒤 저장하세요.' },
-    market: { pics: [['🛒', '[결제 화면 열기]'], ['🧾', '최근 결제 보기'], ['↩', '잘못된 결제는 [환불하기]']],
-      text: '결제 화면 열기를 누르면 산타 마켓 계산 화면이 열려요. 잘못 결제했으면 아래 목록에서 환불하기를 누르세요.' },
+    market: { pics: [['📱', '키오스크 고르기'], ['🏷', '상품과 가격 정하기'], ['↩', '잘못된 결제는 [환불하기]']],
+      text: '학생용이나 선생님용 키오스크 버튼을 누르면 이 기기가 키오스크가 돼요. 상품과 가격도 여기서 정해요. 잘못 결제했으면 아래 목록에서 환불하기를 누르세요.' },
     status: { pics: [['📊', '숫자 카드 보기'], ['🔄', '저절로 새로 바뀌어요']],
       text: '오늘 행사의 숫자를 크게 보여 줘요. 저절로 새로 바뀌어요.' },
     santa: { pics: [['⏱', '몇 분 동안 할지 고르기'], ['✖️', '몇 배로 줄지 고르기'], ['🎅', '[시작] 누르기']],
@@ -647,14 +647,101 @@
   };
 
   /* ---- 산타 마켓 ---- */
+  // v4.9.0 상품·가격: 가격 바꾸기, 품절, 상품 추가(이름·가격·사진). 재고·1인 제한·카테고리는 전문가 모드.
+  function marketItems() {
+    var p = el('div', 'panel'); p.id = 'm-items';
+    var list = el('div', ''), ready = el('div', ''); ready.id = 'm-ready';
+    add(p, el('h3', '', '🏷 상품과 가격'), el('p', 'hint', '여기서 정한 가격이 두 키오스크에 똑같이 나와요.'), list, ready,
+      add(el('div', 'row'), btn('➕ 상품 추가', '', addItem, 'm-add')));
+    function done(d, text) { if (!d.ok) { say(friendly(d), true); return false; } say(text); draw(d.items || [], d.presets || []); return true; }
+    function picture(it) {
+      var pic = el(it.image ? 'img' : 'span', it.image ? '' : 'noimg', it.image ? null : '🍪');
+      if (it.image) { pic.src = it.image; pic.alt = ''; }
+      return pic;
+    }
+    function priceInput(name, value) {
+      var pr = el('input', 'm-price'); pr.type = 'text'; pr.inputMode = 'numeric'; pr.maxLength = 6; pr.value = value;
+      pr.setAttribute('aria-label', name + ' 가격');
+      return pr;
+    }
+    function drawReady(presets) {   // 준비된 그림: 가격을 넣어 추가해야 팔기 시작
+      ready.textContent = '';
+      ready.hidden = !presets.length;
+      if (!presets.length) return;
+      add(ready, el('h3', '', '🖼 준비된 상품'), el('p', 'hint', '가격을 쓰고 [팔기 시작]을 누르면 키오스크에 나와요.'));
+      presets.forEach(function (x) {
+        var pr = priceInput(x.name, ''); pr.placeholder = '가격';
+        var row = add(el('div', 'list-row m-item'), picture(x), el('span', 'tx', x.name), pr, el('span', '', '코인'),
+          btn('팔기 시작', 'main', function () {
+            if (!+digits(pr.value)) { say(x.name + ' 가격을 숫자로 써 주세요.', true); return; }
+            api('POST', '/api/admin/market/items', { name: x.name, price: digits(pr.value), on_sale: true, preset: x.key })
+              .then(function (d) { done(d, '✅ ' + x.name + '을(를) ' + digits(pr.value) + '코인에 팔기 시작했어요.'); });
+          }));
+        row.setAttribute('data-preset', x.key);
+        ready.appendChild(row);
+      });
+    }
+    function draw(items, presets) {
+      // 다른 상품에 쓰던 가격이 다시 그릴 때 지워지지 않게 잠깐 보관
+      var typed = {};
+      Array.prototype.forEach.call(p.querySelectorAll('[data-preset]'), function (r) { typed[r.getAttribute('data-preset')] = r.querySelector('input').value; });
+      drawReady(presets);
+      Array.prototype.forEach.call(p.querySelectorAll('[data-preset]'), function (r) { r.querySelector('input').value = typed[r.getAttribute('data-preset')] || ''; });
+      list.textContent = '';
+      items = items.filter(function (x) { return !x.archived; });
+      if (!items.length) list.appendChild(el('p', '', '아직 파는 상품이 없어요. 아래에서 골라 주세요.'));
+      items.forEach(function (it) {
+        var pr = priceInput(it.name, it.price);
+        var row = add(el('div', 'list-row m-item'), picture(it),
+          el('span', 'tx', it.name + (!it.on_sale ? ' (판매 안 함)' : it.sold_out ? ' (품절)' : '')), pr, el('span', '', '코인'),
+          btn('가격 저장', '', function () {
+            api('POST', '/api/admin/market/items/' + it.id, { price: digits(pr.value) }).then(function (d) { done(d, '✅ ' + it.name + ' 가격을 ' + digits(pr.value) + '코인으로 바꿨어요.'); });
+          }),
+          btn(it.manual_sold_out ? '다시 판매' : '품절', '', function () {
+            api('POST', '/api/admin/market/items/' + it.id, { sold_out: !it.manual_sold_out }).then(function (d) { done(d, it.manual_sold_out ? '✅ 다시 팔아요.' : '✅ 품절로 바꿨어요.'); });
+          }));
+        row.setAttribute('data-item', String(it.id));
+        list.appendChild(row);
+      });
+    }
+    function addItem() {
+      openDlg(function (box) {
+        function field(id, label, type) {
+          var i = el('input', 'big-in'); i.id = id; i.type = type;
+          add(box, add(el('label', ''), el('b', '', label), i));
+          return i;
+        }
+        add(box, el('h2', '', '➕ 상품 추가'));
+        var n = field('m-new-name', '상품 이름', 'text'); n.maxLength = 30;
+        var c = field('m-new-price', '가격(코인)', 'text'); c.inputMode = 'numeric'; c.maxLength = 6;
+        var f = field('m-new-file', '그림 (안 넣어도 돼요)', 'file'); f.accept = 'image/png,image/jpeg,image/webp';
+        var bad = el('p', 'warn', ''); bad.setAttribute('role', 'alert');
+        var save = btn('저장', 'main', function () {
+          var fd = new FormData();
+          fd.append('name', n.value.trim()); fd.append('price', digits(c.value)); fd.append('on_sale', '1');
+          if (f.files[0]) fd.append('file', f.files[0]);
+          save.disabled = true;
+          fetch('/api/admin/market/items', { method: 'POST', credentials: 'same-origin', headers: { 'X-CG': '1' }, body: fd })
+            .then(function (r) { return r.json(); }).catch(function () { return { ok: false }; }).then(function (d) {
+              save.disabled = false;
+              if (!d.ok) { bad.textContent = '⚠️ ' + friendly(d); return; }
+              closeDlg(); done(d, '✅ ' + n.value.trim() + ' 상품을 추가했어요.');
+            });
+        }, 'm-new-save');
+        add(box, bad, add(el('div', 'row'), save, btn('취소', '', closeDlg)));
+      });
+    }
+    api('GET', '/api/admin/market').then(function (d) { if (d.ok) draw(d.items || [], d.presets || []); });
+    return p;
+  }
   SCREENS.market = function () {
     setTitle('🎅 산타 마켓');
     var box = el('div', ''); add(screen, box);
     api('GET', '/api/admin/market/dashboard').then(function (d) {
-      if (!d.enabled) { box.appendChild(el('p', 'say', '산타 마켓이 꺼져 있어요. 켜려면 전문가 모드에서 바꿔 주세요.')); return; }
-      add(box, add(el('div', 'row'), btn('🛒 결제 화면 열기', 'main', function () { window.open('/santa-market', '_blank'); }, 'm-open')),
-        el('p', 'hint', '새 창에서 결제 화면이 열려요. 직원 비밀번호가 필요할 수 있어요.'),
-        el('p', 'say', '오늘 결제 ' + d.today_payments + '건 · 코인 ' + d.today_coins + '개'));
+      box.appendChild(window.XKioskPanel.build({ api: api, ask: ask, fail: function (x) { say(friendly(x), true); } }));   // v4.9.0
+      if (!d.enabled) { box.appendChild(el('p', 'say', '지금은 산타 마켓이 꺼져 있어요. 키오스크를 열면 저절로 켜져요.')); }
+      else box.appendChild(el('p', 'say', '오늘 결제 ' + d.today_payments + '건 · 코인 ' + d.today_coins + '개'));
+      add(box, marketItems());
       var lp = add(el('div', 'panel'), el('h3', '', '최근 결제 · 환불'));
       lp.id = 'm-recent';
       add(box, lp);

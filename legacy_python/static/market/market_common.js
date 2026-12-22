@@ -64,7 +64,7 @@
         msg.textContent = '';
         if (k === 'C') v = v.slice(0, -1);
         else if (k === 'OK') { go(); return; }
-        else if (v.length < (opts.max || 8)) { v = (v === '0' && !opts.mask) ? k : v + k; }
+        else if (v.length < (opts.max || 8)) { v = (v === '0' && !opts.mask && (opts.min || 1) === 1) ? k : v + k; }
         paint();
         if (opts.auto && v.length === opts.max) go();
       });

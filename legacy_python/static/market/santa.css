@@ -11,6 +11,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .sm-top .sp { flex: 1; }
 .sm-status { font-size: .85rem; opacity: .9; }
 .sm-small { min-height: 48px; padding: 4px 12px; border: 0; border-radius: 12px; background: rgba(255,255,255,.2); color: #fff; font-weight: 700; }
+a.sm-small { display: inline-flex; align-items: center; text-decoration: none; }
 .sm-login { max-width: 460px; margin: 0 auto; padding: 24px 16px; text-align: center; }
 .sm-login h1 { font-size: 1.5rem; }
 .sm-sub { color: var(--muted); margin: 6px 0; }

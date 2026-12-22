@@ -1,0 +1,138 @@
+/* v4.9.0 픽셀 아트 테마 — 산타 마켓 키오스크 두 가지(학생용 /kiosk, 선생님용 /santa-market) 스킨.
+ * kiosk.css·santa.css 뒤에 불러와 모양만 덮어쓴다(기능·배치 그대로). 그림·폰트는 /static/common/pixel/ 안의 파일만.
+ * 상품 그림은 관리자가 올린 것을 그대로 보인다. 마켓 이름·가격·문구는 여기에 넣지 않는다. */
+@font-face { font-family: "PixelKR"; src: url("/static/common/pixel/font/Galmuri11.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "PixelKR"; src: url("/static/common/pixel/font/Galmuri11-Bold.woff2") format("woff2"); font-weight: 600 900; font-display: swap; }
+:root {
+  --px-ink: #2a1638; --px-cream: #fff6dd; --px-gold: #ffc83d; --px-red-d: #8c1525; --px-green-d: #1b5e2c;
+  --px-font: "PixelKR", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  --ink: #2a1638; --muted: #6b5a73; --line: #e2c896; --red: #c9252f; --red-d: #8c1525; --green: #23803f; --green-d: #1b5e2c; --gold: #ffc83d; --bg: #1c1240;
+}
+body.kiosk, body.santa {
+  font-family: var(--px-font); background-color: #1c1240;
+  background-image: url("/static/common/pixel/img/stars.svg"), linear-gradient(180deg, #160d36 0%, #2d1b69 45%, #4b2a8c 80%, #6a3fa6 100%);
+  background-size: 192px 192px, 100% 100%; background-attachment: fixed;
+}
+body.kiosk::before {   /* 내리는 눈(터치 통과) */
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .6;
+  background: url("/static/common/pixel/img/snow.svg") 0 0 / 288px 288px; animation: mp-snow 18s linear infinite;
+}
+@keyframes mp-snow { to { background-position: 40px 288px; } }
+.k-screen, .k-top { position: relative; z-index: 1; }
+
+/* ---------- 상자 ---------- */
+.k-cart, .k-box, .sm-card, .sm-box, .k-id, .sm-login {
+  border-style: solid; border-width: 12px; border-radius: 0; background: transparent; box-shadow: none; padding: 8px;
+  border-image: url("/static/common/pixel/img/frame_cream.svg") 4 fill / 12px stretch; color: var(--px-ink);
+}
+.k-card, .k-names button, .k-bands button, .k-cho button, .k-kb button, .mk-pad-k, .k-kbtext, .sm-stu, .sm-bands button, .sm-menu button, .sm-q, .sm-memo, .k-id input,
+.k-seg button {
+  border-style: solid; border-width: 8px; border-radius: 0; background: transparent; padding: 2px 6px;
+  border-image: url("/static/common/pixel/img/frame_paper.svg") 4 fill / 8px stretch; color: var(--px-ink);
+}
+.k-top, .sm-top, .mk-toast {
+  border-style: solid; border-width: 8px; border-radius: 0; background: transparent; color: #fff;
+  border-image: url("/static/common/pixel/img/frame_night.svg") 4 fill / 8px stretch;
+}
+.k-top { padding: 2px 84px 2px 12px; }
+.k-dev { color: #e6defa; }
+
+/* ---------- 버튼: 눌리는 픽셀 버튼 ---------- */
+.k-big, .k-ghost, .sm-pay, .sm-ghost, .sm-small, .mk-pad-k.ok, .mk-pad-k.del, .k-line button, .k-langs button, .k-tabs button, .sm-quick button, .sm-o button, .sm-so button {
+  border-style: solid; border-width: 8px 8px 12px; border-radius: 0; background: transparent; box-shadow: none;
+  border-image: url("/static/common/pixel/img/frame_btn_ghost.svg") 4 4 6 fill / 8px 8px 12px stretch; color: var(--px-ink);
+}
+.k-big, .sm-pay { border-image-source: url("/static/common/pixel/img/frame_btn_red.svg"); color: #fff; text-shadow: 0 2px 0 var(--px-red-d); }
+.k-big:active, .sm-pay:active, .k-ghost:active, .sm-ghost:active, .k-card:active, .k-names button:active, .k-bands button:active, .mk-pad-k:active, .sm-stu:active { transform: translateY(3px); box-shadow: none; }
+.k-big:disabled, .sm-pay:disabled { background: transparent; filter: grayscale(.85); opacity: .6; }
+.mk-pad-k.ok, #id-next, #confirm-ok, #confirm-pay { border-image-source: url("/static/common/pixel/img/frame_btn_green.svg"); color: #fff; text-shadow: 0 2px 0 var(--px-green-d); }
+.k-cho button.on, .k-tabs button.on, .k-langs button.on, .sm-bands button.on, .sm-quick button, .k-kb button.wide, .k-seg button.on {
+  border-image-source: url("/static/common/pixel/img/frame_btn_gold.svg"); border-image-slice: 4 4 6 fill; background: transparent; color: var(--px-ink);
+}
+.k-tabs button, .k-langs button, .sm-small { border-image-source: url("/static/common/pixel/img/frame_btn_night.svg"); color: #fff; }
+.sm-quick button.plus { border-image-source: url("/static/common/pixel/img/frame_btn_ghost.svg"); }
+.k-line button { padding: 0; line-height: 1; }
+.sm-o button { color: var(--red); }
+.sm-so button.out { border-image-source: url("/static/common/pixel/img/frame_btn_night.svg"); background: transparent; color: #fff; }
+
+/* ---------- 학생용: 처음 화면 ---------- */
+.k-start { gap: 18px; padding-bottom: 0; overflow: hidden; }
+.k-start::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 34%; z-index: -1; image-rendering: pixelated;
+  background: url("/static/common/pixel/img/bg_night_village.png") center bottom / cover no-repeat; }
+.k-start .px-lights { position: absolute; top: 0; left: 0; right: 0; height: 48px; background: url("/static/common/pixel/img/star_lights.png") 0 0 / auto 48px repeat-x; image-rendering: pixelated; }
+.k-title { color: var(--px-gold); letter-spacing: .02em;
+  text-shadow: 4px 0 0 var(--px-ink), -4px 0 0 var(--px-ink), 0 4px 0 var(--px-ink), 0 -4px 0 var(--px-ink), 3px 3px 0 var(--px-ink), -3px 3px 0 var(--px-ink), 0 9px 0 var(--px-red-d), 4px 9px 0 var(--px-red-d), -4px 9px 0 var(--px-red-d); }
+#start-btn { min-height: 104px; min-width: min(460px, 90%); font-size: 2.2rem; }
+.k-closed { border-radius: 0; background: #2b1d5c; box-shadow: 0 0 0 4px var(--px-ink), inset 0 0 0 4px #4a3690; }
+.px-cast { display: flex; align-items: flex-end; justify-content: center; gap: clamp(8px, 3vw, 36px); width: 100%; margin-top: auto; padding-bottom: 14px; pointer-events: none; }
+.px-cast img { width: clamp(48px, 11vw, 124px); image-rendering: pixelated; }
+.px-cast img.big { width: clamp(84px, 19vw, 210px); }
+.px-cast img.bob { animation: mp-bob 1.2s steps(2) infinite; }
+.px-cast img.bob:nth-child(4) { animation-delay: .3s; }
+@keyframes mp-bob { 50% { transform: translateY(-6px); } }
+
+/* ---------- 학생용: 아이디·이름·비밀번호 ---------- */
+.k-screen h1, .k-screen h2 { color: var(--px-gold); text-shadow: 0 3px 0 var(--px-ink), 3px 0 0 var(--px-ink), -3px 0 0 var(--px-ink), 0 -3px 0 var(--px-ink); }
+.k-id h2, .k-box h2 { color: var(--px-ink); text-shadow: none; }
+.k-id { margin-top: 12px; }
+.k-id input { min-height: 88px; }
+.k-id input:focus, .sm-q:focus, .sm-memo:focus { outline: none; border-image-source: url("/static/common/pixel/img/frame_sel.svg"); }
+.k-id-hint { color: var(--muted); }
+.k-id-msg { color: var(--red); }
+.k-id input::placeholder, .sm-q::placeholder, .sm-memo::placeholder { color: #85728f; font-size: .7em; }
+.k-id .k-big { min-width: min(320px, 100%); }
+.mk-pad-dots { font-family: system-ui, sans-serif; }
+
+/* ---------- 학생용: 메뉴 ---------- */
+.k-menu { color: var(--px-ink); }
+.k-card { padding: 4px; filter: drop-shadow(0 5px 0 rgba(13, 8, 32, .45)); }
+.k-card .img { border-radius: 0; background: #e6f4ff; box-shadow: inset 0 -8px 0 #fff; object-fit: contain; }
+.k-card .pr, .k-line .pr, .k-cart-sum b { font-variant-numeric: tabular-nums; }
+.k-card.soldout { filter: grayscale(1); }
+.k-card .so, .k-card .cnt { border-radius: 0; box-shadow: 0 0 0 3px var(--px-ink); }
+.k-card .cnt { top: 4px; right: 4px; }
+.k-card .al { color: #8a4b00; font-family: system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif; }
+.k-line { border-bottom: 3px dotted var(--line); }
+.k-cart-sum { border-top: 4px solid var(--px-ink); padding-top: 8px; }
+.k-cart .k-pay { padding: 4px 8px; }
+
+/* ---------- 학생용: 완료 ---------- */
+.k-orderno { border-radius: 0; background: #23803f; padding: 18px 48px 10px; box-shadow: 0 0 0 6px var(--px-ink), inset 0 6px 0 #6fd884, inset 0 -8px 0 var(--px-green-d), 0 14px 0 6px rgba(13, 8, 32, .5); }
+.k-done-title { color: var(--px-gold); }
+.k-over, .sm-over { background: rgba(22, 13, 54, .86); }
+.k-warn, .sm-warn, .sm-closed { border-radius: 0; box-shadow: 0 0 0 3px var(--px-ink); }
+
+/* ---------- 선생님용 ---------- */
+.sm-top { padding: 2px 6px; }
+.sm-top b { color: var(--px-gold); }
+.sm-main { padding-top: 10px; }
+.sm-login { margin: 24px auto; width: min(480px, calc(100% - 24px)); }
+.sm-login h1 { color: var(--red); }
+.sm-steps span { border-radius: 0; background: #2b1d5c; color: #e6defa; box-shadow: 0 0 0 3px var(--px-ink); }
+.sm-steps { gap: 10px; padding: 3px; }
+.sm-steps span.on { background: var(--px-gold); color: var(--px-ink); }
+.sm-menu button.picked { border-image-source: url("/static/common/pixel/img/frame_sel.svg"); background: transparent; }
+.sm-amount { font-variant-numeric: tabular-nums; }
+.sm-o, .sm-so { border-bottom: 3px dotted var(--line); }
+.sm-o .src { border-radius: 0; }
+.sm-rec li { border-radius: 0; }
+.sm-who { border-bottom: 4px solid var(--px-ink); }
+.sm-done .sm-box { text-align: center; }
+
+@media (max-width: 480px) { .k-box, .sm-card, .k-cart { padding: 2px; } .sm-top { flex-wrap: wrap; } }
+@media (prefers-reduced-motion: reduce) { body.kiosk::before, .px-cast img.bob { animation: none; } }
+
+/* 처음 화면: 제목·버튼은 가운데, 마을 그림은 아래 */
+.k-start { padding-top: 64px; }
+.k-title { margin-top: auto; }
+/* 별 무늬 위 글자는 바탕을 깔아 읽기 쉽게, 한글은 낱말 중간에서 줄이 바뀌지 않게 */
+.k-sentence { background: #1c1240; padding: 6px 18px; }
+.k-confirm, .sm-big, .k-sentence, .k-sub { word-break: keep-all; }
+/* 선생님용 가로 아이패드: 숫자판 옆에 상품·결제 버튼 — 스크롤 없이 한 화면 */
+@media (min-width: 1000px) {
+  #st-2:not([hidden]) { display: grid; grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr auto auto; column-gap: 18px;
+    grid-template-areas: "who who" "amount quick" "preview menu" "pad menu" "pad memo" "pad row"; }
+  #who { grid-area: who; } .sm-amount { grid-area: amount; align-self: center; } #preview { grid-area: preview; } #quick { grid-area: quick; align-self: center; }
+  #amount-pad { grid-area: pad; } #menu-btns { grid-area: menu; align-content: flex-start; margin-top: 0; max-height: 330px; overflow-y: auto; } #memo { grid-area: memo; } #st-2 > .sm-row { grid-area: row; }
+}
+.sm-pad .mk-pad-k.ok { font-size: 1.05rem; padding: 0; white-space: nowrap; }

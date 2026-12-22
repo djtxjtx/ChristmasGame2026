@@ -2,13 +2,14 @@
 <html lang="ko"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f2a45">
+<meta name="theme-color" content="#1c1240">
 <meta name="format-detection" content="telephone=no">
 <title>{{market_name}} 키오스크</title>
-<link rel="stylesheet" href="/static/market/kiosk.css?v=481">
+<link rel="stylesheet" href="/static/market/kiosk.css?v=490">
+<link rel="stylesheet" href="/static/common/pixel/market_pixel.css?v=490">
 </head>
 <body class="kiosk" data-place="market" data-market-name="{{market_name}}">
-<!-- v4.2.0~v4.2.2 키오스크: 학년대 → 이름 → 비밀번호 → 메뉴·장바구니 → 결제 → 주문 번호 + 음성 안내.
+<!-- v4.2.0~v4.2.2 키오스크: 아이디 입력(또는 이름 목록) → 비밀번호 → 메뉴·장바구니 → 결제 → 주문 번호 + 음성 안내.
      다른 학생의 코인은 어디에도 보이지 않는다. 오른쪽 위 구석을 3초 누르면 직원 메뉴(직원 PIN). 모든 글은 textContent. -->
 <div id="corner" class="k-corner" aria-hidden="true"></div>
 <header class="k-top" id="top" hidden><span id="who"></span><span class="sp"></span><span id="devname" class="k-dev"></span></header>
@@ -20,10 +21,23 @@
 </section>
 
 <section id="s-start" class="k-screen k-start" hidden>
+  <div class="px-lights" aria-hidden="true"></div>
   <div class="k-title" id="title">{{market_name}}</div>
   <button type="button" class="k-big" id="start-btn"></button>
   <p class="k-closed" id="closed-msg" hidden></p>
   <div class="k-langs" id="langs"></div>
+  <div class="px-cast" aria-hidden="true"><img src="/static/common/pixel/img/tree_gifts.png" alt=""><img class="bob" src="/static/common/pixel/img/char_elf.png" alt=""><img class="big" src="/static/common/pixel/img/booth.png" alt=""><img class="bob" src="/static/common/pixel/img/char_santa.png" alt=""><img class="bob" src="/static/common/pixel/img/char_snowman.png" alt=""></div>
+</section>
+
+<section id="s-id" class="k-screen" hidden>
+  <form class="k-id" id="id-form" autocomplete="off" novalidate>
+    <h2 id="id-title"></h2>
+    <input id="id-in" type="text" maxlength="20" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">
+    <p class="k-id-hint" id="id-hint"></p>
+    <p class="k-id-msg" id="id-msg" role="alert"></p>
+    <button type="submit" class="k-big" id="id-next"></button>
+  </form>
+  <div class="k-nav"><button type="button" class="k-ghost" id="id-list"></button><button type="button" class="k-ghost" data-home></button></div>
 </section>
 
 <section id="s-band" class="k-screen" hidden>
@@ -85,8 +99,8 @@
   <button type="button" class="k-big" id="idle-go"></button></div></div>
 <div class="k-over" id="o-staff" hidden><div class="k-box k-staff" id="staff-box"></div></div>
 
-<script src="/static/market/market_common.js?v=422"></script>
+<script src="/static/market/market_common.js?v=490"></script>
 <script src="/static/market/hangul.js?v=422"></script>
 <script src="/static/market/voice.js?v=422"></script>
-<script src="/static/market/kiosk.js?v=422"></script>
+<script src="/static/market/kiosk.js?v=490"></script>
 <script src="/static/market/notice_strip.js?v=433"></script></body></html>

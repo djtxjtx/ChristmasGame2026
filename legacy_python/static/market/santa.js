@@ -13,6 +13,7 @@
   function view(name) {
     ['login', 'off', 'main'].forEach(function (v) { $('v-' + v).hidden = v !== name; });
     $('sm-logout').hidden = name !== 'main';
+    if (name !== 'main') $('sm-admin').hidden = true;
   }
   function step(n) {
     $('st-1').hidden = n !== 1; $('st-2').hidden = n !== 2; $('st-pin').hidden = n !== 'pin';
@@ -60,8 +61,9 @@
       document.title = d.name + ' 관리 화면';
       $('closed-banner').hidden = d.open !== false;
       $('closed-banner').textContent = d.open === false ? '⏸ ' + (d.closed_reason || '지금은 마켓이 닫혀 있어요.') : '';
-      $('sm-status').textContent = '로그인 유지 ' + Math.max(0, Math.round((d.expires_at - d.server_now) / 60)) + '분';
+      $('sm-status').textContent = '로그인 유지 ' + keepText(d.expires_at - d.server_now);
       view('main');
+      $('sm-admin').hidden = !d.admin;   // v4.9.0 관리자로 들어온 기기에서만
       paintBands();
       paintQuick();
       loadMenu();
@@ -69,6 +71,7 @@
       resetAll();
     }).catch(function () { MK.toast('📶 서버에 연결할 수 없어요.'); });
   }
+  function keepText(sec) { var m = Math.max(0, Math.round(sec / 60)); return m >= 180 ? Math.round(m / 60) + '시간' : m + '분'; }
   function resetAll() {
     S.stu = null; S.auth = ''; S.amount = ''; S.picked = {}; S.memoTouched = false; S.rid = '';
     $('q').value = ''; S.q = ''; $('memo').value = '';

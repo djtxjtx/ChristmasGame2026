@@ -1,0 +1,16 @@
+/* v4.9.0 관리자 [🎅 산타 마켓] 맨 위 "이 기기를 키오스크로 쓰기" — 쉬운 모드·전문가 모드 공용. 픽셀 테마 그림만 쓴다. */
+@font-face { font-family: "PixelKR"; src: url("/static/common/pixel/font/Galmuri11-Bold.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+.kp { margin: 0 0 20px; }
+.kp h3 { margin: 0 0 6px; }
+.kp-note { margin: 0 0 12px; }
+.kp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; padding: 4px 4px 10px; }
+.kp-card { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 4px 14px; align-items: center; text-align: left; min-height: 132px; padding: 14px 16px;
+  font: inherit; color: #fff; cursor: pointer; touch-action: manipulation; border: 0; border-radius: 0;
+  background: #1c1240 linear-gradient(180deg, #1c1240, #4b2a8c);
+  box-shadow: 0 0 0 4px #2a1638, inset 0 0 0 4px #ffc83d, 0 8px 0 4px rgba(42, 22, 56, .35); }
+.kp-card:active { transform: translateY(3px); }
+.kp-card:disabled { opacity: .55; }
+.kp-card:focus-visible { outline: 4px solid #ff9f1c; outline-offset: 6px; }
+.kp-card img { grid-row: 1 / 3; width: 84px; height: 92px; object-fit: contain; image-rendering: pixelated; }
+.kp-card b { align-self: end; font-family: "PixelKR", system-ui, sans-serif; font-size: 1.25em; line-height: 1.3; color: #ffc83d; overflow-wrap: anywhere; }
+.kp-card span { align-self: start; font-size: .95em; line-height: 1.45; overflow-wrap: anywhere; }
