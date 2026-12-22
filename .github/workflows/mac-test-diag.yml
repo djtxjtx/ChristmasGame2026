@@ -17,9 +17,17 @@ jobs:
           python-version: "3.11"
       - run: python -m pip install --only-binary=cryptography -r requirements.txt pytest
       - name: hostname lookup time
-        run: python -c "import socket,time;t=time.time();h=socket.gethostname();print(h);
-          import sys;
-          exec('try:\n socket.getaddrinfo(h,None,socket.AF_INET)\nexcept Exception as e: print(e)');print('lookup',time.time()-t)"
+        run: |
+          cat > /tmp/h.py <<'PY'
+          import socket, time
+          t = time.time(); h = socket.gethostname(); print(h)
+          try:
+              socket.getaddrinfo(h, None, socket.AF_INET)
+          except Exception as e:
+              print(e)
+          print("lookup", time.time() - t)
+          PY
+          python /tmp/h.py
       - name: tests
         run: python -m pytest -v tests/test_api.py --durations=15 -o faulthandler_timeout=60
         timeout-minutes: 20
