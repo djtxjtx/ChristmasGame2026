@@ -6,14 +6,14 @@
 .help-lang-label { font-weight: 800; font-size: .9rem; color: var(--muted, #5d6779); white-space: nowrap; }
 .help-lang-btns { display: flex; gap: 6px; flex: 1 1 auto; min-width: 0; }
 .help-lang-btn { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 6px; border-radius: 12px; border: 2px solid var(--line, #e3e7ee); background: #fff; color: var(--ink, #1d2433);
-  font-weight: 800; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  font-weight: 800; font-size: .95rem; line-height: 1.15; white-space: normal; overflow-wrap: anywhere; }   /* v4.8.1 말줄임(…) 대신 줄바꿈 */
 .help-lang-btn.on { background: var(--green, #1b7f4b); border-color: var(--green, #1b7f4b); color: #fff; }
 .help-lang.dark .help-lang-label { color: #dfe6f0; }
 .help-lang.dark .help-lang-btn { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.35); color: #fff; }
 .help-lang.dark .help-lang-btn.on { background: #fff; color: var(--ink, #1d2433); border-color: #fff; }
 .help-lang.compact { margin: 4px 0; gap: 4px 6px; }
 .help-lang.compact .help-lang-label { font-size: .8rem; }
-.help-lang.compact .help-lang-btn { min-height: 40px; font-size: .85rem; border-radius: 10px; }
+.help-lang.compact .help-lang-btn { min-height: 44px; font-size: .85rem; border-radius: 10px; }
 
 /* ---------- [?] 버튼 ---------- */
 .help-q { flex: 0 0 auto; width: 44px; height: 44px; min-width: 44px; border-radius: 50%; border: 2px solid rgba(255,255,255,.55); background: rgba(255,255,255,.18); color: #fff;
@@ -57,7 +57,7 @@ html[data-hl="ru"] .howto-cards .hc-pic, html[data-hl="zh"] .howto-cards .hc-pic
 
 /* 소개 화면: 언어 선택 한 줄 */
 .intro .help-lang { margin: 0; }
-.intro-top .help-q { width: 40px; height: 40px; min-width: 40px; font-size: 1.1rem; }
+.intro-top .help-q { width: 44px; height: 44px; min-width: 44px; font-size: 1.1rem; }   /* v4.8.1 학생 버튼 44px 이상 */
 
 /* 내 정보(/me) */
 .me-row { display: flex; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line, #e3e7ee); font-weight: 700; }

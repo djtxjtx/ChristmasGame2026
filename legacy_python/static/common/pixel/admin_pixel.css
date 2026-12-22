@@ -51,7 +51,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--green); out
 
 /* 큰 글씨 로그인 화면: 글씨 크기·대비는 그대로, 상자만 픽셀로 */
 body.login { background: url("/static/common/pixel/img/stars.svg") 0 0 / 160px 160px, linear-gradient(180deg, #160d36, #2d1b69 60%, #4b2a8c); min-height: 100vh; }
-body.login .box { width: min(560px, 92%) !important; border-radius: 0 !important; border: 0 !important; box-shadow: 0 0 0 4px var(--px-ink), 0 0 0 10px #fff, 0 0 0 14px var(--px-ink), 0 18px 0 8px rgba(13, 8, 32, .5) !important; background: #fff; }
+body.login .box { width: min(420px, 100% - 32px) !important; max-width: 100% !important; box-sizing: border-box; border-radius: 0 !important; border: 0 !important; box-shadow: 0 0 0 4px var(--px-ink), 0 0 0 10px #fff, 0 0 0 14px var(--px-ink), 0 18px 0 8px rgba(13, 8, 32, .5) !important; background: #fff; }
 body.login h1 { font-family: "PixelKR", system-ui, sans-serif; font-weight: 400; color: #b0222c; }
 body.login input[type=password], body.login input[type=text], body.login button { border-radius: 0 !important; }
 body.login #go { background: #23894a !important; border-color: var(--px-ink) !important; box-shadow: inset 0 -5px 0 #145226, inset 0 3px 0 #6fd884; }

@@ -1,19 +1,21 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>관리자 로그인</title><link rel="stylesheet" href="/static/admin/admin.css?v=440">
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>관리자 로그인</title><link rel="stylesheet" href="/static/admin/admin.css?v=481">
 <style>
 /* v4.4.0 큰 글씨 로그인 화면(어르신 선생님용): 글자 20px+, 입력 칸·버튼 64px+, 흰 배경 진한 글자 */
-body.login { background:#fff; color:#111; font-size:22px; }
-body.login .box { max-width:560px; margin:40px auto; padding:28px; border:3px solid #111; border-radius:18px; background:#fff; box-shadow:none; }
-body.login h1 { font-size:32px; margin:0 0 16px; }
-body.login p { font-size:22px; line-height:1.5; }
-body.login .pw-row { display:flex; gap:16px; align-items:stretch; flex-wrap:wrap; }
-body.login input[type=password], body.login input[type=text] { flex:1 1 260px; min-height:64px; font-size:26px; padding:10px 14px; border:3px solid #111; border-radius:12px; }
-body.login button { min-height:64px; font-size:22px; padding:10px 18px; border-radius:12px; }
-body.login #show { background:#e8e8e8; color:#111; border:2px solid #555; }
+body.login { background:#fff; color:#111; font-size:22px; justify-content:safe center; align-items:safe center; padding:16px 0; box-sizing:border-box; overflow-x:hidden; }
+/* v4.8.1 아이폰 사파리에서 왼쪽이 잘리던 문제: 상자 폭을 화면 안으로(최대 420px, 양옆 16px), 칸·버튼이 상자보다 넓어지지 않게 */
+body.login .box { width:min(420px, 100% - 32px); max-width:100%; box-sizing:border-box; margin:auto; padding:24px 20px; border:3px solid #111; border-radius:18px; background:#fff; box-shadow:none; }
+body.login .box * { box-sizing:border-box; max-width:100%; }
+body.login h1 { font-size:clamp(24px, 7vw, 32px); margin:0 0 16px; word-break:keep-all; overflow-wrap:anywhere; }
+body.login p { font-size:20px; line-height:1.5; word-break:keep-all; overflow-wrap:anywhere; }
+body.login .pw-row { display:flex; gap:12px; align-items:stretch; flex-wrap:wrap; }
+body.login input[type=password], body.login input[type=text] { flex:1 1 100%; width:100%; min-width:0; min-height:64px; font-size:22px; padding:10px 14px; border:3px solid #111; border-radius:12px; }
+body.login button { min-height:64px; font-size:20px; padding:10px 18px; border-radius:12px; white-space:normal; }
+body.login #show { flex:1 1 100%; background:#e8e8e8; color:#111; border:2px solid #555; }
 body.login #go { width:100%; margin-top:16px; background:#0b4fa3; border-color:#0b4fa3; color:#fff; font-weight:bold; }
 body.login .err { color:#8a0018; font-weight:bold; font-size:22px; min-height:1.5em; }
-</style><link rel="stylesheet" href="/static/common/pixel/admin_pixel.css?v=480"></head>
+</style><link rel="stylesheet" href="/static/common/pixel/admin_pixel.css?v=481"></head>
 <body class="login" data-mode="{{mode}}">
 <form class="box" id="f">
   <h1>🎄 교사용 관리자</h1>

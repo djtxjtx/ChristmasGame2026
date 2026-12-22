@@ -142,7 +142,6 @@ def register_admin(app, helpers):
     def dashboard():
         now = time.time()
         play.expire_idle_sessions()
-        games = play.active_games()
         all_games = db.q("SELECT * FROM games WHERE archived=0 ORDER BY sort_order")
         total_students = db.q1(f"SELECT COUNT(*) AS c FROM students WHERE 1=1{practice.real_students()}")["c"]
         online = db.q1(f"SELECT COUNT(*) AS c FROM students WHERE last_seen>?{practice.real_students()}", (now - 120,))["c"]
@@ -523,7 +522,7 @@ def register_admin(app, helpers):
         if not g:
             return err("게임을 찾을 수 없습니다.", 404)
         b = body()
-        sets, args, impact = {}, [], False
+        sets, impact = {}, False
         for f, lim in GAME_FIELDS_TEXT.items():
             if f in b:
                 v = promo.clean_text(b[f], "long_text" if f in ("description", "howto") else "name")[:lim]
@@ -1410,7 +1409,7 @@ h2 {{ margin:2mm 0; font-size:18pt; }} .sub {{ margin:0 0 2mm; }}
             n = promo.import_zip(f.read(60 * 1024 * 1024 + 1))
         except promo.UploadError as e:
             return err(str(e))
-        except (ValueError, KeyError) as e:
+        except (ValueError, KeyError):
             return err("가져오기 파일 형식이 올바르지 않습니다.")
         return ok(message=f"협찬사 {n}곳의 설정을 가져왔습니다. 기존 협찬사는 삭제하지 않고 보관 처리했습니다.")
 

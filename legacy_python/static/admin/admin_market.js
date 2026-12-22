@@ -82,6 +82,10 @@
         Object.keys(tf).forEach(function (k) { b.market_timing[k] = tf[k].value; });
         api('POST', '/api/admin/market/settings', b).then(function (r) { if (A().result(r, '저장했습니다.')) { box.textContent = ''; settingsView(box); } });
       } }, '💾 설정 저장')));
+      // v4.8.1 담당 선생님 비밀번호로 운영 중이면(v4.6.0) 직원 PIN 은 쓰지 않는다 → 칸을 숨기고 안내만(저장된 값은 그대로)
+      if (s.staff_mode) box.appendChild(h('div', { cls: 'panel', id: 'mk-staff-pin-off' }, h('h3', {}, '🔑 비밀번호'),
+        h('p', { cls: 'small muted' }, '담당 선생님 비밀번호로 운영 중이에요. 산타 마켓 관리 화면·키오스크 직원 메뉴도 [👩‍🏫 담당 선생님]의 산타 마켓 담당자 비밀번호로 들어가요.')));
+      else {
       var pin = h('input', { type: 'password', inputmode: 'numeric', maxlength: 4, id: 'mk-staff-pin', autocomplete: 'new-password', style: 'width:120px' });
       box.appendChild(h('div', { cls: 'panel' },
         h('h3', {}, '🔑 직원 PIN (관리 화면·키오스크 직원 메뉴)'),
@@ -89,6 +93,7 @@
         h('div', { cls: 'row' }, pin, h('button', { id: 'mk-staff-pin-save', onclick: function () {
           api('POST', '/api/admin/market/staff_pin', { pin: pin.value }).then(function (r) { if (A().result(r)) { pin.value = ''; box.textContent = ''; settingsView(box); } });
         } }, 'PIN 바꾸기'))));
+      }
       box.appendChild(h('div', { cls: 'panel row' },
         h('span', { style: 'flex:1' }, '관리 화면: ', h('b', {}, location.origin + '/santa-market'), ' · 키오스크: ', h('b', {}, location.origin + '/kiosk')),
         h('a', { cls: 'btn', href: '/santa-market', target: '_blank' }, '관리 화면 열기')));
@@ -280,7 +285,7 @@
       p.appendChild(h('div', { cls: 'kpis' }, kpi(d.today_payments, '오늘 결제', 'mk-k-pay'), kpi(d.today_coins, '오늘 사용 코인', 'mk-k-coins'),
         kpi(d.today_shortages, '오늘 코인 부족', 'mk-k-short'), kpi(d.low_stock.length, '재고 5개 이하', 'mk-k-low'), kpi(d.devices_online, '사용 중 키오스크')));
       if (d.low_stock.length) p.appendChild(h('div', { cls: 'note' }, '📦 재고가 적어요: ' + d.low_stock.map(function (x) { return x.name + ' ' + x.stock + '개'; }).join(', ')));
-      if (!d.staff_pin_set) p.appendChild(h('div', { cls: 'note red' }, '⚠️ 직원 PIN 이 없어 관리 화면·키오스크 직원 메뉴를 쓸 수 없습니다. [🎅 산타 마켓 → 설정]에서 정해 주세요.'));
+      if (!d.staff_pin_set && !d.staff_mode) p.appendChild(h('div', { cls: 'note red' }, '⚠️ 직원 PIN 이 없어 관리 화면·키오스크 직원 메뉴를 쓸 수 없습니다. [🎅 산타 마켓 → 설정]에서 정해 주세요.'));
     });
   }
 

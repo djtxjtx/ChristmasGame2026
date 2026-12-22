@@ -23,6 +23,7 @@
     timer_enabled: '경기 타이머', timer_ready_sec: '준비 카운트다운(초)', timer_play_sec: '경기 시간(초)', timer_sound: '타이머 소리',
     timer_sound_all: '모든 참가자 휴대폰에서 소리([🔊 소리 켜기] 누른 기기)', timer_auto_call: '시간 끝나면 선생님 자동 호출', allow_finish_first: '[먼저 끝났어요] 버튼', tag: '태그 코드'
   };
+  var STAFF_MODE = false;   // v4.8.1 담당 선생님 비밀번호로 운영 중(v4.6.0) → 예전 비밀번호(공통·테이블별) 칸 숨김
   var ENUM_LABEL = {
     pick_loser: '진 사람 고르기', pick_winner: '이긴 사람 고르기', count: '개수 입력 도우미', manual: '한 명씩 직접',
     more: '많은 쪽 승리', fewer: '적은 쪽 승리', back_once: '1번은 줄 뒤로, 2번째는 빼기', remove: '바로 줄에서 빼기'
@@ -34,7 +35,7 @@
     ['결과 입력', ['result_mode', 'result_question', 'count_label', 'count_win', 'rounds', 'team_mode']],
     ['공간·안전·안내', ['space_required', 'safety_notes', 'tag_placement_note', 'table_card_note']],
     ['경기 타이머', ['timer_enabled', 'timer_ready_sec', 'timer_play_sec', 'timer_sound', 'timer_sound_all', 'timer_auto_call', 'allow_finish_first']],
-    ['이전 방식(v4.1 승리·무승부·패배 코인 — v4.6.0 부터 쓰지 않음, 값만 남겨 둠)', ['coins_win', 'coins_draw', 'coins_lose', 'stars_draw', 'allow_draw']]
+    // v4.8.1: '이전 방식(v4.1 승리·무승부·패배 코인)' 칸 묶음은 v4.6.0 부터 쓰지 않아 화면에서 뺐다(DB 값은 그대로 남음)
   ];
   function show(v) {
     if (v === true) return '켜짐'; if (v === false) return '꺼짐';
@@ -190,6 +191,7 @@
       ph.appendChild(fi); ph.appendChild(h('button', { type: 'button', onclick: function () { fi.click(); } }, '+ 사진 올리기(최대 3장)'));
     }
     box.appendChild(h('fieldset', {}, h('legend', {}, '사진(직접 찍은 테이블 사진만, 없으면 그림으로 표시)'), ph));
+    if (!STAFF_MODE) {   // v4.8.1 담당 선생님 비밀번호로 운영 중이면 숨김
     // 테이블 비밀번호
     var pin = h('input', { type: 'password', inputmode: 'numeric', maxlength: 4, pattern: '[0-9]*', style: 'width:90px', autocomplete: 'off' });
     box.appendChild(h('fieldset', {}, h('legend', {}, '이 테이블만 쓰는 선생님 비밀번호(4자리) — 이전 방식(담당 선생님이 등록되면 쓰지 않음)'),
@@ -197,6 +199,7 @@
       h('div', { cls: 'row' }, pin,
         h('button', { type: 'button', onclick: function () { api('POST', '/api/admin/stations/' + s.id + '/pin', { pin: pin.value }).then(function (d) { if (A().result(d, '저장했습니다. 호출판 로그인이 모두 끊겼어요.')) close(); }); } }, '저장'),
         s.has_own_pin ? h('button', { type: 'button', onclick: function () { if (confirm('테이블 비밀번호를 지우고 공통 비밀번호를 쓸까요?')) api('POST', '/api/admin/stations/' + s.id + '/pin', { pin: '' }).then(function (d) { if (A().result(d)) close(); }); } }, '지우기(공통 사용)') : null)));
+    }
     var save = h('button', { type: 'button', cls: 'primary', onclick: function () {
       var data = { active: act.checked };
       Object.keys(inputs).forEach(function (f) { data[f] = inputs[f]._get(); });
@@ -214,6 +217,7 @@
     var fields = {};
     function topPanel(d) {
       top.textContent = '';
+      STAFF_MODE = !!d.staff_mode;
       var gp = h('input', { type: 'password', inputmode: 'numeric', maxlength: 4, style: 'width:90px', autocomplete: 'off' });
       top.appendChild(h('div', { cls: 'row' },
         h('img', { src: '/api/admin/teacher_calls_qr.png', alt: '호출판 QR', style: 'width:110px;height:110px' }),
@@ -221,7 +225,8 @@
           h('p', { cls: 'small muted' }, '담당 선생님이 이 QR을 휴대폰으로 찍고 선생님 비밀번호 4자리로 들어가요. 호출판에서는 호출 확인·결과 입력·도움 해결·타이머 강제 종료만 할 수 있어요.'),
           h('div', { cls: 'row' }, h('a', { cls: 'btn', href: '/admin/print/teacher_calls', target: '_blank' }, '호출판 QR 인쇄'),
             h('a', { cls: 'btn', href: '/admin/print/stations', target: '_blank' }, '테이블 카드 인쇄'), h('a', { cls: 'btn', href: '/board', target: '_blank' }, '현황판 열기')))));
-      top.appendChild(h('div', { cls: 'row' }, h('b', {}, '공통 선생님 비밀번호(4자리) '), gp,
+      if (STAFF_MODE) top.appendChild(h('p', { cls: 'small muted', id: 'xs-staff-mode' }, '👩‍🏫 담당 선생님 비밀번호로 운영 중이에요. 호출 확인·결과 입력은 담당 선생님 휴대폰(/staff)에서 해요. 예전 공통·테이블 비밀번호는 쓰지 않아요.'));
+      else top.appendChild(h('div', { cls: 'row' }, h('b', {}, '공통 선생님 비밀번호(4자리) '), gp,
         h('button', { type: 'button', onclick: function () { api('POST', '/api/admin/stations/pin', { pin: gp.value }).then(function (r) { if (A().result(r, '저장했습니다. 기존 호출판 로그인은 모두 끊겼어요.')) gp.value = ''; }); } }, '저장'),
         h('span', { cls: 'small ' + (d.global_pin_set ? 'muted' : 'red') }, d.global_pin_set ? '설정됨' : '⚠️ 아직 없음 — 정해야 결과를 넣을 수 있어요')));
       top.appendChild(h('p', { cls: 'small muted' }, '⚠️ 4자리 비밀번호는 짧아서 옆에서 보고 외울 수 있어요. 학생 앞에서 누를 때 가려 주세요. 5번 틀리면 5분 잠기고 여기에 경고가 떠요.'));

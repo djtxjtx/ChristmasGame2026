@@ -8,7 +8,7 @@ import json
 import secrets
 import time
 
-from . import config, db, games_registry
+from . import db, games_registry
 
 TERMINAL = ("completed", "abandoned", "rejected", "expired")
 

@@ -49,7 +49,7 @@ tr.dragging { opacity:.4; }
 .pv-phone { border:10px solid #222; border-radius:24px; overflow:hidden; background:#000; }
 .pv-phone iframe { border:0; display:block; background:#fff; }
 .pv-dark { background:#0f2a45; padding:10px; border-radius:8px; } .pv-light { background:#fff; padding:10px; border-radius:8px; border:1px solid var(--line); }
-.login { display:flex; align-items:center; justify-content:center; min-height:100vh; background:#0f2a45; }
+.login { display:flex; align-items:safe center; justify-content:safe center; min-height:100vh; min-height:100dvh; background:#0f2a45; }
 .login .box { background:#fff; padding:28px; border-radius:16px; width:min(380px,92%); display:flex; flex-direction:column; gap:10px; }
 .login input { padding:12px; font-size:16px; } .login button { padding:12px; background:var(--green); color:#fff; border:0; font-size:16px; }
 .err { color:var(--red); min-height:1em; margin:0; }
@@ -61,3 +61,18 @@ details summary { cursor:pointer; font-weight:bold; margin:6px 0; }
 .event-panel.ended { border: 2px solid var(--red); }
 .event-panel .event-state { font-size: 16px; }
 .final-box { margin-top: 10px; padding-top: 8px; border-top: 1px dashed #d5dbe5; }
+/* v4.8.1 휴대폰(320~430px)에서 관리자 화면 점검: 입력칸 글자 16px(아이폰 자동 확대 막기), 가로로 넘치는 표·긴 주소는 상자 안에서만 밀어 보기 */
+input, select, textarea { font-size:max(16px, 1em) !important; }
+@media (max-width: 760px) {
+  header { position:static; }
+  main { padding:10px; }
+  main table { display:block; max-width:100%; overflow-x:auto; }
+  main th { white-space:normal; }
+  .form-grid { grid-template-columns:1fr; }
+  .kpis { grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); }
+  main input:not([type=checkbox]):not([type=radio]), main select, main textarea { max-width:100%; min-width:0; }
+  main p, main li, main .note, main .small, main b, main span, main a, main td { overflow-wrap:anywhere; }
+  .row > * { min-width:0; max-width:100%; }
+  .pv-wrap { overflow-x:auto; max-width:100%; }
+  .modal-box { padding:12px; }
+}
