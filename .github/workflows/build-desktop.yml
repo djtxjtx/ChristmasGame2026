@@ -29,6 +29,20 @@ jobs:
         timeout-minutes: 15
       - name: exe 빌드
         run: python -m PyInstaller --noconfirm ChristmasGame.spec
+      - name: 실행 확인 (exe 서버가 뜨는지)
+        shell: pwsh
+        run: |
+          $env:CG_DATA_DIR = "$env:RUNNER_TEMP\cgdata"
+          $p = Start-Process -FilePath "dist\ChristmasGame.exe" -ArgumentList "--headless","--port","8299" -PassThru
+          $ok = $false
+          for ($i = 0; $i -lt 90; $i++) {
+            try { $r = Invoke-WebRequest -Uri "http://127.0.0.1:8299/" -MaximumRedirection 0 -UseBasicParsing -ErrorAction Stop; $ok = $true; break }
+            catch { if ($_.Exception.Response) { $ok = $true; break } }
+            Start-Sleep -Seconds 1
+          }
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          if (-not $ok) { Write-Error "exe server did not start"; exit 1 }
+          Write-Host "exe server up"
       - name: zip 만들기
         run: python tools/package.py --exe dist/ChristmasGame.exe --out dist/ChristmasGame2026_Windows.zip
       - uses: actions/upload-artifact@v4
