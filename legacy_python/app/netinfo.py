@@ -1,8 +1,40 @@
 """서버 LAN IPv4 주소 검색과 URL 생성. 외부 인터넷 공개·포트포워딩은 하지 않는다."""
 import ipaddress
 import socket
+import threading
 
 from . import db
+
+
+_host_lock = threading.Lock()
+_host_done = threading.Event()
+_host_ips = []
+_host_started = False
+
+
+def _lookup_hostname():
+    try:
+        found = []
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ip = info[4][0]
+            if ip not in found:
+                found.append(ip)
+        _host_ips.extend(found)
+    except OSError:
+        pass
+    finally:
+        _host_done.set()
+
+
+def _hostname_ipv4s(wait=2.0):
+    """호스트 이름으로 찾은 IPv4 목록(처음 한 번만 조회). 조회가 늦으면 빈 목록을 돌려주고 나중에 채운다."""
+    global _host_started
+    with _host_lock:
+        if not _host_started:
+            _host_started = True
+            threading.Thread(target=_lookup_hostname, name="hostname-lookup", daemon=True).start()
+    _host_done.wait(wait)
+    return list(_host_ips) if _host_done.is_set() else []
 
 
 def lan_ipv4_candidates():
@@ -20,13 +52,11 @@ def lan_ipv4_candidates():
         finally:
             s.close()
     # 2) 호스트 이름으로 조회되는 모든 주소
-    try:
-        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
-            ip = info[4][0]
-            if ip not in ips:
-                ips.append(ip)
-    except OSError:
-        pass
+    #    v4.8.2: Mac 에서는 이 조회가 한 번에 30초 넘게 걸리기도 해서(이름 조회 시간 초과),
+    #    한 번만 백그라운드로 조회해 기억해 두고 최대 2초만 기다린다. Windows 는 바로 끝나 동작이 같다.
+    for ip in _hostname_ipv4s():
+        if ip not in ips:
+            ips.append(ip)
     good = []
     for ip in ips:
         try:
