@@ -45,6 +45,28 @@ jobs:
           Write-Host "exe server up"
       - name: zip 만들기
         run: python tools/package.py --exe dist/ChristmasGame.exe --out dist/ChristmasGame2026_Windows.zip
+      - name: 무설치 묶음(Portable) 만들기·실행 확인
+        shell: pwsh
+        run: |
+          python tools/make_portable_windows.py --out dist/ChristmasGame2026_Windows_Portable.zip
+          Expand-Archive dist/ChristmasGame2026_Windows_Portable.zip -DestinationPath "$env:RUNNER_TEMP\portable"
+          $d = "$env:RUNNER_TEMP\portable\ChristmasGame2026"
+          $env:CG_DATA_DIR = "$env:RUNNER_TEMP\cgdata2"
+          $env:PATH = "C:\Windows\System32;C:\Windows"
+          $p = Start-Process -FilePath "$d\python\python.exe" -ArgumentList "`"$d\ChristmasGame.py`"","--headless","--port","8298" -PassThru
+          $ok = $false
+          for ($i = 0; $i -lt 90; $i++) {
+            try { Invoke-WebRequest -Uri "http://127.0.0.1:8298/admin" -UseBasicParsing -ErrorAction Stop | Out-Null; $ok = $true; break }
+            catch { if ($_.Exception.Response) { $ok = $true; break } }
+            Start-Sleep -Seconds 1
+          }
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          if (-not $ok) { Write-Error "portable server did not start"; exit 1 }
+          Write-Host "portable server up"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChristmasGame2026_Windows_Portable
+          path: legacy_python/dist/ChristmasGame2026_Windows_Portable.zip
       - uses: actions/upload-artifact@v4
         with:
           name: ChristmasGame2026_Windows
