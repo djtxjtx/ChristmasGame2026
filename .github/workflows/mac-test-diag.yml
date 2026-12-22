@@ -27,7 +27,12 @@ jobs:
               print(e)
           print("lookup", time.time() - t)
           PY
-          python /tmp/h.py
+          python /tmp/h.py | tee /tmp/h.txt
+          while read l; do echo "::warning::$l"; done < /tmp/h.txt
       - name: tests
-        run: python -m pytest -v tests/test_api.py --durations=15 -o faulthandler_timeout=60
-        timeout-minutes: 20
+        run: timeout 900 python -m pytest -v tests/test_api.py --durations=15 2>&1 | tee /tmp/t.txt
+        timeout-minutes: 17
+      - name: report
+        if: always()
+        run: |
+          tail -40 /tmp/t.txt | while read l; do echo "::warning::$l"; done
