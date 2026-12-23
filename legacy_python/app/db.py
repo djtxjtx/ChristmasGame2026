@@ -75,6 +75,14 @@ CREATE TABLE IF NOT EXISTS tags (
   last_access_at REAL,
   created_at REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS tag_aliases (   -- v4.10.1 한 게임의 태그를 하나로 합쳤을 때 예전 코드(목록에는 없고 찍으면 to_code 로 열림)
+  code TEXT PRIMARY KEY,
+  to_code TEXT NOT NULL,
+  token TEXT,
+  require_token INTEGER NOT NULL DEFAULT 0,
+  saved_json TEXT NOT NULL,       -- 합치기 전 태그 줄 그대로
+  created_at REAL NOT NULL
+);
 CREATE TABLE IF NOT EXISTS tag_visits (
   student_id INTEGER NOT NULL,
   tag_code TEXT NOT NULL,

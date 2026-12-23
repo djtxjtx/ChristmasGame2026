@@ -241,6 +241,12 @@ def register(app):
         if not TAG_CODE_RE.match(code):
             return message_page("등록되지 않은 태그예요", "선생님께 알려 주세요.", status=404)
         tag = db.q1("SELECT * FROM tags WHERE code=?", (code.upper(),))
+        key = request.args.get("k")
+        if not tag:   # v4.10.1 하나로 합친 태그의 예전 코드 → 남은 태그로
+            old = db.q1("SELECT * FROM tag_aliases WHERE code=?", (code.upper(),))
+            tag = db.q1("SELECT * FROM tags WHERE code=?", (old["to_code"],)) if old else None
+            if tag and (key == old["token"] or not old["require_token"]):
+                key = tag["token"] if (key or tag["require_token"]) else None
         if not tag:
             return message_page("등록되지 않은 태그예요", "선생님께 알려 주세요.", status=404)
         from . import supervisor   # v3.5: 태그에 기록된 주소(Host) 기억 → 프로그램 창에서 IP 변경 경고
@@ -249,16 +255,16 @@ def register(app):
         supervisor.note_tag_host(host)
         from . import nfc_staff   # v4.6.4 NFC 등록 담당 휴대폰(xmas_staff, nfc)이면 학생 방문이 아니라 '찍어서 확인', 아니면 None
         via_qr = request.args.get("q") == "1"   # 인쇄된 QR 주소(?q=1) — NFC 태그 확인·미사용 시간에 세지 않음
-        nfc_resp = nfc_staff.staff_scan(tag, host, request.args.get("k"), via_qr, message_page)
+        nfc_resp = nfc_staff.staff_scan(tag, host, key, via_qr, message_page)
         if nfc_resp is not None:
             return nfc_resp
         from . import tag_setup   # v3.8 등록 도우미 휴대폰(도우미 쿠키)이면 학생 화면 대신 '기록 확인' 화면, 아니면 None
-        helper_resp = tag_setup.helper_scan(tag, host, request.args.get("k"), message_page)
+        helper_resp = tag_setup.helper_scan(tag, host, key, message_page)
         if helper_resp is not None:
             return helper_resp
         if not tag["active"]:
             return message_page("현재 운영하지 않는 미션입니다", "다른 미션 태그를 찾아보세요!")
-        if tag["require_token"] and request.args.get("k") != tag["token"]:
+        if tag["require_token"] and key != tag["token"]:
             return message_page("태그 주소가 올바르지 않아요", "설치된 NFC 태그나 QR코드로 다시 접속해 주세요.")
         with db.tx() as c:
             c.execute("UPDATE tags SET access_count=access_count+1, last_access_at=? WHERE code=?", (time.time(), tag["code"]))
@@ -267,7 +273,7 @@ def register(app):
         if tag["nfc_off"] and not via_qr:   # v4.6.4 [잠시 끄기] — NFC 로는 안내만, 인쇄된 QR(?q=1)로는 그대로 열림
             return message_page("이 태그는 점검 중이에요", "근처 QR 을 찍어 주세요.")
         st = current_student()
-        qs = [x for x in (("k=" + request.args["k"]) if request.args.get("k") else "", "q=1" if via_qr else "") if x]
+        qs = [x for x in (("k=" + key) if key else "", "q=1" if via_qr else "") if x]
         nxt = "/t/" + tag["code"] + ("?" + "&".join(qs) if qs else "")
         admin = is_admin()
         if admin:   # 관리자 휴대폰으로 찍으면 '카드 확인' 기록 (카드에 주소가 제대로 써졌는지 검증)

@@ -43,7 +43,7 @@ def server():
     port = _port()
     data = tempfile.mkdtemp(prefix="cg_ui_v41_")
     proc = subprocess.Popen([sys.executable, "-m", "app.main", "--headless", "--port", str(port)], cwd=ROOT,
-                            env=dict(os.environ, CG_DATA_DIR=data, CG_SKIP_MIGRATIONS="v4.10.0-onsite"), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                            env=dict(os.environ, CG_DATA_DIR=data, CG_SKIP_MIGRATIONS="v4.10.0-onsite,v4.10.1-board"), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     base = f"http://127.0.0.1:{port}"
     for _ in range(80):
         try:

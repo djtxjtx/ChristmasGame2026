@@ -916,6 +916,7 @@ def _tour_check(c, s, student_id):
     if db.get_setting("mode", "tour") != "tour":
         return
     codes = [r["code"] for r in c.execute("SELECT code FROM tags WHERE kind='STATION' AND game_id=?", (s["id"],))]
+    codes += [r["code"] for r in c.execute("SELECT code FROM tag_aliases WHERE to_code IN (SELECT code FROM tags WHERE kind='STATION' AND game_id=?)", (s["id"],))]
     if not codes:
         return
     if not c.execute(f"SELECT 1 FROM tag_visits WHERE student_id=? AND tag_code IN ({','.join('?' * len(codes))})",

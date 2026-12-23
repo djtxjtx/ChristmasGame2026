@@ -9,8 +9,9 @@ from st_helpers import Ctx
 
 NEW_SETUP = True   # conftest: 새 구성(데이터 파일 적용)으로 시작
 OLD = ["st_jenga", "st_ice", "st_bone", "st_turtle"]
-SOLO = ["st_darts", "st_stick", "st_bowling", "st_monkey", "st_pool"]
+SOLO = ["st_darts", "st_stick", "st_bowling", "st_pool"]      # 한 번에 한 명
 MID = "v4.10.0-onsite"
+ONE_TAG = "v4.10.1-board"
 
 
 @pytest.fixture()
@@ -21,7 +22,7 @@ def B(env, monkeypatch):
     monkeypatch.setattr(event_state, "_clock", clock)
     db.set_setting("station_win_mult", 3)
     with db.tx() as c:   # conftest 가 0 으로 돌린 게임별 보상을 실제 표 값으로
-        c.execute("UPDATE stations SET reward_base=CASE WHEN id IN ('st_monkey','st_swing') THEN 40 ELSE 20 END")
+        c.execute("UPDATE stations SET reward_base=CASE WHEN id IN ('st_monkey','st_swing') THEN 40 WHEN id='st_board' THEN 80 ELSE 20 END")
     return Ctx(app, clock, admin_client(app))
 
 
@@ -57,7 +58,12 @@ def _old_app(db, monkeypatch, with_491):
     """합치기 전 DB 로 되돌린다: 새 게임 없음, 예전 네 게임 켜짐, (with_491=False 면) 포인트 표도 적용 전."""
     done = db.get_setting("data_migrations_done")
     done.pop(MID)
+    done.pop(ONE_TAG)
     with db.tx() as c:
+        for r in c.execute("SELECT code, saved_json FROM tag_aliases").fetchall():   # 하나로 합치기 전 태그 줄
+            old = json.loads(r["saved_json"])
+            c.execute(f"INSERT INTO tags({','.join(old)}) VALUES({','.join('?' * len(old))})", list(old.values()))
+        c.execute("DELETE FROM tag_aliases")
         c.execute("DELETE FROM stations WHERE id='st_board'")
         for i, sid in enumerate(OLD):
             c.execute("UPDATE stations SET active=1, archived=0 WHERE id=?", (sid,))
@@ -80,7 +86,7 @@ def test_upgrade_keeps_records_and_closes_open_games(env, monkeypatch, with_491)
     _old_app(db, monkeypatch, with_491)
     if with_491:
         with db.tx() as c:
-            c.execute("UPDATE stations SET reward_base=CASE WHEN id IN ('st_monkey','st_swing') THEN 40 ELSE 20 END")
+            c.execute("UPDATE stations SET reward_base=CASE WHEN id IN ('st_monkey','st_swing') THEN 40 WHEN id='st_board' THEN 80 ELSE 20 END")
     db.set_setting("mode", "free")
     B = Ctx(app, clock, admin_client(app))
     cs, mid = B.play("st_jenga")
@@ -94,13 +100,17 @@ def test_upgrade_keeps_records_and_closes_open_games(env, monkeypatch, with_491)
     assert keep == {t: [tuple(r) for r in db.q(f"SELECT * FROM {t}")] for t in keep}
     s = stations.station_row("st_board")
     assert s["active"] and (s["min_players"], s["max_players"]) == (2, 2) and s["name"] == "보드게임" and "빙고" in s["subtitle"]
-    assert (stations.reward_coins(s, "win"), stations.reward_coins(s, "lose")) == (60, 20)
+    assert (stations.reward_coins(s, "win"), stations.reward_coins(s, "lose")) == (240, 80)
     for sid in OLD:
         assert stations.station_row(sid)["archived"]
-    assert {r["code"] for r in db.q("SELECT code FROM tags WHERE game_id='st_board' AND active=1")} == {"BOARD03", "BOARD04", "BOARD05", "BOARD06"}
+    assert {r["code"] for r in db.q("SELECT code FROM tags WHERE game_id='st_board' AND active=1")} == {"BOARD03"}
+    assert stations.station_row("st_board")["tag"] == "BOARD03"
     assert json.loads(db.q1("SELECT stations_json FROM staff_members WHERE seed_no=7")["stations_json"]) == ["st_pool", "st_board"]
-    for sid in SOLO + ["st_board", "st_swing"]:
-        assert stations.station_row(sid)["reward_limit"] == 0
+    for sid in SOLO + ["st_board", "st_swing", "st_monkey"]:
+        x = stations.station_row(sid)
+        assert x["reward_limit"] == 0 and x["auto_match"]
+        n = 1 if sid in SOLO else 2
+        assert (x["min_players"], x["max_players"], x["sets"]) == (n, n, 4 if sid == "st_board" else 1)
     m = stations.station_row("st_monkey")
     assert (stations.reward_coins(m, "win"), stations.reward_coins(m, "lose")) == (120, 40)
     assert {(r["reward_limit"], r["stop_at_limit"]) for r in db.q("SELECT * FROM games")} == {(3, 1)}
@@ -135,7 +145,7 @@ def test_scan_pairs_in_order_then_queue(B):
     assert names(board(B)["waiting"][0]) == [kids[8].name]
     assert scan(kids[0], "BOARD03").endswith("joined=1")       # 방금 한 학생이 또 할 수 있음
     assert [kids[8].name, kids[0].name] in [names(x) for x in board(B)["playing"]]
-    assert B.coins(kids[0])["coins_earned"] == 60 and B.coins(kids[1])["coins_earned"] == 20
+    assert B.coins(kids[0])["coins_earned"] == 240 and B.coins(kids[1])["coins_earned"] == 80
 
 
 def test_pair_result_rules_and_auth(B):
@@ -151,7 +161,7 @@ def test_pair_result_rules_and_auth(B):
     assert act(B, "result", match_id=mid, outcomes={a.sid: "win", b.sid: "lose"})["ok"]
     again = act(B, "result", match_id=mid, outcomes={a.sid: "lose", b.sid: "win"})
     assert not again["ok"] and "이미" in again["error"]
-    assert (B.coins(a)["coins_earned"], B.coins(b)["coins_earned"]) == (60, 20)
+    assert (B.coins(a)["coins_earned"], B.coins(b)["coins_earned"]) == (240, 80)
     ledger_ok()
 
 
@@ -175,7 +185,7 @@ def test_staff_sees_only_own_board(B):
 
 
 # ---------------------------------------------------------------- 혼자 하는 현장 게임
-@pytest.mark.parametrize("sid,code,win,lose", [("st_darts", "BOARD01", 60, 20), ("st_monkey", "BOARD07", 120, 40), ("st_pool", "BOARD10", 60, 20)])
+@pytest.mark.parametrize("sid,code,win,lose", [("st_darts", "BOARD01", 60, 20), ("st_pool", "BOARD10", 60, 20)])
 def test_solo_repeat_many_times(B, sid, code, win, lose):
     k = B.student()
     total = 0
@@ -199,12 +209,12 @@ def test_change_recent_moves_points_and_stars(B):
     a.post("/api/stations/me/seen", json={"result_match": mid})
     r = act(B, "change", match_id=mid, outcomes={a.sid: "lose", b.sid: "win"})
     assert r["ok"], r
-    assert {p["name"]: (p["outcome"], p["coins"]) for p in r["recent"][0]["people"]} == {a.name: ("lose", 20), b.name: ("win", 60)}
-    assert tuple(B.coins(a)) == (20, 1) and tuple(B.coins(b)) == (60, 3)
-    assert a.get("/api/stations/me").get_json()["result"]["coins"] == 20    # 학생 휴대폰에도 고친 결과
+    assert {p["name"]: (p["outcome"], p["coins"]) for p in r["recent"][0]["people"]} == {a.name: ("lose", 80), b.name: ("win", 240)}
+    assert tuple(B.coins(a)) == (80, 1) and tuple(B.coins(b)) == (240, 3)
+    assert a.get("/api/stations/me").get_json()["result"]["coins"] == 80    # 학생 휴대폰에도 고친 결과
     assert not act(B, "change", match_id=mid, outcomes={a.sid: "win", b.sid: "win"})["ok"]
     assert act(B, "change", match_id=mid, outcomes={a.sid: "win", b.sid: "lose"})["ok"]
-    assert tuple(B.coins(a)) == (60, 3) and tuple(B.coins(b)) == (20, 1)
+    assert tuple(B.coins(a)) == (240, 3) and tuple(B.coins(b)) == (80, 1)
     # 고친 뒤 관리자 [결과 취소] 도 정확히 되돌아감
     assert B.adm.post(f"/api/admin/stations/match/{mid}/cancel_result", json={}).get_json()["ok"]
     assert tuple(B.coins(a)) == (0, 0) and tuple(B.coins(b)) == (0, 0)
@@ -300,4 +310,74 @@ def test_timer_game_pairs_and_shows_timer(B):
     assert [B.coins(k)["coins_earned"] for k in kids] == [120, 40, 0]
     r = act(B, "change", "st_swing", match_id=m["match_id"], outcomes={kids[0].sid: "lose", kids[1].sid: "win"})
     assert r["ok"] and [B.coins(k)["coins_earned"] for k in kids] == [40, 120, 0]
+    ledger_ok()
+
+
+# ---------------------------------------------------------------- v4.10.1 태그도 하나로
+def test_one_tag_everywhere_and_old_codes_open(B):
+    from app import db
+    rows = [t for t in B.adm.get("/api/admin/tags").get_json()["tags"] if t["game_id"] == "st_board"]
+    assert [t["code"] for t in rows] == ["BOARD03"]
+    d = B.adm.get("/api/admin/stations").get_json()
+    assert [t["code"] for s in d["stations"] if s["id"] == "st_board" for t in s["tags"]] == ["BOARD03"]
+    cards = B.adm.get("/admin/print/stations").data.decode()
+    assert "BOARD03" in cards and "BOARD04" not in cards
+    k = B.student()
+    r = B.app.test_client().get("/t/BOARD05")                       # 로그인 전에 찍어도
+    assert r.headers["Location"] == "/login?next=/t/BOARD03"
+    assert scan(k, "board06").endswith("joined=1")
+    assert db.q1("SELECT access_count AS n FROM tags WHERE code='BOARD03'")["n"] == 2
+    # 예전 코드를 다른 게임에 다시 쓰면 그 게임이 열린다
+    assert B.adm.post("/api/admin/stations/st_darts/tag", json={"code": "BOARD04"}).get_json()["ok"]
+    assert scan(B.student(), "BOARD04").startswith("/station/st_darts")
+
+
+def test_one_tag_keeps_the_one_in_use(B, monkeypatch):
+    """이미 4.10.0 이 배포되어 네 줄이 있을 때: 확인한 태그를 남기고 위치·토큰을 잃지 않는다."""
+    from app import bootstrap, db
+    done = db.get_setting("data_migrations_done")
+    done.pop(ONE_TAG)
+    with db.tx() as c:
+        for r in c.execute("SELECT saved_json FROM tag_aliases").fetchall():
+            old = json.loads(r["saved_json"])
+            c.execute(f"INSERT INTO tags({','.join(old)}) VALUES({','.join('?' * len(old))})", list(old.values()))
+        c.execute("DELETE FROM tag_aliases")
+        c.execute("UPDATE tags SET verified_at=5 WHERE code='BOARD05'")
+        c.execute("UPDATE tags SET location='3층', require_token=1, token='abc' WHERE code='BOARD03'")
+    db.set_setting("data_migrations_done", done)
+    bootstrap.init_all(backup=False)
+    t = db.q("SELECT * FROM tags WHERE game_id='st_board'")
+    assert [(x["code"], x["location"], x["active"]) for x in t] == [("BOARD05", "3층", 1)]
+    k = B.student()
+    assert scan(k, "BOARD03?k=abc").endswith("joined=1")
+    bootstrap.init_all(backup=False)
+    assert len(db.q("SELECT 1 FROM tag_aliases")) == 3
+
+
+# ---------------------------------------------------------------- v4.10.1 한 번에 한 명 / 두 명이 겨루기
+@pytest.mark.parametrize("sid,code", [("st_darts", "BOARD01"), ("st_stick", "BOARD02"), ("st_bowling", "BOARD09"), ("st_pool", "BOARD10")])
+def test_one_at_a_time_in_scan_order(B, sid, code):
+    a, b, c = B.student(), B.student(), B.student()
+    assert scan(a, code).endswith("joined=1")
+    assert scan(b, code).endswith("queued=1") and scan(c, code).endswith("queued=1")
+    d = board(B, sid)
+    assert [names(m) for m in d["playing"]] == [[a.name]] and d["queue"] == [b.name, c.name]
+    r = act(B, "result", sid, match_id=d["playing"][0]["match_id"], outcomes={a.sid: "lose"})
+    assert not r["playing"] and r["waiting"][0]["coming"] == [b.name]      # 다음 한 명만 부른다
+    assert scan(a, code).endswith("queued=1")                              # 새치기 없음
+    assert scan(b, code).endswith("arrived=1")
+    d = board(B, sid)
+    assert [names(m) for m in d["playing"]] == [[b.name]] and d["queue"] == [c.name, a.name]
+
+
+def test_monkey_is_two_player_match(B):
+    a, b, c = B.student(), B.student(), B.student()
+    assert scan(a, "BOARD07").endswith("joined=1") and not board(B, "st_monkey")["playing"]
+    assert scan(b, "BOARD07").endswith("joined=1") and scan(c, "BOARD07").endswith("queued=1")
+    d = board(B, "st_monkey")
+    assert d["station"]["versus"] and names(d["playing"][0]) == [a.name, b.name]
+    mid = d["playing"][0]["match_id"]
+    assert not act(B, "result", "st_monkey", match_id=mid, outcomes={a.sid: "win", b.sid: "win"})["ok"]
+    assert act(B, "result", "st_monkey", match_id=mid, outcomes={a.sid: "win", b.sid: "lose"})["ok"]
+    assert (B.coins(a)["coins_earned"], B.coins(b)["coins_earned"]) == (120, 40)
     ledger_ok()

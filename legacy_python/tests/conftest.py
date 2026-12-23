@@ -22,7 +22,7 @@ class Clock:
 @pytest.fixture()
 def env(tmp_path, monkeypatch, request):
     # v4.10.0: 기존 테스트는 현장 게임 10개·여러 명 참가(합치기 전) 구성으로 규칙을 검사한다. 새 구성은 tests/test_v4100_board.py 가 검사.
-    monkeypatch.setenv("CG_SKIP_MIGRATIONS", "" if getattr(request.module, "NEW_SETUP", False) else "v4.10.0-onsite")
+    monkeypatch.setenv("CG_SKIP_MIGRATIONS", "" if getattr(request.module, "NEW_SETUP", False) else "v4.10.0-onsite,v4.10.1-board")
     monkeypatch.setenv("CG_DATA_DIR", str(tmp_path / "data"))
     from app import config, db, games_registry, security
     config.data_dir()
