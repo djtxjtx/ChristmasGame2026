@@ -1,0 +1,30 @@
+{
+  "id": "v4.10.0-onsite",
+  "phase": "after_stations",
+  "description": "현장 게임 계속 반복·미니게임 3번, 보드게임 4개를 하나로 합치고 2명씩 자동 매칭, 게임별 관리자 화면(선생님 결정 2026-12-22)",
+  "steps": [
+    {"op": "set_play_limit", "limit": 3, "stop": true},
+    {"op": "merge_stations", "id": "st_board", "from": ["st_jenga", "st_ice", "st_bone", "st_turtle"],
+     "closed_text": "보드게임이 하나로 합쳐졌어요. 태그를 다시 찍어 주세요",
+     "values": {
+       "emoji": "🎲", "name": "보드게임", "subtitle": "빙고 · 얼음 부수기 · 개밥 뺏기 · 거북이 먹이",
+       "description": "태그를 찍으면 온 순서대로 2명씩 짝이 돼요. 비어 있는 게임 하나를 골라 겨뤄요",
+       "desc_ru": "Приложите телефон к метке — игроки объединяются в пары по порядку. Выберите свободную игру и сыграйте вдвоём.",
+       "desc_zh": "碰一下标签，按先后顺序两人一组。选一个空着的游戏来比赛。",
+       "howto_cards": [
+         {"icon": "🔢", "text": "빙고: 줄을 먼저 완성하면 승리", "text_ru": "Бинго: первым собери линию", "text_zh": "宾果：先连成线的人赢"},
+         {"icon": "🧊", "text": "얼음 부수기: 펭귄을 떨어뜨리면 패배", "text_ru": "Лёд: уронил пингвина — проиграл", "text_zh": "敲冰块：企鹅掉下去就输"},
+         {"icon": "🐶", "text": "개밥 뺏기: 뼈다귀를 많이 모으면 승리", "text_ru": "Собака: у кого больше косточек — победил", "text_zh": "抢狗粮：骨头多的人赢"},
+         {"icon": "🐢", "text": "거북이 먹이: 구슬을 많이 먹이면 승리", "text_ru": "Черепаха: у кого больше шариков — победил", "text_zh": "喂乌龟：喂的珠子多的人赢"}
+       ],
+       "min_players": 2, "max_players": 2, "max_players_cap": 2, "sets": 4, "avg_min": 5,
+       "result_mode": "pick_winner", "result_question": "이긴 사람은?",
+       "reward_base": 20, "reward_limit": 0, "auto_match": true
+     }},
+    {"op": "update_station", "ids": ["st_swing"], "set": {"reward_limit": 0, "min_players": 2, "max_players": 2, "cleanup_sec": 0, "auto_match": true}},
+    {"op": "update_station", "ids": ["st_darts", "st_stick", "st_bowling", "st_monkey"],
+     "set": {"reward_limit": 0, "min_players": 1, "max_players": 1, "sets": 4, "cleanup_sec": 0, "auto_match": true}},
+    {"op": "update_station", "ids": ["st_pool"],
+     "set": {"reward_limit": 0, "min_players": 1, "max_players": 1, "sets": 2, "cleanup_sec": 0, "auto_match": true}}
+  ]
+}

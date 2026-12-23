@@ -92,6 +92,10 @@ def can_play(student_id, game, mode=None, prog=None):
         return False, "현재 운영하지 않는 미션입니다."
     if game["paused"]:
         return False, "이 미션은 잠시 쉬는 중이에요. 다른 미션을 먼저 해 보세요!"
+    if game["stop_at_limit"] and game["reward_limit"] > 0 and student_id:   # v4.10.0 성공한 횟수만 센다(실패는 다시 도전 가능)
+        r = db.q1("SELECT rewarded_plays FROM completions WHERE student_id=? AND game_id=?", (student_id, game["id"]))
+        if r and r["rewarded_plays"] >= game["reward_limit"]:
+            return False, f"이 게임은 {game['reward_limit']}번 모두 성공했어요! 다른 게임에 도전해 보세요."
     if game["max_concurrent"] and game["max_concurrent"] > 0:
         cnt = db.q1(
             "SELECT COUNT(*) AS c FROM play_sessions WHERE game_id=? AND preview=0 AND status IN ('active','paused')"

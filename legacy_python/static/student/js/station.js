@@ -218,17 +218,19 @@
         post('start', { device_id: XS.deviceId() }).then(function (d) { if (!d.ok && d.error) XS.toast(d.error); load(); });
       });
       startB.disabled = m.arrived < m.min;
-      box.appendChild(startB);
-      if (m.arrived < m.min) box.appendChild(el('p', 'muted', m.min + '명이 모이면 시작할 수 있어요. ' + m.max + '명이 모이면 자동으로 시작해요.'));
+      if (s.auto_match) box.appendChild(el('p', 'st-pre', '짝을 기다리고 있어요. 다음 친구가 태그를 찍으면 바로 시작해요!'));   // v4.10.0 순서대로 2명씩
+      else box.appendChild(startB);
+      if (!s.auto_match && m.arrived < m.min) box.appendChild(el('p', 'muted', m.min + '명이 모이면 시작할 수 있어요. ' + m.max + '명이 모이면 자동으로 시작해요.'));
       box.appendChild(btn('btn-ghost btn-block', '참가 취소', function () { leave('참가를 취소할까요?'); }));
     } else if (me.role === 'playing' || me.role === 'result_wait') {
-      box.appendChild(el('div', 'st-big', me.role === 'playing' ? '🎲 경기 중' : '🟠 결과 입력 대기'));
+      box.appendChild(el('div', 'st-big', (s.auto_match && m.max > 1 ? m.set_no + '번 팀 · ' : '') + (me.role === 'playing' ? '🎲 경기 중' : '🟠 결과 입력 대기')));
       box.appendChild(plist(m));
       if (m.over_max) box.appendChild(el('p', 'st-pre', '⏰ 경기 시간이 길어지고 있어요. 마무리해 주세요.'));
       ensureTimer(box, m);
       box.appendChild(steps(m));
       callButtons(box, m);
       pinButton(box, m);
+      if (s.auto_match && m.max === 1) box.appendChild(btn('btn-ghost btn-block', '그만하기', function () { leave('이번 도전을 그만할까요? 결과와 포인트가 없어요.'); }));
       if (m.help_call && m.help_call.status !== 'resolved') box.appendChild(el('p', 'muted', m.help_call.acked ? '선생님이 도움 요청을 확인했어요.' : '도움 요청을 보냈어요.'));
     }
     if (me.role !== 'playing' && me.role !== 'result_wait' && timerUi) { timerUi.destroy(); timerUi = null; }
@@ -297,6 +299,7 @@
   }
   XS.startSync();
   load(); coins();
+  if (XC.qs && XC.qs('queued')) XS.toast('🕒 자리가 다 차서 줄을 섰어요. 차례가 되면 알려 줄게요');
   if (XC.qs && XC.qs('arrived')) XS.toast('✅ 도착 확인! 모두 모이면 경기를 시작해요');
   setInterval(function () { if (!document.hidden) load(); }, 3000);
   setInterval(function () { if (!document.hidden) coins(); }, 15000);

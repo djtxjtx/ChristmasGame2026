@@ -13,7 +13,7 @@
 ```
 app/                 서버 (config, db, bootstrap, server, admin_api, play, shop, promo, games_registry, netinfo, security, main,
                      levels, rank_groups, help_i18n, roster, crowd, pickup, event_state, final_results, supervisor,
-                     treasure, announce, helpreq, tag_setup, stations, station_api, student_notices, shopflag,
+                     treasure, announce, helpreq, tag_setup, stations, station_api, station_board, student_notices, shopflag,
                      market, market_api, market_voice, hangul, coinadj, placement, notice_feed, easy_admin,
                      practice, santa, rehearsal_api, staff, staff_api, nfc_staff, cloud, errlog)
 app/seed/            최초 1회만 쓰는 초기 구성안(JSON). 코드에는 게임 목록이 없다.
@@ -22,7 +22,7 @@ static/student/      학생용 모바일 사이트 (common.js, framework.js = �
 static/admin/        교사용 관리자 사이트
 static/market/       산타 마켓 학생용 키오스크(/kiosk)·선생님용 키오스크(/santa-market). 모양은 static/common/pixel/market_pixel.css, 관리자에서 바로 열기는 static/admin/kiosk_panel.js
 static/teacher/      선생님 휴대폰 호출판(/teacher)
-static/staff/        담당 선생님 휴대폰 화면(/staff) — 현장 게임 결과 입력·산타 마켓 포인트 주기·빼기·NFC 태그 등록(staff_nfc.js)
+static/staff/        담당 선생님 휴대폰 화면(/staff) — 현장 게임 결과 입력·산타 마켓 포인트 주기·빼기·NFC 태그 등록(staff_nfc.js), 게임별 관리자 화면(/manage, manage.js — /staff 안에서도 같은 화면)
 static/common/       여러 화면이 함께 쓰는 스크립트(rehearsal.js 리허설 띠, pointname.js 포인트 이름)
 tools/               harness.html(게임 단독 실행), loadtest.py, build_windows.bat
 tests/               pytest

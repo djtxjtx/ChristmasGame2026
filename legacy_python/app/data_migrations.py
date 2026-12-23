@@ -10,6 +10,10 @@ app/seed/migrations/*.json 을 이름 순서로 읽어, 아직 적용하지 않�
 - set_rewards  : 게임별 보상 숫자를 한 번에 바꾼다. games = {게임 id: [별0,별1,별2,별3 코인]}, stations = {현장 게임 id: 기본 보상(패배)},
                  win_mult = 현장 게임 승리 배수, game_limit·station_limit = 보상 받는 횟수. 적용한 뒤 관리자가 고친 값은 다시 덮어쓰지 않는다(1회만).
                  없는 게임은 건너뛰고 관리자 알림만 남긴다. 이미 지급된 코인은 다시 계산하지 않는다.
+- set_play_limit : 모든 미니게임의 횟수(limit)를 바꾸고, stop=true 면 그 횟수만큼 성공한 뒤에는 더 할 수 없게 한다.
+- update_station : 현장 게임 여러 개(ids)의 설정(set, stations.FIELDS 이름)을 바꾼다.
+- merge_stations : 현장 게임 여러 개(from)를 새 게임(id, values) 하나로 합친다. from 의 태그·담당 선생님을 새 게임으로 옮기고
+                 from 은 보관한다(경기 기록·포인트는 예전 게임 id 에 그대로). 열려 있던 경기·줄은 닫고 학생에게 안내한다. NFC 태그 재기록 불필요.
 파일의 phase 가 "after_stations" 이면 현장 게임·담당 선생님 설정이 만들어진 뒤(bootstrap)에 적용한다. 없으면 "base".
 학생 기록·별·코인·랭킹은 어떤 동작도 바꾸지 않는다.
 """
@@ -97,13 +101,71 @@ def _set_rewards(c, st, mig_id):
     return "적용" + (f" · 없음 {missing}" if missing else "")
 
 
-OPS = {"add_game": _add_game, "relink_tag": _relink_tag, "archive_game": _archive_game, "set_rewards": _set_rewards}
+def _set_play_limit(c, st, mig_id):
+    n = c.execute("UPDATE games SET reward_limit=?, stop_at_limit=?, updated_at=?",
+                  (int(st["limit"]), 1 if st.get("stop") else 0, time.time())).rowcount
+    return f"적용 {n}개"
+
+
+def _update_station(c, st, mig_id):
+    from . import stations
+    sets = {stations.FIELDS[f][0]: stations.to_db(f, v) for f, v in st["set"].items()}
+    missing = []
+    for sid in st["ids"]:
+        if not c.execute(f"UPDATE stations SET {','.join(k + '=?' for k in sets)}, updated_at=? WHERE id=?",
+                         list(sets.values()) + [time.time(), sid]).rowcount:
+            missing.append(sid)
+    if missing:
+        _notice(c, "설정을 바꾸지 못한 현장 게임이 있어요(게임을 찾을 수 없음): " + ", ".join(missing), mig_id)
+    return "적용" + (f" · 없음 {missing}" if missing else "")
+
+
+def _merge_stations(c, st, mig_id):
+    from . import stations
+    if stations.station_row(st["id"], c):
+        return "있음"
+    olds = [s for s in (stations.station_row(x, c) for x in st["from"]) if s]
+    if not olds:
+        return "합칠 게임 없음"
+    live = [s for s in olds if s["active"] and not s["archived"]]
+    t, ids = time.time(), [s["id"] for s in olds]
+    marks = ",".join("?" * len(ids))
+    vals = dict(stations.load_seed().get("defaults", {}))
+    vals.update(st["values"])
+    vals["count_mission"] = any(s["count_mission"] for s in live)
+    tags = c.execute(f"SELECT * FROM tags WHERE kind='STATION' AND game_id IN ({marks}) ORDER BY code", ids).fetchall()
+    stations._insert_station(c, st["id"], tags[0]["code"] if tags else "", {k: v for k, v in vals.items() if k in stations.SEEDABLE},
+                             1 if live else 0, min(s["sort_order"] for s in olds))
+    c.execute(f"UPDATE tags SET game_id=?, name=? WHERE kind='STATION' AND game_id IN ({marks})", [st["id"], vals["name"]] + ids)
+    # 열려 있던 경기·줄을 닫는다(닫지 않으면 그 학생이 다른 게임에 참가할 수 없음)
+    c.execute(f"UPDATE station_queue SET status='closed', notice=?, notice_seen=0, updated_at=? WHERE station_id IN ({marks}) "
+              "AND status IN ('waiting','called')", [st.get("closed_text") or "", t] + ids)
+    c.execute(f"UPDATE station_calls SET status='resolved', resolved_at=?, resolved_by='자동' WHERE station_id IN ({marks}) AND status<>'resolved'",
+              [t] + ids)
+    n = c.execute(f"UPDATE station_matches SET status='forced', ended_at=?, end_reason='merged' WHERE station_id IN ({marks}) "
+                  f"AND status IN ({','.join('?' * len(stations.OPEN_MATCH))})", [t] + ids + list(stations.OPEN_MATCH)).rowcount
+    c.execute(f"UPDATE stations SET archived=1, active=0, updated_at=? WHERE id IN ({marks})", [t] + ids)
+    for r in c.execute("SELECT id, stations_json FROM staff_members").fetchall():
+        have = json.loads(r["stations_json"] or "[]")
+        new = []
+        for x in have:
+            x = st["id"] if x in ids else x
+            if x not in new:
+                new.append(x)
+        if new != have:
+            c.execute("UPDATE staff_members SET stations_json=?, updated_at=? WHERE id=?", (json.dumps(new), t, r["id"]))
+    return f"합침 {ids} · 태그 {[x['code'] for x in tags]} · 닫은 경기 {n}"
+
+
+OPS = {"add_game": _add_game, "relink_tag": _relink_tag, "archive_game": _archive_game, "set_rewards": _set_rewards,
+       "set_play_limit": _set_play_limit, "update_station": _update_station, "merge_stations": _merge_stations}
 
 
 def run_all(phase="base"):
     if not os.path.isdir(MIG_DIR):
         return []
     done = db.get_setting("data_migrations_done", {}) or {}
+    skip = os.environ.get("CG_SKIP_MIGRATIONS", "").split(",")   # 자동 테스트용: 예전 구성으로 검사할 때만
     results = []
     for name in sorted(os.listdir(MIG_DIR)):
         if not name.endswith(".json"):
@@ -113,7 +175,7 @@ def run_all(phase="base"):
         if mig.get("phase", "base") != phase:
             continue
         mid = mig.get("id") or name
-        if mid in done:
+        if mid in done or mid in skip:
             continue
         backup = db.backup_db("before_" + "".join(ch if ch.isalnum() else "_" for ch in mid)[:40])
         log = []

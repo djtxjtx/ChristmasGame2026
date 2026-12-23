@@ -122,6 +122,8 @@ FIELDS = {
     "allow_finish_first": ("allow_finish_first", "bool", None, "allow_finish_first INTEGER NOT NULL DEFAULT 0"),
     # v4.6.0 승·패 보상: 이 게임의 기본 보상(0 = 전체 공통값 station_reward_base). 승리 = 기본 × 승리 배수(올림), 패배 = 기본
     "reward_base": ("reward_base", "int", (0, 1000), "reward_base INTEGER NOT NULL DEFAULT 0"),
+    # v4.10.0 태그를 찍으면 버튼 없이 바로 참가(2명 게임은 순서대로 2명씩) + 간단한 관리자 화면(/manage/<id>, app/station_board.py)
+    "auto_match": ("auto_match", "bool", None, "auto_match INTEGER NOT NULL DEFAULT 0"),
 }
 SEEDABLE = [f for f in FIELDS if f != "tag"]
 
@@ -1984,7 +1986,7 @@ def public_station(s):
             "timer": {"enabled": bool(s["timer_enabled"]), "ready_sec": s["timer_ready_sec"], "play_sec": s["timer_play_sec"],
                       "sound": bool(s["timer_sound"]), "sound_all": bool(s["timer_sound_all"]),
                       "allow_finish_first": bool(s["allow_finish_first"])},
-            "alert_sound": bool(s["alert_sound"]), "paused": bool(s["paused"])}
+            "alert_sound": bool(s["alert_sound"]), "paused": bool(s["paused"]), "auto_match": bool(s["auto_match"])}
 
 
 def _my_record(c, s, student_id):

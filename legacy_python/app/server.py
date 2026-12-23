@@ -791,6 +791,8 @@ def register(app):
     _station_api.register(app, helpers={"err": err, "body": body, "admin_required": admin_required, "is_admin": is_admin,
                                         "student_required": student_required, "current_student": current_student,
                                         "page": page, "message_page": message_page})
+    from . import station_board as _station_board   # v4.10.0 현장 게임 관리자 화면(/manage/<id>)
+    _station_board.register(app, helpers={"err": err, "body": body, "is_admin": is_admin, "page": page, "message_page": message_page})
     # v4.1.10 선물 상점 켜기·끄기 — 상점 API·화면을 한 곳에서 막음 (app/shopflag.py)
     from . import shopflag as _shopflag
     _shopflag.register(app, helpers={"err": err, "admin_required": admin_required, "message_page": message_page})
