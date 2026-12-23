@@ -16,6 +16,8 @@ app/seed/migrations/*.json 을 이름 순서로 읽어, 아직 적용하지 않�
                  from 은 보관한다(경기 기록·포인트는 예전 게임 id 에 그대로). 열려 있던 경기·줄은 닫고 학생에게 안내한다. NFC 태그 재기록 불필요.
 - merge_tags     : 현장 게임(station)에 연결된 태그가 여러 개면 하나만 남긴다(확인·기록한 태그 우선, 없으면 코드 순 첫 번째).
                  나머지 코드는 tag_aliases 로 옮겨 목록에서만 빠지고, 이미 쓴 태그·인쇄한 QR 은 찍으면 그대로 열린다.
+- split_staff    : 두 현장 게임(keep, move)을 함께 맡은 담당 자리를 나눈다. 원래 자리는 keep 을 계속 맡고(이름·비밀번호 그대로), move 는 새 빈 자리로.
+                 관리자가 이미 한쪽을 다른 선생님에게 맡겼으면 새 자리를 만들지 않고 겹친 쪽만 뺀다. 둘 다 따로 있으면 그대로 둔다.
 파일의 phase 가 "after_stations" 이면 현장 게임·담당 선생님 설정이 만들어진 뒤(bootstrap)에 적용한다. 없으면 "base".
 학생 기록·별·코인·랭킹은 어떤 동작도 바꾸지 않는다.
 """
@@ -180,8 +182,37 @@ def _merge_tags(c, st, mig_id):
     return f"{keep['code']} 하나로 · 예전 코드 {[r['code'] for r in rest]}"
 
 
+def _split_staff(c, st, mig_id):
+    keep, move, t = st["keep"], st["move"], time.time()
+
+    def load():
+        return [(r, json.loads(r["stations_json"] or "[]")) for r in c.execute("SELECT * FROM staff_members WHERE active=1 ORDER BY no, id").fetchall()]
+
+    log = []
+    for rid in [r["id"] for r, have in load() if keep in have and move in have]:
+        rows = load()
+        row, have = next((r, h) for r, h in rows if r["id"] == rid)
+        others = [h for r, h in rows if r["id"] != rid]
+        keep_only = any(keep in h and move not in h for h in others)
+        move_only = any(move in h and keep not in h for h in others)
+        if keep_only and move_only:
+            continue
+        drop = keep if keep_only else move
+        role = st["role_new"] if drop == keep else st["role_keep"]
+        c.execute("UPDATE staff_members SET stations_json=?, role=?, updated_at=? WHERE id=?",
+                  (json.dumps([x for x in have if x != drop]), role if row["role"] == st["role_from"] else row["role"], t, rid))
+        log.append(f"#{rid} 에서 {drop} 뺌")
+        if not any(drop in h for h in others):
+            no = c.execute("SELECT COALESCE(MAX(no),0)+1 FROM staff_members").fetchone()[0]
+            c.execute("INSERT INTO staff_members(no,role,name,stations_json,created_at,updated_at) VALUES(?,?,'',?,?,?)",
+                      (no, st["role_new"], json.dumps([drop]), t, t))
+            log.append(f"새 자리 {no}번 {drop}")
+    return " · ".join(log) or "나눌 자리 없음"
+
+
 OPS = {"add_game": _add_game, "relink_tag": _relink_tag, "archive_game": _archive_game, "set_rewards": _set_rewards,
-       "set_play_limit": _set_play_limit, "update_station": _update_station, "merge_stations": _merge_stations, "merge_tags": _merge_tags}
+       "set_play_limit": _set_play_limit, "update_station": _update_station, "merge_stations": _merge_stations, "merge_tags": _merge_tags,
+       "split_staff": _split_staff}
 
 
 def run_all(phase="base"):
