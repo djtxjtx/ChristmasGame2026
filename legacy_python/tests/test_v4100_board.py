@@ -9,7 +9,7 @@ from st_helpers import Ctx
 
 NEW_SETUP = True   # conftest: 새 구성(데이터 파일 적용)으로 시작
 OLD = ["st_jenga", "st_ice", "st_bone", "st_turtle"]
-SOLO = ["st_darts", "st_stick", "st_bowling", "st_monkey", "st_pool"]
+SOLO = ["st_darts", "st_stick", "st_bowling", "st_pool"]      # 한 번에 한 명
 MID = "v4.10.0-onsite"
 ONE_TAG = "v4.10.1-board"
 
@@ -106,8 +106,11 @@ def test_upgrade_keeps_records_and_closes_open_games(env, monkeypatch, with_491)
     assert {r["code"] for r in db.q("SELECT code FROM tags WHERE game_id='st_board' AND active=1")} == {"BOARD03"}
     assert stations.station_row("st_board")["tag"] == "BOARD03"
     assert json.loads(db.q1("SELECT stations_json FROM staff_members WHERE seed_no=7")["stations_json"]) == ["st_pool", "st_board"]
-    for sid in SOLO + ["st_board", "st_swing"]:
-        assert stations.station_row(sid)["reward_limit"] == 0
+    for sid in SOLO + ["st_board", "st_swing", "st_monkey"]:
+        x = stations.station_row(sid)
+        assert x["reward_limit"] == 0 and x["auto_match"]
+        n = 1 if sid in SOLO else 2
+        assert (x["min_players"], x["max_players"], x["sets"]) == (n, n, 4 if sid == "st_board" else 1)
     m = stations.station_row("st_monkey")
     assert (stations.reward_coins(m, "win"), stations.reward_coins(m, "lose")) == (120, 40)
     assert {(r["reward_limit"], r["stop_at_limit"]) for r in db.q("SELECT * FROM games")} == {(3, 1)}
@@ -182,7 +185,7 @@ def test_staff_sees_only_own_board(B):
 
 
 # ---------------------------------------------------------------- 혼자 하는 현장 게임
-@pytest.mark.parametrize("sid,code,win,lose", [("st_darts", "BOARD01", 60, 20), ("st_monkey", "BOARD07", 120, 40), ("st_pool", "BOARD10", 60, 20)])
+@pytest.mark.parametrize("sid,code,win,lose", [("st_darts", "BOARD01", 60, 20), ("st_pool", "BOARD10", 60, 20)])
 def test_solo_repeat_many_times(B, sid, code, win, lose):
     k = B.student()
     total = 0
@@ -349,3 +352,32 @@ def test_one_tag_keeps_the_one_in_use(B, monkeypatch):
     assert scan(k, "BOARD03?k=abc").endswith("joined=1")
     bootstrap.init_all(backup=False)
     assert len(db.q("SELECT 1 FROM tag_aliases")) == 3
+
+
+# ---------------------------------------------------------------- v4.10.1 한 번에 한 명 / 두 명이 겨루기
+@pytest.mark.parametrize("sid,code", [("st_darts", "BOARD01"), ("st_stick", "BOARD02"), ("st_bowling", "BOARD09"), ("st_pool", "BOARD10")])
+def test_one_at_a_time_in_scan_order(B, sid, code):
+    a, b, c = B.student(), B.student(), B.student()
+    assert scan(a, code).endswith("joined=1")
+    assert scan(b, code).endswith("queued=1") and scan(c, code).endswith("queued=1")
+    d = board(B, sid)
+    assert [names(m) for m in d["playing"]] == [[a.name]] and d["queue"] == [b.name, c.name]
+    r = act(B, "result", sid, match_id=d["playing"][0]["match_id"], outcomes={a.sid: "lose"})
+    assert not r["playing"] and r["waiting"][0]["coming"] == [b.name]      # 다음 한 명만 부른다
+    assert scan(a, code).endswith("queued=1")                              # 새치기 없음
+    assert scan(b, code).endswith("arrived=1")
+    d = board(B, sid)
+    assert [names(m) for m in d["playing"]] == [[b.name]] and d["queue"] == [c.name, a.name]
+
+
+def test_monkey_is_two_player_match(B):
+    a, b, c = B.student(), B.student(), B.student()
+    assert scan(a, "BOARD07").endswith("joined=1") and not board(B, "st_monkey")["playing"]
+    assert scan(b, "BOARD07").endswith("joined=1") and scan(c, "BOARD07").endswith("queued=1")
+    d = board(B, "st_monkey")
+    assert d["station"]["versus"] and names(d["playing"][0]) == [a.name, b.name]
+    mid = d["playing"][0]["match_id"]
+    assert not act(B, "result", "st_monkey", match_id=mid, outcomes={a.sid: "win", b.sid: "win"})["ok"]
+    assert act(B, "result", "st_monkey", match_id=mid, outcomes={a.sid: "win", b.sid: "lose"})["ok"]
+    assert (B.coins(a)["coins_earned"], B.coins(b)["coins_earned"]) == (120, 40)
+    ledger_ok()

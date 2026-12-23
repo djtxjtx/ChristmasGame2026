@@ -1,7 +1,7 @@
 {
   "id": "v4.10.1-board",
   "phase": "after_stations",
-  "description": "보드게임 NFC 태그를 하나로, 보드게임 승 240·패 80(선생님 결정 2026-12-23)",
+  "description": "보드게임 NFC 태그를 하나로, 보드게임 승 240·패 80, 한 번에 한 명(포켓볼·볼링·바잡기·다트)·2명 대결(원숭이 꼬리)(선생님 결정 2026-12-23)",
   "steps": [
     {
       "op": "merge_tags",
@@ -14,6 +14,31 @@
       ],
       "set": {
         "reward_base": 80
+      }
+    },
+    {
+      "op": "update_station",
+      "ids": [
+        "st_darts",
+        "st_stick",
+        "st_bowling",
+        "st_pool"
+      ],
+      "set": {
+        "min_players": 1,
+        "max_players": 1,
+        "sets": 1
+      }
+    },
+    {
+      "op": "update_station",
+      "ids": [
+        "st_monkey"
+      ],
+      "set": {
+        "min_players": 2,
+        "max_players": 2,
+        "sets": 1
       }
     }
   ]
