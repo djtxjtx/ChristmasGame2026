@@ -210,9 +210,20 @@ def _split_staff(c, st, mig_id):
     return " · ".join(log) or "나눌 자리 없음"
 
 
+def _initial_staff_pin(c, st, mig_id):
+    """비밀번호가 없는 담당자에게만 처음 비밀번호를 넣는다. 이미 정한 비밀번호는 그대로."""
+    from . import security
+    pin = str(st["pin"])
+    db.set_setting("staff_initial_pin", pin, c)
+    ids = [r["id"] for r in c.execute("SELECT id FROM staff_members WHERE pin_hash IS NULL OR pin_hash=''").fetchall()]
+    for i in ids:
+        c.execute("UPDATE staff_members SET pin_hash=?, pin_initial=1, updated_at=? WHERE id=?", (security.hash_secret(pin), time.time(), i))
+    return f"담당자 {len(ids)}명"
+
+
 OPS = {"add_game": _add_game, "relink_tag": _relink_tag, "archive_game": _archive_game, "set_rewards": _set_rewards,
        "set_play_limit": _set_play_limit, "update_station": _update_station, "merge_stations": _merge_stations, "merge_tags": _merge_tags,
-       "split_staff": _split_staff}
+       "split_staff": _split_staff, "initial_staff_pin": _initial_staff_pin}
 
 
 def run_all(phase="base"):

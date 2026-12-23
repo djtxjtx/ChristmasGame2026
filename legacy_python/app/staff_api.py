@@ -5,7 +5,7 @@
 - 로그인: 담당자 4자리 비밀번호(PBKDF2 해시와 비교) → HttpOnly 쿠키 xmas_staff(기본 8시간, 관리자 설정). 5번 틀리면 5분 잠금 + 관리자 경고.
 - 담당하지 않은 게임·산타 마켓 기능은 서버가 403. 담당 업무·비밀번호가 바뀌면 그 사람 로그인은 바로 끊긴다.
 - xmas_staff 쿠키로는 관리자 API 가 열리지 않는다(server.admin_required).
-- 응답·인쇄물에 비밀번호·해시·토큰을 넣지 않는다. 담당자 카드 QR 에는 /staff?n=번호 만 들어간다.
+- 응답·인쇄물에 비밀번호·해시를 넣지 않는다. v4.10.3 담당자 QR 그림에는 바로 로그인 키가 들어간다(/staff?n=번호#k=키, 관리자만 볼 수 있음).
 """
 import html
 import io
@@ -81,10 +81,11 @@ def register(app, helpers):
             return err("잘못된 요청입니다.", 403)
         b = body()
         try:
-            tok, r = staff.login(b.get("pin"), request.remote_addr or "?", b.get("no"))
+            who = request.remote_addr or "?"
+            tok, r = staff.login_by_key(b["key"], who) if b.get("key") else staff.login(b.get("pin"), who, b.get("no"))
         except StationError as e:
             return xerr(e)
-        resp = ok(name=r["name"], no=r["no"], first=not bool(db.get_setting(f"staff_seen_{r['id']}", False)))
+        resp = ok(name=staff.shown_name(r), no=r["no"], first=not bool(db.get_setting(f"staff_seen_{r['id']}", False)))
         if not db.get_setting(f"staff_seen_{r['id']}", False):
             db.set_setting(f"staff_seen_{r['id']}", True)
         # 브라우저를 껐다 켜도 유지(max_age) — 기본 8시간
@@ -307,6 +308,12 @@ def register(app, helpers):
         staff.delete(sid)
         return ok(**staff.admin_list())
 
+    @app.route("/api/admin/staff/<int:sid>/qr_new", methods=["POST"])
+    @adm
+    def adm_staff_qr_new(sid):
+        staff.login_key(sid, renew=True)
+        return ok(**staff.admin_list())
+
     @app.route("/api/admin/staff/settings", methods=["POST"])
     @adm
     def adm_staff_settings():
@@ -338,7 +345,7 @@ def register(app, helpers):
     def adm_points_undo(pid):
         return ok(**market.points_undo(pid, "관리자 PC", admin=True))
 
-    # ------------------------------------------------ 인쇄물: 담당자 카드(A6) · 역할별 한 장 안내 — 비밀번호 없음
+    # ------------------------------------------------ 인쇄물: 담당자 카드(A6, QR = 바로 로그인) · 역할별 한 장 안내 — 비밀번호 없음
     @app.route("/api/admin/staff/<int:sid>/qr.png")
     @admin_required
     def adm_staff_qr(sid):
@@ -346,11 +353,13 @@ def register(app, helpers):
             d = staff.card_data(sid, netinfo.base_url())
         except StationError:
             return ("", 404)   # v4.8.1 없는 담당자 번호 → 500 대신 404
-        img = qrcode.make(d["url"], error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=8, border=3)
+        img = qrcode.make(d["qr"], error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=8, border=3)
         buf = io.BytesIO()
         img.save(buf, "PNG")
         buf.seek(0)
-        return send_file(buf, mimetype="image/png", max_age=0)
+        resp = send_file(buf, mimetype="image/png", max_age=0)
+        resp.headers["Cache-Control"] = "no-store"   # 로그인 키가 든 그림
+        return resp
 
     def _pick_ids():
         raw = [x for x in (request.args.get("ids") or "").split(",") if x.strip().isdigit()]
@@ -370,14 +379,14 @@ def register(app, helpers):
                 d = staff.card_data(sid, base)
             except StationError:
                 continue
-            duties = (["🎅 " + market.market_name()] if d["market"] else []) + (["📡 NFC 등록"] if d.get("nfc") else []) + d["stations"]
+            duties = ([market.market_name()] if d["market"] else []) + (["📡 NFC 등록"] if d.get("nfc") else []) + d["stations"]
             cards.append(f"""<section class="card">
   <div class="no">담당 {d['no']}</div>
-  <h2>👩‍🏫 {e(d['name'])} 선생님</h2>{f'<p class="role">{e(d["role"])}</p>' if d['role'] else ''}
+  <h2>👩‍🏫 {e(d['name'])} 선생님</h2>{f'<p class="role">{e(d["role"])}</p>' if d['role'] and d['role'] != d['name'] else ''}
   <p class="duty">{e(' · '.join(duties) or '담당 업무 없음')}</p>
   <img class="qr" src="/api/admin/staff/{sid}/qr.png" alt="QR">
-  <ol class="steps"><li>휴대폰 카메라로 QR 을 찍어요</li><li>비밀번호 4자리를 눌러요</li><li>화면 아래 큰 버튼만 누르면 돼요</li></ol>
-  <p class="url">{e(d['url'])}</p>
+  <ol class="steps"><li>휴대폰 카메라로 QR 을 찍어요</li><li>비밀번호 없이 바로 들어가요</li><li>화면 아래 큰 버튼만 누르면 돼요</li></ol>
+  <p class="url">선생님만 보세요 · 학생에게 보이면 안 돼요<br>{e(d['url'])}</p>
 </section>""")
         doc = f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>담당 선생님 카드</title>
 <style>
@@ -392,8 +401,8 @@ body {{ font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif; margin:0; 
 .steps {{ text-align:left; font-size:13pt; line-height:1.5; margin:2mm 0 1mm 6mm; padding-left:4mm; }}
 .url {{ font-size:9pt; color:#444; word-break:break-all; margin:0; }}
 </style></head><body>
-<div class="bar"><button onclick="print()">인쇄하기</button> · A6 카드(A4 한 장에 4장). 비밀번호는 인쇄하지 않아요 — 담당 선생님께 따로 알려 주세요.</div>
-<div class="grid">{''.join(cards) or '<p>인쇄할 담당 선생님이 없어요. [👩‍🏫 담당 선생님]에서 이름과 담당 업무를 넣어 주세요.</p>'}</div></body></html>"""
+<div class="bar"><button onclick="print()">인쇄하기</button> · A6 카드(A4 한 장에 4장). QR 을 찍으면 비밀번호 없이 로그인되니 담당 선생님께만 주세요. 잃어버리면 [새 QR]을 만들어 주세요.</div>
+<div class="grid">{''.join(cards) or '<p>인쇄할 담당 선생님이 없어요. [👩‍🏫 담당 선생님]에서 담당 업무를 넣어 주세요.</p>'}</div></body></html>"""
         return Response(doc, mimetype="text/html", headers={"Cache-Control": "no-store"})
 
     GUIDE = {
@@ -427,7 +436,7 @@ body {{ font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif; margin:0; 
         "행사 중: '문제 있는 태그 N개'만 보면 돼요. 알림이 오면 [찍어서 확인] / [새 태그로 바꾸기] / [잠시 끄기].",
     ])
     PREP = ["학원 Wi-Fi 에 연결했어요", "휴대폰 소리·진동을 켰어요", "화면 자동 꺼짐을 10분으로 바꿨어요",
-            "담당자 카드 QR 로 들어가 비밀번호를 넣어 봤어요", "'홈 화면에 추가(첫 화면에 추가)'를 했어요", "배터리를 충분히 충전했어요"]
+            "담당자 카드 QR 로 들어가 봤어요", "'홈 화면에 추가(첫 화면에 추가)'를 했어요", "배터리를 충분히 충전했어요"]
 
     @app.route("/admin/print/staff_guide")
     def print_staff_guide():
@@ -449,7 +458,7 @@ body {{ font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif; margin:0; 
             who = ""
             if r is not None:
                 duties = (["🎅 " + market.market_name()] if r["market"] else []) + (["📡 NFC 등록"] if r["nfc"] else []) + [staff._station_label(x) for x in staff.station_ids(r)]
-                who = f"<p class='who'>👩‍🏫 {e(r['name'] or '(이름 없음)')} 선생님 · {e(' · '.join(duties))}</p>"
+                who = f"<p class='who'>👩‍🏫 {e(staff.shown_name(r))} 선생님 · {e(' · '.join(duties))}</p>"
             pages.append(f"""<section class="pg"><h1>{e(title)}</h1>{who}
 <h2>이렇게 해요</h2><ol>{''.join(f'<li>{e(x)}</li>' for x in lines)}</ol>
 <h2>행사 전에 휴대폰 준비</h2><ul class="chk">{''.join(f'<li>☐ {e(x)}</li>' for x in PREP)}</ul>

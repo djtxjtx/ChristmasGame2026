@@ -81,16 +81,17 @@ def ensure_schema():
     _add_cols(c, "help_requests", {"route": "TEXT NOT NULL DEFAULT ''"})   # 'nfc' = NFC 등록 담당에게만
     from . import staff
     c.executescript(staff.SCHEMA)
-    _add_cols(c, "staff_members", {"nfc": "INTEGER NOT NULL DEFAULT 0"})
+    _add_cols(c, "staff_members", {"nfc": "INTEGER NOT NULL DEFAULT 0",
+                                   "login_key": "TEXT NOT NULL DEFAULT ''", "pin_initial": "INTEGER NOT NULL DEFAULT 0"})   # v4.10.3 바로 로그인 QR·처음 비밀번호
     _add_cols(c, "staff_sessions", SESSION_COLS)
 
 
 # ---------------------------------------------------------------- 담당자
 def nfc_mode(c=None):
-    """이름+비밀번호가 있는 NFC 등록 담당이 있으면 True → /setup/<토큰>(이전 방식) 대신 담당자 로그인."""
+    """자기 비밀번호를 정한 NFC 등록 담당이 있으면 True → /setup/<토큰>(이전 방식) 대신 담당자 로그인."""
     from . import staff
     try:
-        return any(staff.registered(r) and r["nfc"] for r in staff.members(c))
+        return any(staff.registered(r) and r["nfc"] and not r["pin_initial"] for r in staff.members(c))
     except Exception:
         return False
 
