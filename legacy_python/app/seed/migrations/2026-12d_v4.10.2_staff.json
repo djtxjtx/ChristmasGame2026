@@ -1,0 +1,15 @@
+{
+  "id": "v4.10.2-staff",
+  "phase": "after_stations",
+  "description": "보드게임 담당과 포켓볼 담당을 따로(선생님 결정 2026-12-23)",
+  "steps": [
+    {
+      "op": "split_staff",
+      "keep": "st_board",
+      "move": "st_pool",
+      "role_from": "테이블 게임 담당",
+      "role_keep": "보드게임 담당",
+      "role_new": "포켓볼 담당"
+    }
+  ]
+}

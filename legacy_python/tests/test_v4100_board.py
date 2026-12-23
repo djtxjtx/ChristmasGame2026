@@ -12,6 +12,7 @@ OLD = ["st_jenga", "st_ice", "st_bone", "st_turtle"]
 SOLO = ["st_darts", "st_stick", "st_bowling", "st_pool"]      # 한 번에 한 명
 MID = "v4.10.0-onsite"
 ONE_TAG = "v4.10.1-board"
+SPLIT = "v4.10.2-staff"
 
 
 @pytest.fixture()
@@ -59,6 +60,7 @@ def _old_app(db, monkeypatch, with_491):
     done = db.get_setting("data_migrations_done")
     done.pop(MID)
     done.pop(ONE_TAG)
+    done.pop(SPLIT)
     with db.tx() as c:
         for r in c.execute("SELECT code, saved_json FROM tag_aliases").fetchall():   # 하나로 합치기 전 태그 줄
             old = json.loads(r["saved_json"])
@@ -70,6 +72,7 @@ def _old_app(db, monkeypatch, with_491):
         for code, sid in (("BOARD03", "st_ice"), ("BOARD04", "st_bone"), ("BOARD05", "st_turtle"), ("BOARD06", "st_jenga")):
             c.execute("UPDATE tags SET game_id=? WHERE code=?", (sid, code))
         c.execute("UPDATE staff_members SET stations_json=? WHERE seed_no=7", (json.dumps(["st_pool"] + OLD),))
+        c.execute("DELETE FROM staff_members WHERE role='포켓볼 담당'")
         c.execute("UPDATE stations SET auto_match=0, min_players=2, max_players=4, sets=1, reward_limit=2")
         c.execute("UPDATE games SET reward_limit=1, stop_at_limit=0")
         if not with_491:
@@ -105,7 +108,8 @@ def test_upgrade_keeps_records_and_closes_open_games(env, monkeypatch, with_491)
         assert stations.station_row(sid)["archived"]
     assert {r["code"] for r in db.q("SELECT code FROM tags WHERE game_id='st_board' AND active=1")} == {"BOARD03"}
     assert stations.station_row("st_board")["tag"] == "BOARD03"
-    assert json.loads(db.q1("SELECT stations_json FROM staff_members WHERE seed_no=7")["stations_json"]) == ["st_pool", "st_board"]
+    assert json.loads(db.q1("SELECT stations_json FROM staff_members WHERE seed_no=7")["stations_json"]) == ["st_board"]
+    assert [json.loads(r["stations_json"]) for r in db.q("SELECT * FROM staff_members WHERE role='포켓볼 담당'")] == [["st_pool"]]
     for sid in SOLO + ["st_board", "st_swing", "st_monkey"]:
         x = stations.station_row(sid)
         assert x["reward_limit"] == 0 and x["auto_match"]
@@ -381,3 +385,37 @@ def test_monkey_is_two_player_match(B):
     assert act(B, "result", "st_monkey", match_id=mid, outcomes={a.sid: "win", b.sid: "lose"})["ok"]
     assert (B.coins(a)["coins_earned"], B.coins(b)["coins_earned"]) == (120, 40)
     ledger_ok()
+
+
+# ---------------------------------------------------------------- v4.10.2 보드게임 담당·포켓볼 담당 따로
+def _duties(db):
+    return [(r["name"], json.loads(r["stations_json"])) for r in db.q("SELECT * FROM staff_members ORDER BY no, id")
+            if {"st_board", "st_pool"} & set(json.loads(r["stations_json"]))]
+
+
+@pytest.mark.parametrize("extra,want", [
+    (None, [("한보드", ["st_board"]), ("", ["st_pool"])]),                                      # 이름을 넣은 선생님은 보드게임, 포켓볼은 빈 자리
+    (("이포켓", ["st_pool"]), [("한보드", ["st_board"]), ("이포켓", ["st_pool"])]),                # 이미 포켓볼 선생님을 추가함
+    (("이보드", ["st_board"]), [("한보드", ["st_pool"]), ("이보드", ["st_board"])]),
+])
+def test_split_board_and_pool_staff(B, extra, want):
+    from app import bootstrap, db
+    rid = db.q1("SELECT id FROM staff_members WHERE seed_no=7")["id"]
+    with db.tx() as c:
+        c.execute("DELETE FROM staff_members WHERE role='포켓볼 담당'")
+        c.execute("UPDATE staff_members SET role='테이블 게임 담당' WHERE id=?", (rid,))
+    assert B.adm.post(f"/api/admin/staff/{rid}", json={"name": "한보드", "pin": "7391", "stations": ["st_pool", "st_board"]}).get_json()["ok"]
+    if extra:
+        assert B.adm.post("/api/admin/staff", json={"name": extra[0], "pin": "4826", "stations": extra[1]}).get_json()["ok"]
+    t = B.app.test_client()
+    t.environ_base["HTTP_X_CG"] = "1"
+    assert t.post("/api/staff/login", json={"pin": "7391"}).get_json()["ok"]
+    done = db.get_setting("data_migrations_done")
+    done.pop(SPLIT)
+    db.set_setting("data_migrations_done", done)
+    n = len(db.q("SELECT 1 FROM staff_members"))
+    bootstrap.init_all(backup=False)
+    bootstrap.init_all(backup=False)
+    assert _duties(db) == want
+    assert len(db.q("SELECT 1 FROM staff_members")) == n + (0 if extra else 1)
+    assert [b["id"] for b in t.get("/api/manage").get_json()["boards"]] == want[0][1]      # 로그인·비밀번호 그대로, 화면은 하나만

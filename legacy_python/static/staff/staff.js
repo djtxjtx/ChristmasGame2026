@@ -212,6 +212,11 @@
     closeLayer(); setBottom();
     pinBuf = '';
     var no = staffNo();
+    var other = btn('다른 담당이에요', '', function () {
+      try { localStorage.removeItem('staff_no'); history.replaceState(null, '', '/staff'); } catch (e) { /* 무시 */ }
+      showLogin();
+    }, { id: 'login-other' });
+    other.hidden = true;
     clear(app);
     var title = el('h1', { id: 'login-title', text: '비밀번호 4자리를 눌러 주세요' });
     var dots = el('div', { cls: 'dots', 'aria-hidden': 'true' });
@@ -228,7 +233,10 @@
       note.textContent = '';
       if (pinBuf.length === 4) submitPin(no, note, dots);
     }, true));
+    app.appendChild(other);
     api('/api/staff/hint' + (no ? '?n=' + encodeURIComponent(no) : '')).then(function (d) {
+      if (d.ok && no && !d.staff) no = '';   // 지워진 담당 번호
+      if (d.ok && d.staff) other.hidden = false;
       if (d.ok && d.staff && d.staff.name) title.textContent = d.staff.name + ' 선생님, 비밀번호 4자리를 눌러 주세요';
       if (d.ok && d.point_name) S.pn = d.point_name;
     });
@@ -248,13 +256,58 @@
     api('/api/staff/login', { pin: pin, no: no || null }).then(function (d) {
       pinBuf = '';
       Array.prototype.forEach.call(dots.children, function (x) { x.classList.remove('on'); });
+      if (d.choose) { chooseDuty(pin, d.choose); return; }
       if (!d.ok) {
         note.textContent = d.locked ? '비밀번호를 여러 번 틀려 5분 동안 잠겼어요. 관리자 선생님께 알려 주세요.'
           : (d.net ? d.error : '비밀번호가 맞지 않아요. 다시 눌러 주세요.');
         vibrate([80, 60, 80]);
         return;
       }
-      start(d.first);
+      loggedIn(d);
+    });
+  }
+  function loggedIn(d) {
+    try { localStorage.setItem('staff_no', String(d.no)); } catch (e) { /* 무시 */ }
+    start(d.first);
+  }
+  /* v4.10.3 처음 비밀번호는 여러 선생님이 같아서, 맡은 일을 한 번 고른다(다음부터는 이 휴대폰이 기억) */
+  function chooseDuty(pin, list) {
+    clear(app);
+    var note = el('p', { cls: 'msg-bad', id: 'login-msg', role: 'alert' });
+    app.appendChild(el('h1', { id: 'login-title', text: '어느 담당 선생님이세요?' }));
+    app.appendChild(note);
+    list.forEach(function (x) {
+      var one = btn(x.name + (x.duty ? ' (' + x.duty + ')' : ''), 'primary', function (b) {
+        busy(b, '들어가는 중…');
+        api('/api/staff/login', { pin: pin, no: x.no }).then(function (d) {
+          unbusy(b);
+          if (!d.ok) { note.textContent = d.error || '안 됐어요. 다시 눌러 주세요.'; return; }
+          loggedIn(d);
+        });
+      });
+      one.setAttribute('data-no', x.no);
+      app.appendChild(one);
+    });
+    app.appendChild(btn('← 비밀번호 다시 누르기', '', function () { showLogin(); }));
+  }
+  /* v4.10.3 바로 로그인 QR: /staff?n=번호#k=키 ('#' 뒤는 서버로 가지 않아 직접 보낸다) */
+  function qrKey() {
+    var m = /[#&]k=([\w-]+)/.exec(location.hash);
+    return m ? m[1] : '';
+  }
+  function qrLogin(key) {
+    clear(app);
+    app.appendChild(el('h1', { id: 'login-title', text: '들어가는 중이에요…' }));
+    api('/api/staff/login', { key: key }).then(function (d) {
+      if (d.net) {
+        clear(app);
+        app.appendChild(el('p', { cls: 'box warn', role: 'alert', text: d.error }));
+        app.appendChild(btn('다시 해 보기', 'primary', function () { qrLogin(key); }));
+        return;
+      }
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 무시 */ }   // 주소창·즐겨찾기에 키를 남기지 않음
+      if (!d.ok) { showLogin(d.error); return; }
+      loggedIn(d);
     });
   }
 
@@ -988,7 +1041,9 @@
   window.__staffKit = { S: S, el: el, btn: btn, api: api, sheet: sheet, closeLayer: closeLayer, setBottom: setBottom, clear: clear,
     play: play, vibrate: vibrate, push: push, pic: pic, otherSheet: otherSheet, busy: busy, unbusy: unbusy, say: say, goHome: goHome,
     soundOk: soundOk, unlockSound: unlockSound, kind: kind, app: app };
-  api('/api/staff/home').then(function (d) {
+  window.addEventListener('hashchange', function () { if (qrKey()) qrLogin(qrKey()); });
+  if (qrKey()) qrLogin(qrKey());
+  else api('/api/staff/home').then(function (d) {
     if (d.ok) { start(false); return; }
     if (d._status === 401) return;   // api() 가 로그인 화면을 이미 띄움
     showLogin(d.error);

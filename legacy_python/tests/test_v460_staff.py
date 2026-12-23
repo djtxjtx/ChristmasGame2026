@@ -422,7 +422,7 @@ def test_staff_card_print_has_qr_no_pin(S):
     setup_staff(S, 4, "박다트", "4821")
     html = S.adm.get("/admin/print/staff").get_data(as_text=True)
     assert "박다트 선생님" in html and "/staff?n=4" in html and "4821" not in html
-    assert "휴대폰 카메라로 QR" in html and "비밀번호 4자리를 눌러요" in html
+    assert "휴대폰 카메라로 QR" in html and "비밀번호 없이 바로 들어가요" in html and "#k=" not in html
     assert S.adm.get(f"/api/admin/staff/{staff_id(4)}/qr.png").mimetype == "image/png"
     g = S.adm.get("/admin/print/staff_guide").get_data(as_text=True)
     assert "한 게임 담당 선생님 안내" in g and "화면 자동 꺼짐을 10분으로" in g and "4821" not in g

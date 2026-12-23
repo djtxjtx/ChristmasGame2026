@@ -64,7 +64,7 @@
     alert(d.error || '실패했습니다.'); return false;
   }
   // 별도 파일 패널(admin_rank.js 등)이 같은 도우미를 쓰도록 공개
-  window.XAdmin = { h: h, add: add, api: api, result: result, toast: toast };
+  window.XAdmin = { h: h, add: add, api: api, result: result, toast: toast, modal: modal, closeModal: closeModal };
   function fmtT(t) { if (!t) return '-'; var d = new Date(t * 1000); return d.toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
   function toLocalInput(t) { if (!t) return ''; var d = new Date(t * 1000); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); }
   function fromLocalInput(v) { return v ? new Date(v).getTime() / 1000 : null; }

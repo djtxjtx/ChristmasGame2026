@@ -1,0 +1,11 @@
+{
+  "id": "v4.10.3-staff-pin",
+  "phase": "after_stations",
+  "description": "담당 선생님 처음 비밀번호(선생님 결정 2026-12-23). 이미 정한 비밀번호는 바꾸지 않음",
+  "steps": [
+    {
+      "op": "initial_staff_pin",
+      "pin": "1224"
+    }
+  ]
+}

@@ -2,12 +2,16 @@
 
 원칙
 - 담당자·담당 게임·보상 값은 코드에 없다. staff_members 표(+ 처음 한 번 app/seed/staff.json)와 관리자 화면에서 온다.
-- 담당자마다 이름, 4자리 비밀번호(PBKDF2 해시만 저장), 담당 업무(산타 마켓 / 현장 게임 여러 개).
+- 담당자마다 이름, 4자리 비밀번호(PBKDF2 해시만 저장), 담당 업무(산타 마켓 / 현장 게임 여러 개). 이름을 비워 두면 역할 이름으로 보인다.
+- v4.10.3 바로 로그인 QR: 담당자마다 무작위 키(login_key). QR 주소 = /staff?n=번호#k=키 — '#' 뒤는 서버 기록·링크 미리보기에 남지 않는다.
+  키는 관리자 화면의 QR 그림과 담당자 카드에만 들어가고 JSON 응답·글자로는 내보내지 않는다. [새 QR] 을 만들면 예전 QR 과 로그인이 바로 끊긴다.
+- v4.10.3 처음 비밀번호(settings.staff_initial_pin, 데이터 파일에서 옴): 여러 담당자가 함께 쓰는 비밀번호라 누구인지 한 번 더 고른다(choose).
 - 예전 비밀번호(v4.1 공통·테이블 결과 입력 비밀번호, v4.1.2 호출판, v4.2 산타 마켓 직원 PIN)는 지우지 않고 "이전 방식"으로 남긴다.
-  이름과 비밀번호가 있는 담당자가 한 명이라도 있으면(staff_mode) 담당자 비밀번호만 쓴다.
+  자기 비밀번호를 정한 담당자가 한 명이라도 있으면(staff_mode) 담당자 비밀번호만 쓴다. 모두 처음 비밀번호면,
+  미리 정해 둔 예전 비밀번호가 하나도 없을 때만 그렇게 한다(모두 아는 처음 비밀번호가 예전 비밀번호를 대신하지 않게).
 - 담당자의 담당 업무·비밀번호를 바꾸거나 지우면 그 사람의 로그인(담당 화면·호출판·마켓)을 바로 끊는다(gen 증가 + revoked).
 - 비밀번호 5번 틀리면 5분 잠금 + 관리자 경고(v4.1 규칙, stations._pin_check 를 함께 씀).
-- 담당하지 않은 게임·기능은 서버가 403 으로 막는다. 응답·인쇄물에 비밀번호·해시·토큰을 넣지 않는다.
+- 담당하지 않은 게임·기능은 서버가 403 으로 막는다. 응답·인쇄물에 비밀번호·해시·로그인 토큰을 넣지 않는다(담당자 카드의 QR 그림만 예외).
 - 스키마는 CREATE TABLE IF NOT EXISTS / ADD COLUMN 만. 바꾸기 전 자동 백업(before_v460).
 """
 import hashlib
@@ -134,18 +138,33 @@ def _jl(s):
 
 
 def registered(r):
-    return bool(r and r["active"] and (r["name"] or "").strip() and r["pin_hash"])
+    return bool(r and r["active"] and (r["name"] or r["role"] or "").strip() and r["pin_hash"])
+
+
+def shown_name(r):
+    """화면·기록에 쓰는 이름. 이름을 비워 두었으면 역할, 그것도 없으면 번호."""
+    return (r["name"] or "").strip() or (r["role"] or "").strip() or f"담당 {r['no']}"
+
+
+def initial_pin():
+    return str(db.get_setting("staff_initial_pin", "") or "")
+
+
+def _old_pin_exists(c):
+    return bool(db.get_setting("station_pin_hash") or db.get_setting("market_staff_pin_hash")
+                or c.execute("SELECT 1 FROM stations WHERE pin_hash IS NOT NULL AND pin_hash<>''").fetchone())
 
 
 def staff_mode(c=None):
-    """이름+비밀번호가 있는 담당자가 한 명이라도 있으면 True → 예전 비밀번호(이전 방식)는 쓰지 않는다."""
+    """True → 예전 비밀번호(이전 방식)는 쓰지 않고 담당자 비밀번호만 쓴다."""
     try:
-        rows = (c or db.connect()).execute("SELECT * FROM staff_members WHERE active=1 AND pin_hash IS NOT NULL AND TRIM(name)<>''").fetchall()
+        c = c or db.connect()
+        rows = [r for r in members(c) if registered(r)]
         # v4.6.4: NFC 등록만 맡은 담당자는 현장 게임·마켓 비밀번호 방식(이전 방식)을 바꾸지 않는다
         rows = [r for r in rows if not (r["nfc"] and not r["market"] and not _jl(r["stations_json"]))]
+        return any(not r["pin_initial"] for r in rows) or (bool(rows) and not _old_pin_exists(c))
     except Exception:   # 표가 아직 없을 때
         return False
-    return bool(rows)
 
 
 def has_market_staff(c=None):
@@ -180,9 +199,10 @@ def _station_label(sid, c=None):
 def public(r, c=None, admin=False):
     d = {"id": r["id"], "no": r["no"], "role": r["role"], "name": r["name"], "market": bool(r["market"]), "nfc": bool(r["nfc"]),
          "stations": station_ids(r), "station_names": [_station_label(x, c) for x in station_ids(r)],
-         "active": bool(r["active"]), "registered": registered(r)}
+         "active": bool(r["active"]), "registered": registered(r), "shown_name": shown_name(r)}
     if admin:
         d["has_pin"] = bool(r["pin_hash"])
+        d["pin_initial"] = bool(r["pin_initial"])
         cc = c or db.connect()
         d["sessions"] = cc.execute("SELECT COUNT(*) FROM staff_sessions WHERE staff_id=? AND revoked=0 AND gen=? AND expires_at>?",
                                    (r["id"], r["gen"], now())).fetchone()[0]
@@ -214,8 +234,10 @@ def _revoke(c, staff_id, why):
 def save(staff_id, data, by="관리자"):
     """새 담당자(staff_id=None) 또는 수정. data: name, role, market, stations[], pin('' = 그대로), clear_pin, active."""
     t = now()
+    created = staff_id is None
+    first_pin = initial_pin()
     with db.tx() as c:
-        if staff_id is None:
+        if created:
             no = (c.execute("SELECT COALESCE(MAX(no),0) FROM staff_members").fetchone()[0] or 0) + 1
             cur = c.execute("INSERT INTO staff_members(no,role,name,created_at,updated_at) VALUES(?,?,?,?,?)", (no, "", "", t, t))
             staff_id = cur.lastrowid
@@ -254,20 +276,23 @@ def save(staff_id, data, by="관리자"):
                 sets["active"] = v
                 kill.append("사용 끔" if not v else "사용 켬")
         pin = str(data.get("pin") or "").strip()
+        if not pin and first_pin and (created or data.get("clear_pin")):
+            pin = first_pin   # v4.10.3 새 담당자·[처음 비밀번호로]
         if pin:
             if not stations.valid_pin(pin):
                 raise StationError("비밀번호는 숫자 4자리로 정해 주세요.")
-            if _pin_taken(c, pin, staff_id):
+            if pin != first_pin and _pin_taken(c, pin, staff_id):
                 raise StationError("다른 담당 선생님이 쓰는 비밀번호예요. 다른 숫자로 정해 주세요.", 409, pin_taken=True)
             sets["pin_hash"] = security.hash_secret(pin)
+            sets["pin_initial"] = 1 if pin == first_pin else 0
             kill.append("비밀번호 변경")
         elif data.get("clear_pin"):
-            sets["pin_hash"] = None
+            sets["pin_hash"], sets["pin_initial"] = None, 0
             kill.append("비밀번호 지움")
         if sets:
             sets["updated_at"] = t
             c.execute(f"UPDATE staff_members SET {','.join(k + '=?' for k in sets)} WHERE id=?", list(sets.values()) + [staff_id])
-            db.log_admin("staff_save", f"담당자 #{staff_id} {sorted(k for k in sets if k != 'pin_hash')}"
+            db.log_admin("staff_save", f"담당자 #{staff_id} {sorted(k for k in sets if k not in ('pin_hash', 'pin_initial'))}"
                          + (" + 비밀번호" if "pin_hash" in sets else "") + f" ({by})", c)
         if kill:
             _revoke(c, staff_id, ", ".join(kill))
@@ -281,15 +306,16 @@ def delete(staff_id, by="관리자"):
             raise StationError("담당자를 찾을 수 없어요.", 404)
         _revoke(c, staff_id, "담당자 지움")
         c.execute("DELETE FROM staff_members WHERE id=?", (staff_id,))
-        db.log_admin("staff_delete", f"담당자 #{staff_id} {r['name']} 지움 ({by})", c)
+        db.log_admin("staff_delete", f"담당자 #{staff_id} {shown_name(r)} 지움 ({by})", c)
 
 
 def admin_list():
     c = db.connect()
     out = [public(r, c, admin=True) for r in members(c)]
     st = [{"id": s["id"], "name": s["name"], "emoji": s["emoji"], "active": bool(s["active"]),
-           "staff": [r["name"] for r in staff_for_station(s["id"], c)]} for s in stations.all_stations(c)]
-    return {"staff": out, "stations": st, "staff_mode": staff_mode(c), "settings": settings_view()}
+           "staff": [shown_name(r) for r in staff_for_station(s["id"], c)]} for s in stations.all_stations(c)]
+    return {"staff": out, "stations": st, "staff_mode": staff_mode(c), "settings": settings_view(),
+            "initial_pin": initial_pin()}
 
 
 def settings_view():
@@ -362,10 +388,12 @@ def session_sec():
         return DEFAULTS["staff_session_hours"] * 3600
 
 
-def match_pin(c, pin, need=None, only_id=None):
-    """비밀번호가 맞는 담당자 row(없으면 None). need: 'market' | 현장 게임 id | None"""
+def match_pins(c, pin, need=None, only_id=None):
+    """비밀번호가 맞는 담당자 rows. need: 'market' | 현장 게임 id | None"""
     if not stations.valid_pin(pin):
-        return None
+        return []
+    out = []
+    first = pin == initial_pin()
     for r in members(c):
         if not registered(r) or (only_id and r["id"] != only_id):
             continue
@@ -374,12 +402,57 @@ def match_pin(c, pin, need=None, only_id=None):
         if need and need != "market" and need not in station_ids(r):
             continue
         if security.check_pin_hash(pin, r["pin_hash"])[0]:
-            return r
-    return None
+            out.append(r)
+            if not first:   # 자기 비밀번호는 한 명뿐
+                break
+    return out
+
+
+def match_pin(c, pin, need=None, only_id=None):
+    return next(iter(match_pins(c, pin, need, only_id)), None)
+
+
+def _duty_label(r, c=None):
+    from . import market
+    duties = ([market.market_name()] if r["market"] else []) + (["NFC 등록"] if r["nfc"] else []) + [_station_label(x, c) for x in station_ids(r)]
+    return {"no": r["no"], "name": shown_name(r), "duty": " · ".join(duties)}
+
+
+def _open_session(c, r, client, t, how):
+    tok = secrets.token_urlsafe(32)
+    c.execute("INSERT INTO staff_sessions(token_hash,staff_id,gen,created_at,expires_at,last_seen,client) VALUES(?,?,?,?,?,?,?)",
+              (_h(tok), r["id"], r["gen"], t, t + session_sec(), t, str(client)[:60]))
+    db.log_admin("staff_login", f"담당자 #{r['id']} {shown_name(r)} {how}", c)
+    return tok
+
+
+def login_by_key(key, client="?"):
+    """v4.10.3 바로 로그인 QR. 키는 추측할 수 없는 길이라 비밀번호 잠금과 따로 다룬다."""
+    key = str(key or "")
+    with db.tx() as c:
+        r = c.execute("SELECT * FROM staff_members WHERE login_key=? AND login_key<>''", (key,)).fetchone()
+        if not registered(r):
+            raise StationError("이 QR 은 더 이상 쓸 수 없어요. 관리자 선생님께 새 QR 을 받거나 비밀번호로 들어가 주세요.", 403, bad_key=True)
+        return _open_session(c, r, client, now(), "QR 로그인"), r
+
+
+def login_key(staff_id, renew=False):
+    """담당자의 바로 로그인 키(없으면 만든다). renew=True 면 새로 만들고 예전 QR·로그인을 끊는다."""
+    with db.tx() as c:
+        r = member(staff_id, c)
+        if not r:
+            raise StationError("담당자를 찾을 수 없어요.", 404)
+        if r["login_key"] and not renew:
+            return r["login_key"]
+        key = secrets.token_urlsafe(18)
+        c.execute("UPDATE staff_members SET login_key=? WHERE id=?", (key, staff_id))
+        if renew:
+            _revoke(c, staff_id, "새 QR")
+        return key
 
 
 def login(pin, client="?", no=None, need=None):
-    """반환 (token, row). 5번 틀리면 5분 잠금 + 관리자 경고."""
+    """반환 (token, row). 5번 틀리면 5분 잠금 + 관리자 경고. 여러 명이 같은 처음 비밀번호를 쓰면 choose 목록으로 되묻는다."""
     t = now()
     pin = str(pin or "")
     with db.tx() as c:
@@ -390,16 +463,21 @@ def login(pin, client="?", no=None, need=None):
             except (TypeError, ValueError):
                 rr = None
             only = rr["id"] if rr else -1
-        r = match_pin(c, pin, need, only)
-        err = stations._pin_check(c, "staff:" + str(client)[:60], r is not None, t,
+        found = match_pins(c, pin, need, only)
+        r = found[0] if found else None
+        scope = "staff:" + str(client)[:60] + (f"#{only}" if only else "")
+        before = stations._pin_state(c, scope)
+        err = stations._pin_check(c, scope, r is not None, t,
                                   f"담당 선생님 비밀번호 오류 {stations.PIN_FAIL_MAX}회 ({client})")
-        if not err:
-            tok = secrets.token_urlsafe(32)
-            c.execute("INSERT INTO staff_sessions(token_hash,staff_id,gen,created_at,expires_at,last_seen,client) VALUES(?,?,?,?,?,?,?)",
-                      (_h(tok), r["id"], r["gen"], t, t + session_sec(), t, str(client)[:60]))
-            db.log_admin("staff_login", f"담당자 #{r['id']} {r['name']} 로그인", c)
+        if not err and r["pin_initial"] and not only and before and before["fails"]:
+            # 모두 아는 처음 비밀번호로 틀린 횟수를 지워 가며 다른 담당자 비밀번호를 맞혀 보지 못하게 그대로 둔다
+            c.execute("UPDATE station_pin_state SET fails=? WHERE scope=?", (before["fails"], scope))
+        if not err and len(found) == 1:
+            tok = _open_session(c, r, client, t, "로그인")
     if err:
         raise err
+    if len(found) > 1:
+        raise StationError("맡은 일을 골라 주세요.", 409, choose=[_duty_label(x) for x in found])
     return tok, r
 
 
@@ -412,7 +490,7 @@ def session(tok):
     m = member(r["staff_id"])
     if not registered(m):
         return None
-    return {"hash": r["token_hash"], "staff_id": m["id"], "name": m["name"], "no": m["no"], "role": m["role"],
+    return {"hash": r["token_hash"], "staff_id": m["id"], "name": shown_name(m), "no": m["no"], "role": m["role"],
             "market": bool(m["market"]), "nfc": bool(m["nfc"]), "stations": station_ids(m), "expires_at": r["expires_at"]}
 
 
@@ -429,7 +507,7 @@ def login_hint(no):
         return None
     if not registered(r):
         return None
-    return {"no": r["no"], "name": r["name"]}
+    return {"no": r["no"], "name": shown_name(r)}
 
 
 def can_station(ss, sid):
@@ -626,13 +704,14 @@ def staff_start(sid, mid):
         return {"started": True}
 
 
-# ---------------------------------------------------------------- 담당자 카드(A6) 인쇄용 데이터 — 비밀번호 없음
+# ---------------------------------------------------------------- 담당자 카드(A6) 인쇄용 데이터 — 비밀번호 없음. qr = 바로 로그인 주소(QR 그림으로만 쓴다)
 def card_data(staff_id, base):
     r = member(staff_id)
     if not r:
         raise StationError("담당자를 찾을 수 없어요.", 404)
-    return {"no": r["no"], "name": r["name"] or "(이름 없음)", "role": r["role"], "market": bool(r["market"]), "nfc": bool(r["nfc"]),
-            "stations": [_station_label(x) for x in station_ids(r)], "url": f"{base}/staff?n={r['no']}"}
+    return {"no": r["no"], "name": shown_name(r), "role": r["role"], "market": bool(r["market"]), "nfc": bool(r["nfc"]),
+            "stations": [_station_label(x) for x in station_ids(r)], "url": f"{base}/staff?n={r['no']}",
+            "qr": f"{base}/staff?n={r['no']}#k={login_key(staff_id)}"}
 
 
 def guide_kind(r):

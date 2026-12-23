@@ -3,7 +3,7 @@
    - 담당 업무·비밀번호를 바꾸면 그 사람 로그인은 바로 끊긴다(서버).
    - 설정: 현장 게임 기본 보상·승리 배수, 학생 휴대폰 [선생님 결과 입력], 포인트 이름, 로그인 유지 시간, 산타 마켓 한 번 최대·이유 목록·되돌리기 시간
    - 산타 마켓 기록(포인트 주기·빼기): 학생·날짜·담당자 검색, 엑셀 내보내기, 되돌리기(관리자는 시간 제한 없음)
-   - 인쇄: 담당자 카드(A6, QR = /staff?n=번호, 비밀번호 없음), 역할별 한 장 안내
+   - 인쇄: 담당자 카드(A6, QR = 바로 로그인, 비밀번호 없음), 역할별 한 장 안내
    글자는 textContent 로만 넣는다. */
 (function () {
   'use strict';
@@ -13,7 +13,7 @@
   function tab(main) {
     var h = X().h;
     main.appendChild(h('h2', {}, '👩‍🏫 담당 선생님'));
-    main.appendChild(h('div', { cls: 'note' }, '이름과 4자리 비밀번호가 있는 담당 선생님이 한 명이라도 있으면, 담당 선생님 비밀번호만 씁니다. 예전 공통 비밀번호·테이블 비밀번호·산타 마켓 직원 PIN 은 지우지 않고 "이전 방식"으로 남겨 둡니다. 담당 선생님 화면 주소: /staff'));
+    main.appendChild(h('div', { cls: 'note' }, '담당 선생님이 휴대폰 카메라로 자기 QR 을 찍으면 비밀번호 없이 바로 들어갑니다. QR 이 없으면 /staff 에서 4자리 비밀번호로 들어갑니다. 이름은 비워 두어도 됩니다(역할로 보임). 예전 공통 비밀번호·테이블 비밀번호·산타 마켓 직원 PIN 은 지우지 않고 "이전 방식"으로 남겨 둡니다.'));
     var listBox = h('div', { cls: 'panel', id: 'staff-list' });
     var setBox = h('div', { cls: 'panel', id: 'staff-settings' });
     var recBox = h('div', { cls: 'panel', id: 'staff-points' });
@@ -35,23 +35,40 @@
     function drawList(d) {
       var add = X().add;
       listBox.textContent = '';
-      add(listBox, h('p', { id: 'staff-mode' }, d.staff_mode ? '✅ 담당 선생님 비밀번호로 운영 중' : 'ℹ️ 아직 이름·비밀번호가 있는 담당 선생님이 없어요 — 이전 방식 비밀번호를 씁니다.'));
+      add(listBox, h('p', { id: 'staff-mode' }, d.staff_mode ? '✅ 담당 선생님 비밀번호로 운영 중' : 'ℹ️ 호출판·산타 마켓 관리 화면은 아직 이전 방식 비밀번호를 씁니다. 담당 선생님이 자기 비밀번호를 정하면 담당 선생님 비밀번호로 바뀝니다.'));
+      var firsts = d.staff.filter(function (r) { return r.pin_initial; });
+      if (firsts.length) add(listBox, h('div', { cls: 'note', id: 'staff-initial' }, '🔑 ' + firsts.length + '명이 처음 비밀번호(' + d.initial_pin + ')를 쓰고 있어요. 학생이 알면 선생님 화면에 들어올 수 있으니 행사 전에 [비밀번호] 칸에 다른 4자리를 넣고 저장해 주세요. QR 로그인은 그대로 됩니다.'));
       var nostaff = d.stations.filter(function (s) { return s.active && !s.staff.length; });
       nostaff.forEach(function (s) { add(listBox, h('div', { cls: 'note red' }, '⚠️ 👩‍🏫 ' + s.emoji + ' ' + s.name + ' 담당자 없음')); });
       var tb = h('tbody');
-      d.staff.forEach(function (r) { tb.appendChild(row(r, d.stations)); });
+      d.staff.forEach(function (r) { tb.appendChild(row(r, d.stations, d.initial_pin)); });
       add(listBox, h('div', { cls: 'tbl-wrap' }, h('table', { cls: 'tbl', id: 'staff-table' },
-        h('thead', {}, h('tr', {}, ['번호', '역할', '이름', '비밀번호', '산타 마켓', '📡 NFC 등록', '현장 게임', '로그인', ''].map(function (x) { return h('th', {}, x); }))), tb)));
+        h('thead', {}, h('tr', {}, ['번호', '바로 로그인 QR', '역할', '이름', '비밀번호', '산타 마켓', '📡 NFC 등록', '현장 게임', '로그인', ''].map(function (x) { return h('th', {}, x); }))), tb)));
       add(listBox, h('div', { cls: 'row' },
         h('button', { id: 'staff-add', onclick: function () { X().api('POST', '/api/admin/staff', { role: '', name: '' }).then(function (r) { if (X().result(r, '추가했습니다.')) load(); }); } }, '+ 담당 선생님 추가'),
         h('a', { cls: 'btn', href: '/admin/print/staff', target: '_blank', id: 'staff-print' }, '🖨 담당자 카드 인쇄(A6)'),
         h('a', { cls: 'btn', href: '/admin/print/staff_guide', target: '_blank', id: 'staff-guide' }, '🖨 역할별 한 장 안내 인쇄')));
     }
-    function row(r, sts) {
-      var name = h('input', { type: 'text', value: r.name, maxlength: 20, 'aria-label': '이름', placeholder: '이름' });
-      var role = h('input', { type: 'text', value: r.role, maxlength: 20, 'aria-label': '역할' });
-      var pin = h('input', { type: 'password', inputmode: 'numeric', maxlength: 4, autocomplete: 'new-password', 'aria-label': '새 비밀번호 4자리',
-        placeholder: r.has_pin ? '●●●● (바꿀 때만)' : '4자리' });
+    function qrImg(r, size) {
+      return h('img', { src: '/api/admin/staff/' + r.id + '/qr.png?t=' + Date.now(), alt: r.shown_name + ' 선생님 바로 로그인 QR', width: size, height: size, style: 'image-rendering:pixelated;display:block;background:#fff' });
+    }
+    function showQr(r) {
+      X().modal([h('h3', {}, r.shown_name + ' 선생님 바로 로그인 QR'),
+        h('p', {}, '담당 선생님 휴대폰 카메라로 찍으면 비밀번호 없이 바로 들어갑니다. 학생에게 보이지 않게 해 주세요.'),
+        h('div', { id: 'staff-qr-big' }, qrImg(r, 320)),
+        h('div', { cls: 'row', style: 'margin-top:12px' },
+          h('a', { cls: 'btn', href: '/admin/print/staff?ids=' + r.id, target: '_blank' }, '🖨 카드 인쇄'),
+          h('button', { id: 'staff-qr-new', onclick: function () {
+            if (!confirm('새 QR 을 만들까요? 예전 QR 은 바로 못 쓰게 되고, 이 선생님은 다시 로그인해야 합니다.')) return;
+            X().api('POST', '/api/admin/staff/' + r.id + '/qr_new', {}).then(function (d) { if (X().result(d, '새 QR 을 만들었습니다.')) { showQr(r); load(); } });
+          } }, '새 QR 만들기'),
+          h('button', { onclick: function () { X().closeModal(); } }, '닫기'))]);
+    }
+    function row(r, sts, first) {
+      var name = h('input', { type: 'text', value: r.name, maxlength: 20, 'aria-label': '이름', placeholder: '이름', style: 'width:8em' });
+      var role = h('input', { type: 'text', value: r.role, maxlength: 20, 'aria-label': '역할', style: 'width:10em' });
+      var pin = h('input', { type: 'password', inputmode: 'numeric', maxlength: 4, autocomplete: 'new-password', 'aria-label': '새 비밀번호 4자리', style: 'width:10.5em',
+        placeholder: r.pin_initial ? '처음 비밀번호 ' + first : r.has_pin ? '●●●● (바꿀 때만)' : '4자리' });
       var mk = h('input', { type: 'checkbox', checked: r.market, 'aria-label': '산타 마켓 담당' });
       var nf = h('input', { type: 'checkbox', checked: r.nfc, 'aria-label': 'NFC 등록 담당', 'data-nfc': r.id });   // v4.6.4
       var boxes = sts.map(function (s) {
@@ -65,15 +82,16 @@
         X().api('POST', '/api/admin/staff/' + r.id, body).then(function (d) { if (X().result(d, '저장했습니다. 담당 업무·비밀번호가 바뀌면 그 선생님은 다시 로그인해요.')) load(); });
       } }, '저장');
       var del = h('button', { onclick: function () {
-        if (!confirm((r.name || '이름 없는 담당자') + ' 을(를) 지울까요? (그 선생님 로그인은 끊깁니다. 학생 기록은 그대로)')) return;
+        if (!confirm(r.shown_name + ' 을(를) 지울까요? (그 선생님 로그인은 끊깁니다. 학생 기록은 그대로)')) return;
         X().api('POST', '/api/admin/staff/' + r.id + '/delete', {}).then(function (d) { if (X().result(d, '지웠습니다.')) load(); });
       } }, '삭제');
-      var clr = r.has_pin ? h('button', { onclick: function () {
-        if (!confirm('비밀번호를 지울까요? 이 선생님은 로그인할 수 없게 됩니다.')) return;
+      var clr = r.has_pin && !r.pin_initial ? h('button', { onclick: function () {
+        if (!confirm(first ? '처음 비밀번호(' + first + ')로 되돌릴까요? 이 선생님은 다시 로그인해야 합니다.' : '비밀번호를 지울까요? 이 선생님은 로그인할 수 없게 됩니다.')) return;
         X().api('POST', '/api/admin/staff/' + r.id, { clear_pin: true }).then(function (d) { if (X().result(d)) load(); });
-      } }, '비밀번호 지우기') : null;
-      return h('tr', { 'data-staff': r.id }, h('td', {}, String(r.no)), h('td', {}, role), h('td', {}, name), h('td', {}, pin, clr),
-        h('td', {}, mk), h('td', {}, nf), h('td', {}, boxes), h('td', {}, r.sessions ? r.sessions + '대' : '-'),
+      } }, first ? '처음 비밀번호로' : '비밀번호 지우기') : null;
+      return h('tr', { 'data-staff': r.id }, h('td', {}, String(r.no)),
+        h('td', {}, h('button', { 'data-qr': r.id, title: '크게 보기', style: 'padding:4px', onclick: function () { showQr(r); } }, qrImg(r, 132), '크게 보기')), h('td', {}, role), h('td', {}, name), h('td', {}, pin, clr),
+        h('td', {}, mk), h('td', {}, nf), h('td', { style: 'min-width:17em' }, boxes), h('td', {}, r.sessions ? r.sessions + '대' : '-'),
         h('td', {}, save, ' ', del, ' ', h('a', { href: '/admin/print/staff?ids=' + r.id, target: '_blank' }, '카드')));
     }
 
