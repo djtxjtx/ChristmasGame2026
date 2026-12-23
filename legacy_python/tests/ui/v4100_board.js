@@ -51,6 +51,21 @@ const base = process.argv[2], shot = process.argv[3] || '';
     await p.locator('#mg-playing [data-save]').click();
     await p.waitForSelector('[data-recent]');
     o.solo = await p.locator('[data-recent]').first().innerText();
+    // 시간을 재는 2명 게임
+    await post(S[0].context(), '/api/stations/me/seen', { result_match: 1 });
+    await post(adm, '/api/manage/st_board/cancel', { match_id: (await (await adm.request.get(base + '/api/manage/st_board')).json()).waiting[0].match_id });
+    await scan(1, 'BOARD08'); await scan(2, 'BOARD08');
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.goto(base + '/manage/st_swing');
+    await p.waitForSelector('#mg-playing [data-match]');
+    o.timerNone = await p.locator('#mg-playing').innerText();
+    await S[2].getByRole('button', { name: '게임 시작하기' }).click();
+    await p.waitForFunction(() => document.getElementById('mg-playing').innerText.includes('시간을 재고 있어요'));
+    await p.getByRole('button', { name: '학생다 🏆 승리' }).click();
+    if (shot) await p.screenshot({ path: shot + '/manage_swing.png', fullPage: true });
+    await p.locator('#mg-playing [data-save]').click();
+    await p.waitForSelector('[data-recent]');
+    o.swing = await p.locator('[data-recent]').first().innerText();
   } catch (e) { o.fatal = String(e.stack || e); }
   console.log(JSON.stringify(o)); await b.close();
 })();

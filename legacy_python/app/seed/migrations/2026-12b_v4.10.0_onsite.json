@@ -21,7 +21,7 @@
        "result_mode": "pick_winner", "result_question": "이긴 사람은?",
        "reward_base": 20, "reward_limit": 0, "auto_match": true
      }},
-    {"op": "update_station", "ids": ["st_swing"], "set": {"reward_limit": 0}},
+    {"op": "update_station", "ids": ["st_swing"], "set": {"reward_limit": 0, "min_players": 2, "max_players": 2, "cleanup_sec": 0, "auto_match": true}},
     {"op": "update_station", "ids": ["st_darts", "st_stick", "st_bowling", "st_monkey"],
      "set": {"reward_limit": 0, "min_players": 1, "max_players": 1, "sets": 4, "cleanup_sec": 0, "auto_match": true}},
     {"op": "update_station", "ids": ["st_pool"],

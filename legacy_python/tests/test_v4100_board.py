@@ -279,3 +279,25 @@ def test_minigame_stops_after_three_successes(B):
     assert "3번" in info["block_reason"]
     assert B.adm.post(f"/api/admin/games/{g['id']}", json={"stop_at_limit": False, "confirm": True}).get_json()["ok"]
     assert k.get(f"/api/play/{g['id']}/info").get_json()["playable"]
+
+
+# ---------------------------------------------------------------- 시간을 재는 2명 게임(엉덩이 털기)도 관리자 화면
+def test_timer_game_pairs_and_shows_timer(B):
+    kids = [B.student() for _ in range(3)]
+    assert scan(kids[0], "BOARD08").endswith("joined=1")
+    assert board(B, "st_swing")["waiting"] and scan(kids[1], "BOARD08").endswith("joined=1")
+    assert scan(kids[2], "BOARD08").endswith("queued=1")       # 공 통은 한 벌
+    m = board(B, "st_swing")["playing"][0]
+    assert names(m) == [kids[0].name, kids[1].name] and m["timer"] == "none"
+    r = B.post(kids[0], "st_swing", "start", timer=True)
+    assert r["ok"], r
+    assert board(B, "st_swing")["playing"][0]["timer"] == "running"
+    B.clock.advance(70)
+    m = board(B, "st_swing")["playing"][0]
+    assert m["timer"] == "ended" and m["called"]
+    r = act(B, "result", "st_swing", match_id=m["match_id"], outcomes={kids[0].sid: "win", kids[1].sid: "lose"})
+    assert r["ok"] and r["waiting"][0]["coming"] == [kids[2].name], r
+    assert [B.coins(k)["coins_earned"] for k in kids] == [120, 40, 0]
+    r = act(B, "change", "st_swing", match_id=m["match_id"], outcomes={kids[0].sid: "lose", kids[1].sid: "win"})
+    assert r["ok"] and [B.coins(k)["coins_earned"] for k in kids] == [40, 120, 0]
+    ledger_ok()

@@ -5,6 +5,8 @@
   'use strict';
   var NO_NET = '연결이 끊겼어요. 인터넷을 확인해 주세요.';
 
+  var TIMER = { none: '⏱ 학생 휴대폰에서 [게임 시작하기]를 누르면 시간을 재요', running: '⏱ 시간을 재고 있어요', ended: '⏱ 시간이 끝났어요. 결과를 골라 주세요' };
+
   function el(tag, cls, text, kids) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -119,6 +121,7 @@
         var card = el('section', 'mg-card' + (m.called ? ' called' : ''), null, [el('div', 'mg-head', null, [
           el('span', '', versus ? m.set_no + '번 팀' : '도전 중'), el('span', '', (m.called ? '🔔 불렀어요 · ' : '') + m.minutes + '분')])]);
         card.setAttribute('data-match', m.match_id);
+        if (m.timer) card.appendChild(el('p', 'say', TIMER[m.timer]));
         m.people.forEach(function (p) { card.appendChild(person(m, p, versus)); });
         if (m.can_save) card.appendChild(saveBtn(m, '결과 저장', 'result', '저장했어요'));
         else card.appendChild(el('p', 'say', '한 명이 나갔어요. 취소를 눌러 주세요.'));

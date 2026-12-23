@@ -30,5 +30,7 @@ def test_manage_screen(server):
     assert "학생가 🏆 승리 +60" in one(o["saved"]) and "학생나 패배 +20" in one(o["saved"])
     assert "학생가 패배 +20" in one(o["fixed"]) and "학생나 🏆 승리 +60" in one(o["fixed"])
     assert "학생가 실패 +20" in one(o["solo"])
+    assert "게임 시작하기" in o["timerNone"]
+    assert "학생다 🏆 승리 +120" in one(o["swing"]) and "학생나 패배 +40" in one(o["swing"])
     assert all(v <= 0 for v in o["overflow"].values()), o["overflow"]
     assert not o["small"], o["small"]

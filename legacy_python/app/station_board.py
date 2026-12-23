@@ -66,6 +66,8 @@ def view(sid):
         item["can_save"] = len(item["people"]) >= s["min_players"]
         item["minutes"] = int((t - (m["started_at"] or t)) // 60)
         item["called"] = bool(c.execute("SELECT 1 FROM station_calls WHERE match_id=? AND status<>'resolved'", (m["id"],)).fetchone())
+        ti = stations.timer_info(m, s, t)   # 시간을 재는 게임만: none(아직) | running(재는 중) | ended(끝)
+        item["timer"] = ti["state"] if ti and ti["enabled"] else None
         playing.append(item)
     recent = [{"match_id": m["id"], "ended_at": m["ended_at"], "people": _people(stations._participants(c, m["id"], ("arrived",)))}
               for m in _recent_rows(c, sid)]
