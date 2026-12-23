@@ -238,8 +238,13 @@
         top.appendChild(h('label', { cls: 'row' }, cb, x[1]));
       });
     }
+    var oldOpen = false;   // [보관한 게임]을 펼쳤는지(새로 고쳐도 유지)
     function liveView(d) {
       live.textContent = '';
+      var gone = d.stations.filter(function (s) { return s.archived; });   // 보관한 게임은 맨 아래에 접어 둔다
+      var old = h('details', { cls: 'panel', id: 'xs-archived' }, h('summary', {}, '📦 보관한 게임 ' + gone.length + '개 (학생 화면에 안 나와요. 기록은 그대로)'));
+      old.open = oldOpen;
+      old.addEventListener('toggle', function () { oldOpen = old.open; });
       (d.warnings || []).forEach(function (w) { live.appendChild(h('div', { cls: 'note red' }, '⚠️ ' + w.text)); });
       d.stations.forEach(function (s) {
         var p = h('div', { cls: 'panel xs-st' + (s.active ? '' : ' off') });
@@ -279,8 +284,9 @@
           p.appendChild(h('div', {}, h('b', {}, '줄 ' + s.queue.length + '명 '),
             h('button', { type: 'button', onclick: function () { if (confirm('줄을 모두 비울까요? 학생들에게 안내가 가요.')) api('POST', '/api/admin/stations/' + s.id + '/queue_clear', {}).then(load); } }, '줄 비우기'), ql));
         }
-        live.appendChild(p);
+        (s.archived ? old : live).appendChild(p);
       });
+      if (gone.length) live.appendChild(old);
     }
     function records() {
       api('GET', '/api/admin/stations/records?limit=60').then(function (d) {

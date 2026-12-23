@@ -14,6 +14,8 @@ app/seed/migrations/*.json 을 이름 순서로 읽어, 아직 적용하지 않�
 - update_station : 현장 게임 여러 개(ids)의 설정(set, stations.FIELDS 이름)을 바꾼다.
 - merge_stations : 현장 게임 여러 개(from)를 새 게임(id, values) 하나로 합친다. from 의 태그·담당 선생님을 새 게임으로 옮기고
                  from 은 보관한다(경기 기록·포인트는 예전 게임 id 에 그대로). 열려 있던 경기·줄은 닫고 학생에게 안내한다. NFC 태그 재기록 불필요.
+- merge_tags     : 현장 게임(station)에 연결된 태그가 여러 개면 하나만 남긴다(확인·기록한 태그 우선, 없으면 코드 순 첫 번째).
+                 나머지 코드는 tag_aliases 로 옮겨 목록에서만 빠지고, 이미 쓴 태그·인쇄한 QR 은 찍으면 그대로 열린다.
 파일의 phase 가 "after_stations" 이면 현장 게임·담당 선생님 설정이 만들어진 뒤(bootstrap)에 적용한다. 없으면 "base".
 학생 기록·별·코인·랭킹은 어떤 동작도 바꾸지 않는다.
 """
@@ -157,8 +159,29 @@ def _merge_stations(c, st, mig_id):
     return f"합침 {ids} · 태그 {[x['code'] for x in tags]} · 닫은 경기 {n}"
 
 
+def _merge_tags(c, st, mig_id):
+    rows = c.execute("SELECT * FROM tags WHERE kind='STATION' AND game_id=? ORDER BY code", (st["station"],)).fetchall()
+    if len(rows) < 2:
+        return "합칠 태그 없음"
+    keep = min(rows, key=lambda r: (not r["verified_at"], not r["written_at"], r["code"]))
+    rest = [r for r in rows if r["code"] != keep["code"]]
+    t = time.time()
+    for r in rest:
+        c.execute("INSERT OR REPLACE INTO tag_aliases(code,to_code,token,require_token,saved_json,created_at) VALUES(?,?,?,?,?,?)",
+                  (r["code"], keep["code"], r["token"], r["require_token"], json.dumps(dict(r), ensure_ascii=False), t))
+        c.execute("DELETE FROM tags WHERE code=?", (r["code"],))
+    sets = {"active": max(r["active"] for r in rows), "access_count": sum(r["access_count"] for r in rows)}
+    for k in ("location", "planned_location"):
+        sets[k] = keep[k] or next((r[k] for r in rest if r[k]), keep[k])
+    for k in ("last_access_at", "last_nfc_at"):
+        sets[k] = max((r[k] for r in rows if r[k]), default=None)
+    c.execute(f"UPDATE tags SET {','.join(k + '=?' for k in sets)} WHERE code=?", list(sets.values()) + [keep["code"]])
+    c.execute("UPDATE stations SET tag=? WHERE id=?", (keep["code"], st["station"]))
+    return f"{keep['code']} 하나로 · 예전 코드 {[r['code'] for r in rest]}"
+
+
 OPS = {"add_game": _add_game, "relink_tag": _relink_tag, "archive_game": _archive_game, "set_rewards": _set_rewards,
-       "set_play_limit": _set_play_limit, "update_station": _update_station, "merge_stations": _merge_stations}
+       "set_play_limit": _set_play_limit, "update_station": _update_station, "merge_stations": _merge_stations, "merge_tags": _merge_tags}
 
 
 def run_all(phase="base"):

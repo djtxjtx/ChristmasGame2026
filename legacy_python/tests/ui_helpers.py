@@ -34,7 +34,7 @@ def free_port(lo, hi):
     pytest.skip(f"{lo}~{hi} 포트가 모두 사용 중입니다")
 
 
-def start_server(lo, hi, prefix, skip="v4.10.0-onsite"):   # 기존 화면 시험은 현장 게임을 합치기 전 구성으로
+def start_server(lo, hi, prefix, skip="v4.10.0-onsite,v4.10.1-board"):   # 기존 화면 시험은 현장 게임을 합치기 전 구성으로
     port = free_port(lo, hi)
     data = tempfile.mkdtemp(prefix=prefix)
     proc = subprocess.Popen([sys.executable, "-m", "app.main", "--headless", "--port", str(port)], cwd=ROOT,

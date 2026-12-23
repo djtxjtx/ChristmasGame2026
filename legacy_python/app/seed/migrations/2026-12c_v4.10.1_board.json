@@ -1,0 +1,20 @@
+{
+  "id": "v4.10.1-board",
+  "phase": "after_stations",
+  "description": "보드게임 NFC 태그를 하나로, 보드게임 승 240·패 80(선생님 결정 2026-12-23)",
+  "steps": [
+    {
+      "op": "merge_tags",
+      "station": "st_board"
+    },
+    {
+      "op": "update_station",
+      "ids": [
+        "st_board"
+      ],
+      "set": {
+        "reward_base": 80
+      }
+    }
+  ]
+}
