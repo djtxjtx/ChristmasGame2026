@@ -9,6 +9,7 @@
   var VOICE_KEY = 'mk-kiosk-voice';
   var S = {
     cfg: null, lang: 'ko', ui: {}, langs: [], screen: '', band: null, students: [], cho: '', kb: [],
+    visit: 0,   // [처음으로]를 누를 때마다 +1 — 앞 학생이 누른 요청의 늦은 답을 버린다
     who: null, auth: '', coins: 0, menu: null, cat: 'all', cart: {}, rid: '', paying: false,
     idleT: 0, cdT: 0, doneT: 0, doneMax: 0, lastSentence: '', lastSpoken: '', voiceWarn: false
   };
@@ -94,12 +95,16 @@
   // ---------------------------------------------------------------- 처음 화면
   function goHome() {
     clearTimeout(S.doneT); clearTimeout(S.doneMax);
-    if (S.auth) MK.api('POST', '/api/kiosk/reset', { auth: S.auth }).catch(function () {});
+    dropAuth(S.auth);
+    S.visit += 1;
     S.auth = ''; S.who = null; S.coins = 0; S.cart = {}; S.rid = ''; S.band = null; S.cho = ''; S.kb = []; S.menu = null; S.paying = false;
     $('id-in').value = ''; $('id-in').blur();
-    var p = S.lang !== 'ko' ? loadLang('ko') : Promise.resolve();
-    p.then(function () { return refreshConfig(); }).then(function (okc) { if (okc) paintStart(); });
+    if (S.koUi) { S.ui = S.koUi; S.lang = 'ko'; document.documentElement.lang = 'ko'; }
+    paintStart();   // 서버 답을 기다리지 않고 바로 돌아간다(와이파이가 느려도 버튼이 먹는다)
+    refreshConfig().then(function (okc) { if (okc && S.screen === 'start') paintStart(); });
   }
+  function dropAuth(auth) { if (auth) MK.api('POST', '/api/kiosk/reset', { auth: auth }).catch(function () {}); }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-home]'), function (b) { b.addEventListener('click', goHome); });
   function paintStart() {
     fillHome();
     $('title').textContent = S.cfg.name;
@@ -115,7 +120,7 @@
     box.textContent = '';
     (S.langs.length ? S.langs : [{ code: 'ko', name: '한국어' }]).forEach(function (l) {
       var b = btn(l.code === S.lang ? 'on' : '', l.name, function () {
-        loadLang(l.code).then(paintStart);
+        loadLang(l.code).then(function () { if (S.screen === 'start') paintStart(); });
       });
       b.setAttribute('data-lang', l.code);
       box.appendChild(b);
@@ -147,9 +152,10 @@
     var v = $('id-in').value.trim();
     if (!v || $('id-next').disabled) return;
     $('id-next').disabled = true;
+    var visit = S.visit;
     MK.api('POST', '/api/kiosk/find', { login_id: v }).then(function (d) {
       $('id-next').disabled = false;
-      if (S.screen !== 'id') return;   // 기다리는 사이 처음 화면으로 돌아갔으면 무시
+      if (S.screen !== 'id' || visit !== S.visit) return;   // 기다리는 사이 처음 화면으로 돌아갔으면 무시
       if (d.ok) { $('id-in').blur(); pickStudent(d.student, 'id'); return; }
       if (d.no_student) { $('id-msg').textContent = T('kiosk_id_none'); return; }
       handleCommon(d);
@@ -170,7 +176,9 @@
   }
   function pickBand(i) {
     S.band = i; S.cho = ''; S.kb = [];
+    var visit = S.visit;
     MK.api('GET', '/api/kiosk/students?band=' + i).then(function (d) {
+      if (visit !== S.visit) return;
       if (!handleCommon(d)) return;
       S.students = d.students || [];
       paintNames();
@@ -259,10 +267,12 @@
   }
   $('pin-back').addEventListener('click', function () { S.who = null; if (S.from === 'id') paintId(); else paintNames(); });
   function sendPin(pin, say) {
+    var visit = S.visit;
     MK.api('POST', '/api/kiosk/verify', { student_id: S.who.id, pin: pin }).then(function (d) {
+      if (visit !== S.visit) { dropAuth(d.auth); return; }   // 이미 [처음으로] — 늦게 온 확인 토큰은 버린다
       if (d.ok) {
         S.auth = d.auth; S.coins = d.coins; S.cart = {}; S.cat = 'all';
-        loadMenu().then(function () { show('menu'); paintMenu(); });
+        loadMenu().then(function () { if (visit === S.visit && S.menu) { show('menu'); paintMenu(); } });
         return;
       }
       if (!handleCommon(d, true)) return;
@@ -274,7 +284,9 @@
 
   // ---------------------------------------------------------------- 메뉴 · 장바구니
   function loadMenu() {
+    var visit = S.visit;
     return MK.api('POST', '/api/kiosk/menu', { auth: S.auth }).then(function (d) {
+      if (visit !== S.visit) return;
       if (!handleCommon(d)) return;
       S.menu = d;
       if (typeof d.coins === 'number') S.coins = d.coins;
@@ -586,7 +598,8 @@
     show('ended');
   }
   function goHomeQuiet() {
-    if (S.auth) MK.api('POST', '/api/kiosk/reset', { auth: S.auth }).catch(function () {});
+    dropAuth(S.auth);
+    S.visit += 1;
     S.auth = ''; S.who = null; S.cart = {}; S.rid = '';
   }
   $('restart').addEventListener('click', function () { location.reload(); });
@@ -608,7 +621,7 @@
     applyVoice(voicePrefs());
     refreshConfig().then(function (okc) {
       if (!okc) return;
-      return loadLang('ko').then(paintStart);
+      return loadLang('ko').then(function () { S.koUi = S.ui; paintStart(); });
     });
   }
   // 처음 화면에 머무는 동안 운영 시작·마감을 따라간다
