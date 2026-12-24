@@ -7,6 +7,8 @@
 - 랭킹 점수 = 누적 획득 코인(coins_earned, 상품 교환으로 줄지 않음). 같은 코인 = 같은 순위(1,1,3 방식).
   같은 순위 안의 표시 순서만 별 많은 순 → 먼저 가입한 순.
 - 교실 대형 화면(/board) 표시 방식: settings.rank_board_mode = bands(가: 학년대 나란히) | rotate(나: 10초마다 한 학년대) | all(다: 전체)
+- v4.10.5 모든 학생 랭킹(/board/all): 인원 제한 없이 모두, 별 많은 순 → 별이 같으면 랭킹 점수 순(별·점수가 모두 같으면 같은 순위).
+  위 학년대 랭킹(점수 순)과 순위 기준이 다르다.
 """
 import csv
 import io
@@ -212,6 +214,20 @@ def standings(limit=None, me_id=None):
             "unassigned": unassigned(groups)}
 
 
+def everyone(rows=None):
+    """v4.10.5 모든 학생 랭킹: 별 → 랭킹 점수 순. rows 를 주면(최종 확정본) 그 기록으로만 순위를 매긴다."""
+    if rows is None:
+        rows = [_row(0, r) for r in _students()]
+    rows = sorted(rows, key=lambda r: (-r["stars"], -r["coins"]))   # 완전 동점은 원래 순서(먼저 가입한 순) 유지
+    out, prev, rank = [], None, 0
+    for i, r in enumerate(rows):
+        key = (r["stars"], r["coins"])
+        if key != prev:
+            rank, prev = i + 1, key
+        out.append({"rank": rank, "name": r["name"], "grade": r["grade"], "coins": r["coins"], "stars": r["stars"]})
+    return out
+
+
 def _done_counts():
     ids = [r["id"] for r in db.q("SELECT id FROM games WHERE active=1 AND archived=0")]
     done = {}
@@ -334,6 +350,14 @@ def register(app, helpers):
                         "groups": data["groups"], "all": data["all"], "total": data["all"]["count"], "me": me,
                         "event_name": db.get_setting("event_name", ""), "final": final,
                         "updated": time.time()})
+
+    @app.route("/api/board/everyone")
+    def api_board_everyone():
+        from . import event_state, final_results
+        snap = final_results.maybe_finalize() if event_state.is_ended() else None   # 행사 종료 후에는 확정된 기록으로
+        rows = everyone(snap["all"] if snap else None)
+        return jsonify({"ok": True, "rows": rows, "total": len(rows), "final": bool(snap),
+                        "event_name": db.get_setting("event_name", ""), "updated": time.time()})
 
     @app.route("/api/admin/rank_groups")
     @admin_required

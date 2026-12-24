@@ -1,0 +1,28 @@
+/* v4.10.5 모든 학생 랭킹(/board/all). 큰 화면: 한 화면에 맞춰 여러 줄로 나누고 쪽을 넘긴다. 좁은 화면(700px 미만): 한 줄로 길게 스크롤. */
+body.board-all .ba-sub { margin: 4px 0 0; text-align: center; color: #dfe6f0; font-size: 1.2rem; font-weight: 700; }
+body.board-all #sb-big { display: none; }   /* 산타 출동은 위쪽 띠로만 보인다 */
+.ba-list { list-style: none; margin: 0; padding: 0; font-family: var(--px-font); }
+.ba-list li { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 8px; border-bottom: 3px dotted #e2c896; font-weight: 800; }
+.ba-list .r { flex: 0 0 2.4em; text-align: center; font-weight: 900; }
+.ba-list .n { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ba-list .n.long { font-size: .72em; }
+.ba-list .g { flex: 0 0 auto; color: var(--muted); font-size: .78em; }
+.ba-list .s, .ba-list .c { flex: 0 0 auto; white-space: nowrap; text-align: right; }
+.ba-list .s { min-width: 3em; }
+.ba-list .c { min-width: 4.2em; }
+.ba-list li.top { background: #ffe9a8; }
+.ba-pager { display: flex; align-items: center; justify-content: center; gap: 16px; color: #fff; font: 800 1.2rem var(--px-font); }
+.ba-pager[hidden] { display: none; }
+.ba-pager .btn { min-height: 48px; min-width: 64px; }
+
+@media (max-width: 699px) { body.board-all h1 { font-size: 1.5rem; } body.board-all .ba-sub { font-size: 1rem; } }
+@media (min-width: 700px) {
+  body.board-all .wrap { max-width: none; height: 100vh; box-sizing: border-box; padding: 12px 24px; display: flex; flex-direction: column; }
+  body.board-all .wrap > * { flex: 0 0 auto; }
+  body.board-all .wrap > .ba-card { flex: 1 1 0; min-height: 0; margin: 26px 0 10px; }
+  body.board-all h1 { margin: 4px 0; }
+  body.board-all .promo-slot { margin: 10px 0 0; }
+  .ba-list { height: 100%; display: grid; grid-auto-flow: column; column-gap: 28px; align-content: start; font-size: 1.35rem; }
+  .ba-list li { min-width: 0; min-height: 0; box-sizing: border-box; }
+}
+@media (min-width: 1700px) { .ba-list { font-size: 1.6rem; } }

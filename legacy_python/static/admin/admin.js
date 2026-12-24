@@ -169,6 +169,9 @@
     var box = h('div');
     if (window.XNotice) XNotice.helpPanel(main, every);       // v3.7 🙋 도움 요청 (맨 위, admin_notice.js)
     main.appendChild(h('h2', {}, 'NFC 행사 대시보드'));
+    main.appendChild(h('div', { cls: 'panel row', id: 'board-links' }, h('b', {}, '🏆 큰 화면 랭킹'),   // v4.10.5 맨 위로
+      h('a', { cls: 'btn', href: '/board', target: '_blank' }, '학년대별 랭킹 열기'),
+      h('a', { cls: 'btn', href: '/board/all', target: '_blank' }, '모든 학생 랭킹 열기')));
     if (window.XNotice) XNotice.announcePanel(main, every);   // v3.7 📢 전체 공지 (입력칸은 5초 새로고침 상자 밖)
     main.appendChild(box);
     if (window.XSanta) XSanta.dashboardPanel(main, every);   // v4.5.0 🎅 산타 출동 타임 (admin_santa.js)
@@ -200,8 +203,6 @@
         if (window.XTreasure) XTreasure.dashPanel(box, d);   // v3.7 숨은 보물 발견 현황 (admin_treasure.js)
         if (window.XStations) XStations.dashPanel(box, d);   // v4.1 현장 보드게임 요약 (admin_stations.js)
         if (window.XMarket) XMarket.dashPanel(box, d);   // v4.2 산타 마켓 오늘 결제·재고 (admin_market.js)
-        add(box, h('div', { cls: 'panel row' },
-          h('a', { cls: 'btn', href: '/board', target: '_blank' }, '교실 대형 화면 랭킹 열기')));
         add(box, h('div', { cls: 'panel row' }, h('img', { src: '/api/admin/teacher_qr.png', alt: 'QR', style: 'width:120px;height:120px' }),
           h('div', {}, h('b', {}, '📱 선생님 휴대폰 화면'), h('p', { cls: 'small', style: 'margin:4px 0' }, '이 QR을 선생님 휴대폰으로 찍고 관리자 비밀번호로 로그인하세요. 휴대폰에서 코인·별 지급, 두 학생 코인 대결을 할 수 있고, 현실 게임은 그 휴대폰으로 현실 게임 NFC 태그를 찍으면 바로 시작됩니다.'),
             h('a', { href: '/teacher', target: '_blank' }, '/teacher 열기'))));

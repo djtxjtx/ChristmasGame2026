@@ -371,6 +371,10 @@ def register(app):
             return page("awards.html")
         return page("ranking.html", board="1", place="board_ranking")
 
+    @app.route("/board/all")
+    def board_all_page():   # v4.10.5 모든 학생 랭킹(별 → 포인트 순)
+        return page("board_all.html")
+
     @app.route("/teacher")
     def teacher_page():
         # 선생님 휴대폰 화면 (관리자 비밀번호로 로그인)
