@@ -28,7 +28,7 @@ def out():
 
 
 def test_every_student_is_shown_on_big_screens(out):
-    for size in ("1920x1080", "1280x720"):
+    for size in ("1920x1080", "1280x720", "1180x820"):
         s = out[size]
         assert s["pages"] >= 2 and len(set(s["names"])) == COUNT == len(s["names"]), (size, s["pages"], len(s["names"]))
         assert s["fits"] and s["clipped"] == 0, (size, s)
@@ -38,9 +38,18 @@ def test_auto_turns_page(out):
     assert out["auto"][0] != out["auto"][1]
 
 
-def test_phone_scrolls_all_in_one_list(out):
-    s = out["375x740"]
-    assert len(s["names"]) == COUNT and s["pages"] == 1 and s["noHScroll"] and s["clipped"] == 0
+def test_bands_beside_everyone(out):   # v4.10.7 한 화면에 두 랭킹
+    for size in ("1920x1080", "1280x720", "1180x820"):
+        s = out[size]
+        assert s["bands"] == [5, 5, 5, 5] and s["bandsVisible"] and s["bandClipped"] == 0, (size, s["bands"], s["bandClipped"])
+        assert "별이 많은 순, 별이 같으면" in s["sub"] and "포인트가 많은 순" in s["sub"], s["sub"]
+
+
+def test_phone_and_tablet_scroll_all(out):
+    for size in ("820x1180", "375x740"):
+        s = out[size]
+        assert len(s["names"]) == COUNT and s["pages"] == 1 and s["noHScroll"] and s["clipped"] == 0, size
+        assert s["bands"] == [5, 5, 5, 5] and s["bandClipped"] == 0, size
 
 
 def test_admin_buttons(out):

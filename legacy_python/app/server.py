@@ -500,15 +500,8 @@ def register(app):
         return jsonify({"ok": True})
 
     def rank_of(student_id):
-        from . import treasure   # v3.7: 랭킹 점수 = coins_earned (보물 코인 랭킹 제외 설정 시 - treasure_coins)
-        sc = treasure.score_sql()
-        st = db.q1(f"SELECT {sc} AS coins_earned, stars, created_at FROM students WHERE id=?", (student_id,))
-        if not st:
-            return None
-        r = db.q1(
-            f"SELECT COUNT(*)+1 AS r FROM students WHERE disabled=0{practice.real_students()} AND {sc}>?",   # v3.4: 같은 코인 = 같은 순위
-            (st["coins_earned"],))
-        return r["r"]
+        p = _rank_groups.position(student_id)
+        return p["overall_rank"] if p else None
 
     @app.route("/api/map")
     @student_required
@@ -719,18 +712,8 @@ def register(app):
         return jsonify({"ok": ok}) if ok else err("취소할 수 없는 신청이에요.")
 
     def ranking_rows(limit):
-        from . import treasure   # v3.7: 랭킹 점수 식(보물 코인 포함/제외 설정)
-        sc = treasure.score_sql()
-        rows = db.q(f"SELECT id,name,grade,{sc} AS coins_earned,stars FROM students WHERE disabled=0{practice.real_students()} "
-                    f"ORDER BY {sc} DESC, stars DESC, created_at ASC LIMIT ?", (limit,))
-        out, prev, rank = [], None, 0
-        for i, r in enumerate(rows):
-            key = r["coins_earned"]   # v3.4: 같은 코인 = 같은 순위(표시 순서만 별·가입순)
-            if key != prev:
-                rank = i + 1
-                prev = key
-            out.append({"rank": rank, "name": r["name"], "grade": r["grade"], "coins": r["coins_earned"], "stars": r["stars"]})
-        return out
+        return [{"rank": k, "name": r["name"], "grade": r["grade"], "coins": r["coins_earned"], "stars": r["stars"]}
+                for k, r in _rank_groups.ranked(_rank_groups.students_by_rank())[:limit]]
 
     @app.route("/api/ranking")
     def api_ranking():

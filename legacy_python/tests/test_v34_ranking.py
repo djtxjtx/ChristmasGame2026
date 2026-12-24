@@ -59,24 +59,24 @@ def test_tab_ranks_and_ties(env):
         signup(app, name=n, grade=g)
     ids = _ids(adm)
     _give(adm, ids["가가"], 30, "k000000001", stars=1)
-    _give(adm, ids["나나"], 30, "k000000002", stars=3)   # 같은 코인, 별이 더 많음 → 위에 표시되지만 같은 순위
+    _give(adm, ids["나나"], 30, "k000000002", stars=3)   # 같은 코인, 별이 더 많음 → 앞 순위(v4.10.7)
     _give(adm, ids["다다"], 10, "k000000003")
     _give(adm, ids["라라"], 50, "k000000004")
     _give(adm, ids["마마"], 30, "k000000005")
     d = _bands(app.test_client())
     low = _group(d, "초등 저학년")["rows"]
-    assert [(r["name"], r["rank"]) for r in low] == [("나나", 1), ("가가", 1), ("다다", 3)]
+    assert [(r["name"], r["rank"]) for r in low] == [("나나", 1), ("가가", 2), ("다다", 3)]
     allr = d["all"]["rows"]
-    assert [(r["name"], r["rank"]) for r in allr] == [("라라", 1), ("나나", 2), ("가가", 2), ("마마", 2), ("다다", 5)]
+    assert [(r["name"], r["rank"]) for r in allr] == [("나나", 1), ("가가", 2), ("라라", 3), ("마마", 4), ("다다", 5)]
     assert _group(d, "초등 고학년")["rows"][0]["rank"] == 1
-    # 예전 /api/ranking 도 같은 코인 = 같은 순위
+    # 예전 /api/ranking 도 같은 기준
     old = app.test_client().get("/api/ranking").get_json()["rows"]
-    assert [r["rank"] for r in old] == [1, 2, 2, 2, 5]
+    assert [(r["name"], r["rank"]) for r in old] == [(r["name"], r["rank"]) for r in allr]
     # 지도 상단: 학년대 순위와 전체 순위
     c = app.test_client()
     c.post("/api/login", json={"name": "가가", "pin": "1234"})
     m = c.get("/api/map").get_json()
-    assert m["rank_band"] == {"group_key": "g1", "group_name": "초등 저학년", "rank": 1, "overall_rank": 2}
+    assert m["rank_band"] == {"group_key": "g1", "group_name": "초등 저학년", "rank": 2, "overall_rank": 2, "stars": 1, "coins": 30}
     assert m["rank"] == 2
     # 상품 교환(승인)으로 랭킹 점수는 줄지 않는다
     adm.post("/api/admin/products", data={"name": "사탕", "price": "20", "stock": "5", "per_student_limit": "0"})
@@ -84,7 +84,7 @@ def test_tab_ranks_and_ties(env):
     assert c.post("/api/shop/order", json={"product_id": pid}).get_json()["ok"]
     oid = adm.get("/api/admin/orders").get_json()["orders"][0]["id"]
     assert adm.post(f"/api/admin/orders/{oid}/approve", json={}).get_json()["ok"]
-    assert c.get("/api/map").get_json()["rank_band"]["rank"] == 1
+    assert c.get("/api/map").get_json()["rank_band"]["rank"] == 2
 
 
 def test_grade_change_moves_band_immediately(env):
@@ -232,7 +232,7 @@ def test_export_csv_and_xlsx(env):
     rows = list(csv.reader(io.StringIO(r.data.decode("utf-8-sig"))))
     assert rows[0] == ["학년대", "순위", "이름", "학년", "랭킹 점수", "별", "완료 미션 수"]
     assert rows[1] == ["초등 저학년", "1", "'=수식학생", "초1", "30", "3", "1"]
-    assert rows[2] == ["초등 저학년", "1", "동점학생", "초3", "30", "1", "0"]
+    assert rows[2] == ["초등 저학년", "2", "동점학생", "초3", "30", "1", "0"]
     assert rows[3][0].startswith("학년대 없음") and rows[3][2] == "고등이" and rows[3][1] == "3"
     assert len(rows) == 4
     x = adm.get("/api/admin/rank_groups/export.xlsx")
@@ -243,7 +243,7 @@ def test_export_csv_and_xlsx(env):
     vals = [list(rw) for rw in ws.iter_rows(values_only=True)]
     assert vals[0] == ["학년대", "순위", "이름", "학년", "랭킹 점수", "별", "완료 미션 수"]
     assert vals[1] == ["초등 저학년", 1, "'=수식학생", "초1", 30, 3, 1]
-    assert vals[2] == ["초등 저학년", 1, "동점학생", "초3", 30, 1, 0]
+    assert vals[2] == ["초등 저학년", 2, "동점학생", "초3", 30, 1, 0]
     assert vals[3][2] == "고등이" and len(vals) == 4
     assert app.test_client().get("/api/admin/rank_groups/export.xlsx").status_code == 401
 

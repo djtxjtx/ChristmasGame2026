@@ -1,12 +1,15 @@
-/* v4.10.5 모든 학생 랭킹(/board/all) — 별 많은 순, 별이 같으면 포인트(누적 획득 코인) 순. 순위는 서버가 매긴다.
- * 큰 화면은 들어가는 만큼 여러 줄로 나눠 보이고, 넘치면 10초마다 다음 쪽으로 넘어간다. 좁은 화면은 한 줄로 모두 보인다.
+/* 모든 학생 + 학년대별 랭킹(/board/all). 순위는 서버가 매긴다.
+ * 두 랭킹 모두 별 많은 순, 별이 같으면 포인트(누적 획득 코인) 순.
+ * 모든 학생(v4.10.5): 큰 화면은 여러 줄로 나눠 보이고, 넘치면 10초마다 다음 쪽.
+ * 학년대별(v4.10.7): 상위 몇 명. 큰 화면은 4칸까지 한 번에 보이고, 학년대가 더 많으면 같은 10초마다 다음 4칸.
  * 출력은 textContent 로만. */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var PAGE_SEC = 10, ROW_MIN = 46, ROW_MAX = 76, COL_MIN = 520, COL_GAP = 28;
-  var data = null, page = 0, pages = 1, timer = null, lastSize = '';
-  var wide = window.matchMedia('(min-width: 700px)');
+  var PAGE_SEC = 10, ROW_MAX = 76, COL_GAP = 28;
+  var BAND_CELLS = 4;
+  var data = null, page = 0, pages = 1, bandPage = 0, bandPages = 1, timer = null, lastSize = '';
+  var wide = window.matchMedia('(min-width: 1100px)'), big = window.matchMedia('(min-width: 1700px)');
 
   function medal(r) { return r <= 3 ? ['🥇', '🥈', '🥉'][r - 1] : String(r); }
 
@@ -20,11 +23,48 @@
     return li;
   }
 
+  function shrinkLong(box) {   // 긴 이름은 작은 글씨로
+    var range = document.createRange();   // scrollWidth 는 1px 미만 넘침을 놓쳐 이름이 '…'로 잘린다
+    Array.prototype.forEach.call(box.querySelectorAll('.n'), function (n) {
+      range.selectNodeContents(n);
+      if (range.getBoundingClientRect().width > n.getBoundingClientRect().width) n.classList.add('long');
+    });
+  }
+
+  function renderBands() {
+    var box = $('bands'), groups = data.groups;
+    $('side').hidden = !groups.length;
+    bandPages = wide.matches ? Math.max(1, Math.ceil(groups.length / BAND_CELLS)) : 1;
+    bandPage = bandPage % bandPages;
+    box.textContent = '';
+    (wide.matches ? groups.slice(bandPage * BAND_CELLS, (bandPage + 1) * BAND_CELLS) : groups).forEach(function (g) {
+      var cell = XC.el('div', 'ba-band'), h = XC.el('h3', '', g.name + ' ');
+      cell.setAttribute('data-band', g.key);
+      h.appendChild(XC.el('small', '', g.count + '명'));
+      cell.appendChild(h);
+      if (!g.rows.length) cell.appendChild(XC.el('p', '', '아직 기록이 없어요'));
+      else {
+        var ol = XC.el('ol');
+        g.rows.forEach(function (r) {
+          var li = XC.el('li');
+          li.appendChild(XC.el('span', 'r', medal(r.rank)));
+          li.appendChild(XC.el('span', 'n', r.name));
+          li.appendChild(XC.el('span', 'c', '⭐' + r.stars + ' 🪙' + r.coins));
+          ol.appendChild(li);
+        });
+        cell.appendChild(ol);
+      }
+      box.appendChild(cell);
+    });
+    shrinkLong(box);
+  }
+
   function render() {
     if (!data) return;
+    renderBands();   // 오른쪽 칸이 있는지에 따라 목록 너비가 달라지므로 먼저 그린다
     var list = $('list'), rows = data.rows;
-    $('title').textContent = '🏆 ' + (data.event_name ? data.event_name + ' ' : '') + '모든 학생 ' + (data.final ? '최종 순위' : '랭킹');
-    $('sub').textContent = '참가 ' + data.total + '명 · 별이 많은 순, 별이 같으면 코인이 많은 순';
+    $('title').textContent = '🏆 ' + (data.event_name ? data.event_name + ' ' : '') + (data.final ? '최종 순위' : '랭킹');
+    $('sub').textContent = '참가 ' + data.total + '명 · ⭐ 별이 많은 순, 별이 같으면 🪙 코인이 많은 순';
     $('empty').hidden = rows.length > 0;
     list.hidden = !rows.length;
     pages = 1;
@@ -32,8 +72,9 @@
     if (wide.matches && rows.length) {
       $('pager').hidden = false;   // 쪽 번호 자리를 먼저 잡아야 높이가 흔들리지 않는다
       var w = list.clientWidth, h = list.clientHeight;
-      cols = Math.max(1, Math.floor((w + COL_GAP) / (COL_MIN + COL_GAP)));
-      var maxRows = Math.max(1, Math.floor(h / ROW_MIN));
+      var colMin = big.matches ? 500 : 320, rowMin = big.matches ? 46 : 38;   // 작은 TV 는 글씨와 줄을 조금 줄여 쪽 수를 줄인다
+      cols = Math.max(1, Math.floor((w + COL_GAP) / (colMin + COL_GAP)));
+      var maxRows = Math.max(1, Math.floor(h / rowMin));
       pages = Math.ceil(rows.length / (cols * maxRows));
       perCol = Math.ceil(rows.length / pages / cols);
       rowH = Math.min(ROW_MAX, Math.floor(h / perCol));
@@ -46,13 +87,14 @@
     list.style.gridTemplateColumns = rowH ? 'repeat(' + cols + ', minmax(0, 1fr))' : '';
     list.textContent = '';
     shown.forEach(function (r) { list.appendChild(item(r)); });
-    Array.prototype.forEach.call(list.querySelectorAll('.n'), function (n) { if (n.scrollWidth > n.clientWidth) n.classList.add('long'); });   // 긴 이름은 작은 글씨로
+    shrinkLong(list);
   }
 
   function turn(step) { page = (page + step + pages) % pages; render(); }
   function restart() {
     clearInterval(timer);
-    timer = setInterval(function () { if (!document.hidden && pages > 1) turn(1); }, PAGE_SEC * 1000);
+    timer = setInterval(function () { if (document.hidden || pages < 2 && bandPages < 2) return;
+      bandPage++; turn(1); }, PAGE_SEC * 1000);
   }
 
   function load() {

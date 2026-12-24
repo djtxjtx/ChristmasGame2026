@@ -2,8 +2,8 @@
 
 - 최종 순위는 [행사 종료] 후 보상 유예가 끝난 시점에 한 번 저장(final_snapshots)한다.
   이후 코인을 조정해도 확정 순위는 바뀌지 않고, [최종 순위 다시 계산]을 누를 때만 다시 확정(admin_log 기록).
-- 시상 공개 순서: 학년대마다 3위 → 2위 → 1위 (같은 코인 = 같은 순위, 동점자는 함께 공개).
-  랭킹 점수(누적 획득 코인)가 0 인 학생은 시상 대상에서 뺀다.
+- 시상 공개 순서: 학년대마다 3위 → 2위 → 1위 (별과 랭킹 점수가 모두 같으면 같은 순위, 동점자는 함께 공개).
+  별과 랭킹 점수가 모두 0 인 학생은 시상 대상에서 뺀다.
 - 내보내기에는 학생 개인정보 중 이름·학년만 넣는다(비밀번호·로그인 토큰·PIN 절대 없음).
 - 인쇄물 문구는 행사 기본 정보(event_info)와 설정(certificate_*)에서 오며, 협찬 로고는 print_card 슬롯 설정을 따른다.
 """
@@ -60,31 +60,25 @@ def _done_map():
     return done, len(ids)
 
 
-def _rank(rows):
-    out, prev, rank = [], None, 0
-    for i, r in enumerate(rows):
-        if r["coins"] != prev:
-            rank, prev = i + 1, r["coins"]
-        out.append(dict(r, rank=rank))
-    return out
+def _scored(r):
+    return r["stars"] > 0 or r["coins"] > 0
 
 
 def compute():
     """지금 기록으로 순위표를 만든다 (이름·학년·코인·별·완료 미션 수만)."""
     done, total = _done_map()
-    from . import treasure   # v3.7: 랭킹 점수 식(보물 코인 포함/제외 설정 — 계산 시점 설정으로 확정)
-    sc = treasure.score_sql()
-    rows = [{"id": r["id"], "name": r["name"], "grade": r["grade"], "coins": r["coins_earned"], "stars": r["stars"],
-             "done": done.get(r["id"], 0)}
-            for r in db.q(f"SELECT id,name,grade,{sc} AS coins_earned,stars,created_at FROM students WHERE disabled=0{practice.real_students()} "
-                          f"ORDER BY {sc} DESC, stars DESC, created_at ASC, id ASC")]
+    rows = rank_groups.students_by_rank()   # 순위 기준은 랭킹 화면과 같다(계산 시점 설정으로 확정)
+
+    def table(rs):
+        return [{"id": r["id"], "name": r["name"], "grade": r["grade"], "coins": r["coins_earned"], "stars": r["stars"],
+                 "done": done.get(r["id"], 0), "rank": k} for k, r in rank_groups.ranked(rs)]
     groups = rank_groups.get_groups()
     bands = []
     for g in groups:
         bands.append({"key": g["key"], "name": g["name"], "grades": list(g["grades"]),
-                      "rows": _rank([r for r in rows if r["grade"] in g["grades"]])})
+                      "rows": table([r for r in rows if r["grade"] in g["grades"]])})
     used = {gr for g in groups for gr in g["grades"]}
-    return {"bands": bands, "all": _rank(rows), "no_band": [r for r in _rank(rows) if r["grade"] not in used],
+    return {"bands": bands, "all": table(rows), "no_band": [r for r in table(rows) if r["grade"] not in used],
             "mission_total": total}
 
 
@@ -142,7 +136,7 @@ def award_steps(snap):
     """[{band, rank, names:[{name,grade,coins}]}] — 학년대마다 3위 → 2위 → 1위."""
     steps = []
     for b in snap["bands"]:
-        winners = [r for r in b["rows"] if r["rank"] <= AWARD_TOP and r["coins"] > 0]
+        winners = [r for r in b["rows"] if r["rank"] <= AWARD_TOP and _scored(r)]
         for rk in sorted({r["rank"] for r in winners}, reverse=True):
             steps.append({"band": b["name"], "band_key": b["key"], "rank": rk,
                           "names": [{"name": r["name"], "grade": r["grade"], "coins": r["coins"], "stars": r["stars"]}
@@ -156,7 +150,7 @@ def awards_state():
         return {"ready": False, "message": "최종 순위가 아직 확정되지 않았어요"}
     steps = award_steps(snap)
     n = max(0, min(len(steps), int(db.get_setting("awards_step", 0) or 0)))
-    bands = [{"key": b["key"], "name": b["name"], "empty": not any(r["coins"] > 0 for r in b["rows"])} for b in snap["bands"]]
+    bands = [{"key": b["key"], "name": b["name"], "empty": not any(_scored(r) for r in b["rows"])} for b in snap["bands"]]
     return {"ready": True, "total": len(steps), "shown": n, "steps": steps[:n], "bands": bands,
             "next": ({"band": steps[n]["band"], "rank": steps[n]["rank"]} if n < len(steps) else None),
             "event_name": db.get_setting("event_name", "")}
@@ -223,13 +217,13 @@ def awards_print_html(snap, live):
     ev = promo.event_info("p")
     blocks = []
     for b in snap["bands"]:
-        winners = [r for r in b["rows"] if r["rank"] <= AWARD_TOP and r["coins"] > 0]
+        winners = [r for r in b["rows"] if r["rank"] <= AWARD_TOP and _scored(r)]
         if winners:
             trs = "".join(f'<tr><td class="rk">{r["rank"]}위</td><td>{_e(r["name"])}</td><td>{_e(r["grade"])}</td>'
                           f'<td class="n">{r["coins"]}</td><td class="n">{r["stars"]}</td><td class="n">{r["done"]}</td></tr>' for r in winners)
             ties = len(winners) > len({r["rank"] for r in winners})
             body = (f'<table><thead><tr><th>순위</th><th>이름</th><th>학년</th><th>랭킹 점수</th><th>별</th><th>완료 미션</th></tr></thead>'
-                    f'<tbody>{trs}</tbody></table>' + ('<p class="tie">※ 같은 점수는 같은 순위(동점자 포함)</p>' if ties else ""))
+                    f'<tbody>{trs}</tbody></table>' + ('<p class="tie">※ 별과 점수가 모두 같으면 같은 순위(동점자 포함)</p>' if ties else ""))
         else:
             body = '<p class="empty">아직 기록이 없어요</p>'
         blocks.append(f'<section><h2>{_e(b["name"])}</h2>{body}</section>')

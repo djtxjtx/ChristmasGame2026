@@ -170,8 +170,8 @@
     if (window.XNotice) XNotice.helpPanel(main, every);       // v3.7 🙋 도움 요청 (맨 위, admin_notice.js)
     main.appendChild(h('h2', {}, 'NFC 행사 대시보드'));
     main.appendChild(h('div', { cls: 'panel row', id: 'board-links' }, h('b', {}, '🏆 큰 화면 랭킹'),   // v4.10.5 맨 위로
-      h('a', { cls: 'btn', href: '/board', target: '_blank' }, '학년대별 랭킹 열기'),
-      h('a', { cls: 'btn', href: '/board/all', target: '_blank' }, '모든 학생 랭킹 열기')));
+      h('a', { cls: 'btn', href: '/board', target: '_blank' }, '학년대별 랭킹만 열기'),
+      h('a', { cls: 'btn', href: '/board/all', target: '_blank' }, '모든 학생 + 학년대별 랭킹 열기')));
     if (window.XNotice) XNotice.announcePanel(main, every);   // v3.7 📢 전체 공지 (입력칸은 5초 새로고침 상자 밖)
     main.appendChild(box);
     if (window.XSanta) XSanta.dashboardPanel(main, every);   // v4.5.0 🎅 산타 출동 타임 (admin_santa.js)

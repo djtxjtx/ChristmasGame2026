@@ -4,11 +4,10 @@
   저장 형식: [{"key": "g1", "name": "초등 저학년", "grades": ["초1", "초2", "초3"]}, ...]
   한 학년은 최대 한 학년대에만 속한다. 어느 학년대에도 없는 학년(또는 '학년 확인 필요' 학생의 예전 학년)은 [전체]에만 나온다.
 - 학생의 학년대는 '현재 학년'으로 매번 계산한다(관리자가 학년을 바꾸면 바로 반영).
-- 랭킹 점수 = 누적 획득 코인(coins_earned, 상품 교환으로 줄지 않음). 같은 코인 = 같은 순위(1,1,3 방식).
-  같은 순위 안의 표시 순서만 별 많은 순 → 먼저 가입한 순.
+- 순위(v4.10.7부터 모든 랭킹·최종 순위·시상 공통) = 별 많은 순 → 별이 같으면 랭킹 점수 많은 순. 둘 다 같으면 같은 순위(1,1,3 방식, 표시는 먼저 가입한 순).
+  랭킹 점수 = 누적 획득 코인(coins_earned, 상품 교환으로 줄지 않음).
 - 교실 대형 화면(/board) 표시 방식: settings.rank_board_mode = bands(가: 학년대 나란히) | rotate(나: 10초마다 한 학년대) | all(다: 전체)
-- v4.10.5 모든 학생 랭킹(/board/all): 인원 제한 없이 모두, 별 많은 순 → 별이 같으면 랭킹 점수 순(별·점수가 모두 같으면 같은 순위).
-  위 학년대 랭킹(점수 순)과 순위 기준이 다르다.
+- 큰 화면 /board/all: 모든 학생(인원 제한 없음, v4.10.5) + 학년대별 상위(v4.10.7).
 """
 import csv
 import io
@@ -134,32 +133,27 @@ def group_for_grade(grade, groups=None):
 
 
 # ---------------------------------------------------------------- 순위 계산
-def _rank_in(conn, coins, grades=None):
-    """coins 보다 많이 받은 학생 수 + 1 (같은 코인 = 같은 순위). grades=None 이면 전체."""
+def _score_cols():
+    """(별 식, 랭킹 점수 식) — 모든 랭킹이 쓰는 순위 기준."""
     from . import treasure   # v3.7: 랭킹 점수 식(보물 코인 포함/제외 설정)
-    sql = f"SELECT COUNT(*) FROM students WHERE disabled=0{practice.real_students()} AND {treasure.score_sql()}>?"
-    args = [coins]
-    if grades is not None:
-        if not grades:
-            return 1
-        sql += f" AND grade IN ({','.join('?' * len(grades))})"
-        args += list(grades)
-    return conn.execute(sql, args).fetchone()[0] + 1
+    return practice.star_sql(), treasure.score_sql()
 
 
 def position(student_id, conn=None):
-    """학생의 학년대 순위(학년대가 없으면 전체 순위). {group_key, group_name, rank, overall_rank}"""
+    """학생의 학년대 순위(학년대가 없으면 전체 순위). {group_key, group_name, rank, overall_rank, stars, coins}
+    앞선 학생 = 별이 더 많거나, 별이 같고 점수가 더 많은 학생. 학생 표를 한 번만 읽어 두 순위를 함께 센다."""
     c = conn or db.connect()
-    from . import treasure   # v3.7 랭킹 점수
-    st = c.execute(f"SELECT grade, {treasure.score_sql()} AS coins_earned FROM students WHERE id=?", (student_id,)).fetchone()
+    ssql, csql = _score_cols()
+    rows = c.execute(f"SELECT id, grade, {ssql} AS s, {csql} AS c, (disabled=0{practice.real_students()}) AS counted FROM students").fetchall()
+    st = next((r for r in rows if r["id"] == student_id), None)
     if not st:
         return None
+    ahead = [r["grade"] for r in rows if r["counted"] and (r["s"], r["c"]) > (st["s"], st["c"])]
     g = group_for_grade(st["grade"])
-    overall = _rank_in(c, st["coins_earned"])
-    if g:
-        return {"group_key": g["key"], "group_name": g["name"], "rank": _rank_in(c, st["coins_earned"], g["grades"]),
-                "overall_rank": overall}
-    return {"group_key": None, "group_name": "전체", "rank": overall, "overall_rank": overall}
+    overall = len(ahead) + 1
+    return {"group_key": g["key"] if g else None, "group_name": g["name"] if g else "전체",
+            "rank": sum(1 for x in ahead if x in g["grades"]) + 1 if g else overall, "overall_rank": overall,
+            "stars": st["s"], "coins": st["c"]}
 
 
 def rank_up(before, after):
@@ -172,18 +166,20 @@ def rank_up(before, after):
             "after": after["rank"], "up": before["rank"] - after["rank"]}
 
 
-def _students():
-    from . import treasure   # v3.7: coins_earned 자리에 랭킹 점수(보물 코인 제외 설정 반영)
-    sc = treasure.score_sql()
-    return db.q(f"SELECT id,name,grade,{sc} AS coins_earned,stars,created_at FROM students WHERE disabled=0{practice.real_students()} "
-                f"ORDER BY {sc} DESC, stars DESC, created_at ASC, id ASC")
+def students_by_rank():
+    """모든 학생을 순위 순서로. stars·coins_earned 는 랭킹용 값(연습 기록·보물 설정 반영)."""
+    ssql, csql = _score_cols()
+    return db.q(f"SELECT * FROM (SELECT id,name,grade,{csql} AS coins_earned,{ssql} AS stars,created_at FROM students "
+                f"WHERE disabled=0{practice.real_students()}) ORDER BY stars DESC, coins_earned DESC, created_at ASC, id ASC")
 
 
-def _ranked(rows):
+def ranked(rows):
+    """순위 순서의 학생 → [(순위, 학생)]. 별과 점수가 모두 같으면 같은 순위(1,1,3 방식)."""
     out, prev, rank = [], None, 0
     for i, r in enumerate(rows):
-        if r["coins_earned"] != prev:
-            rank, prev = i + 1, r["coins_earned"]
+        key = (r["stars"], r["coins_earned"])
+        if key != prev:
+            rank, prev = i + 1, key
         out.append((rank, r))
     return out
 
@@ -198,34 +194,20 @@ def _row(rank, r, me_id=None):
 def standings(limit=None, me_id=None):
     """{groups:[{key,name,grades,count,rows}], all:{count,rows}, unassigned:[학년]}"""
     groups = get_groups()
-    rows = _students()
+    rows = students_by_rank()
     by_grade = {}
     for g in groups:
         for gr in g["grades"]:
             by_grade[gr] = g["key"]
-    allr = _ranked(rows)
+    allr = ranked(rows)
     out_groups = []
     for g in groups:
-        mine = _ranked([r for r in rows if by_grade.get(r["grade"]) == g["key"]])
+        mine = ranked([r for r in rows if by_grade.get(r["grade"]) == g["key"]])
         out_groups.append({"key": g["key"], "name": g["name"], "grades": g["grades"], "count": len(mine),
                            "rows": [_row(k, r, me_id) for k, r in (mine[:limit] if limit else mine)]})
     return {"groups": out_groups,
             "all": {"count": len(allr), "rows": [_row(k, r, me_id) for k, r in (allr[:limit] if limit else allr)]},
             "unassigned": unassigned(groups)}
-
-
-def everyone(rows=None):
-    """v4.10.5 모든 학생 랭킹: 별 → 랭킹 점수 순. rows 를 주면(최종 확정본) 그 기록으로만 순위를 매긴다."""
-    if rows is None:
-        rows = [_row(0, r) for r in _students()]
-    rows = sorted(rows, key=lambda r: (-r["stars"], -r["coins"]))   # 완전 동점은 원래 순서(먼저 가입한 순) 유지
-    out, prev, rank = [], None, 0
-    for i, r in enumerate(rows):
-        key = (r["stars"], r["coins"])
-        if key != prev:
-            rank, prev = i + 1, key
-        out.append({"rank": rank, "name": r["name"], "grade": r["grade"], "coins": r["coins"], "stars": r["stars"]})
-    return out
 
 
 def _done_counts():
@@ -241,31 +223,32 @@ def _done_counts():
 def stats():
     """관리자 대시보드: 학년대별 참가 인원·평균 완료 미션(현재 활성 미션 기준)·1위."""
     groups = get_groups()
-    rows = _students()
+    rows = students_by_rank()
     done, total = _done_counts()
     out = []
     for g in groups + [{"key": None, "name": "전체", "grades": None}]:
         mine = [r for r in rows if g["grades"] is None or r["grade"] in g["grades"]]
-        ranked = _ranked(mine)
-        firsts = [r["name"] for k, r in ranked if k == 1 and r["coins_earned"] > 0]
+        order = ranked(mine)
+        firsts = [r["name"] for k, r in order if k == 1 and (r["stars"] > 0 or r["coins_earned"] > 0)]
         out.append({"key": g["key"], "name": g["name"], "grades": g["grades"], "count": len(mine),
                     "avg_done": round(sum(done.get(r["id"], 0) for r in mine) / len(mine), 1) if mine else 0,
                     "mission_total": total, "first": firsts[0] if firsts else None,
-                    "first_coins": ranked[0][1]["coins_earned"] if firsts else None,
+                    "first_coins": order[0][1]["coins_earned"] if firsts else None,
+                    "first_stars": order[0][1]["stars"] if firsts else None,
                     "first_ties": max(0, len(firsts) - 1)})
     return out
 
 
 def export_rows():
     groups = get_groups()
-    rows = _students()
+    rows = students_by_rank()
     done, _ = _done_counts()
     out = []
     for g in groups:
-        for k, r in _ranked([r for r in rows if r["grade"] in g["grades"]]):
+        for k, r in ranked([r for r in rows if r["grade"] in g["grades"]]):
             out.append([g["name"], k, r["name"], r["grade"], r["coins_earned"], r["stars"], done.get(r["id"], 0)])
     used = {gr for g in groups for gr in g["grades"]}
-    for k, r in _ranked(rows):
+    for k, r in ranked(rows):
         if r["grade"] not in used:
             out.append([NO_BAND, k, r["name"], r["grade"], r["coins_earned"], r["stars"], done.get(r["id"], 0)])
     return out
@@ -343,8 +326,7 @@ def register(app, helpers):
         me = None
         if st:
             p = position(st["id"])
-            from . import treasure   # v3.7 랭킹 점수
-            me = {"name": st["name"], "coins": treasure.score_of(st), "group_key": p["group_key"],
+            me = {"name": st["name"], "coins": p["coins"], "stars": p["stars"], "group_key": p["group_key"],
                   "group_name": p["group_name"], "rank": p["rank"], "overall_rank": p["overall_rank"]}
         return jsonify({"ok": True, "board": board, "mode": mode, "mode_label": BOARD_MODES[mode], "rotate_sec": ROTATE_SEC,
                         "groups": data["groups"], "all": data["all"], "total": data["all"]["count"], "me": me,
@@ -355,8 +337,18 @@ def register(app, helpers):
     def api_board_everyone():
         from . import event_state, final_results
         snap = final_results.maybe_finalize() if event_state.is_ended() else None   # 행사 종료 후에는 확정된 기록으로
-        rows = everyone(snap["all"] if snap else None)
-        return jsonify({"ok": True, "rows": rows, "total": len(rows), "final": bool(snap),
+        if snap:
+            bands, students = snap["bands"], snap["all"]
+        else:
+            data = standings()
+            bands, students = data["groups"], data["all"]["rows"]
+
+        def pick(rs):
+            return [{k: r[k] for k in ("rank", "name", "grade", "coins", "stars")} for r in rs]
+        rows = pick(students)
+        groups = [{"key": b["key"], "name": b["name"], "grades": b["grades"], "count": len(b["rows"]),
+                   "rows": pick(b["rows"][:BOARD_TOP_BANDS])} for b in bands]
+        return jsonify({"ok": True, "groups": groups, "rows": rows, "total": len(rows), "final": bool(snap),
                         "event_name": db.get_setting("event_name", ""), "updated": time.time()})
 
     @app.route("/api/admin/rank_groups")

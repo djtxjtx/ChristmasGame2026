@@ -1,11 +1,14 @@
-/* v4.10.5 모든 학생 랭킹(/board/all). 큰 화면: 한 화면에 맞춰 여러 줄로 나누고 쪽을 넘긴다. 좁은 화면(700px 미만): 한 줄로 길게 스크롤. */
+/* 모든 학생 + 학년대별 랭킹(/board/all).
+   큰 화면(1100px 이상): 왼쪽 모든 학생(여러 줄, 쪽 넘김) · 오른쪽 학년대별 칸을 한 화면에. 좁은 화면: 학년대별 → 모든 학생 순서로 길게 스크롤. */
 body.board-all .ba-sub { margin: 4px 0 0; text-align: center; color: #dfe6f0; font-size: 1.2rem; font-weight: 700; }
 body.board-all #sb-big { display: none; }   /* 산타 출동은 위쪽 띠로만 보인다 */
+.ba-side[hidden] { display: none; }
+.ba-h { margin: 14px 0 0; color: #fff; font-size: 1.35rem; text-align: center; }
 .ba-list { list-style: none; margin: 0; padding: 0; font-family: var(--px-font); }
 .ba-list li { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 8px; border-bottom: 3px dotted #e2c896; font-weight: 800; }
 .ba-list .r { flex: 0 0 2.4em; text-align: center; font-weight: 900; }
-.ba-list .n { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ba-list .n.long { font-size: .72em; }
+.ba-list .n, .ba-band .n { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ba-list .n.long, .ba-band .n.long { font-size: .72em; }
 .ba-list .g { flex: 0 0 auto; color: var(--muted); font-size: .78em; }
 .ba-list .s, .ba-list .c { flex: 0 0 auto; white-space: nowrap; text-align: right; }
 .ba-list .s { min-width: 3em; }
@@ -15,14 +18,34 @@ body.board-all #sb-big { display: none; }   /* 산타 출동은 위쪽 띠로만
 .ba-pager[hidden] { display: none; }
 .ba-pager .btn { min-height: 48px; min-width: 64px; }
 
+.ba-bands { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 12px 4px; }
+.ba-band { min-width: 0; overflow: hidden; display: flex; flex-direction: column; padding: 8px 10px; background: var(--px-cream); color: var(--px-ink);
+  box-shadow: 0 0 0 4px var(--px-ink), 0 8px 0 4px rgba(13,8,32,.4); font-family: var(--px-font); }
+.ba-band h3 { flex: 0 0 auto; margin: 0 0 4px; font-size: 1.2rem; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ba-band h3 small { color: var(--muted); font-size: .7em; }
+.ba-band ol { list-style: none; margin: 0; padding: 0; flex: 1 1 auto; min-height: 0; display: grid; grid-auto-rows: 44px; }
+.ba-band li { display: flex; align-items: center; gap: 6px; min-width: 0; border-top: 2px dotted #e2c896; font-weight: 800; }
+.ba-band .r { flex: 0 0 1.8em; text-align: center; font-weight: 900; }
+.ba-band .c { flex: 0 0 auto; white-space: nowrap; }
+.ba-band p { margin: auto 0; text-align: center; color: var(--muted); font-weight: 700; }
+
 @media (max-width: 699px) { body.board-all h1 { font-size: 1.5rem; } body.board-all .ba-sub { font-size: 1rem; } }
-@media (min-width: 700px) {
+@media (min-width: 1100px) {
   body.board-all .wrap { max-width: none; height: 100vh; box-sizing: border-box; padding: 12px 24px; display: flex; flex-direction: column; }
   body.board-all .wrap > * { flex: 0 0 auto; }
-  body.board-all .wrap > .ba-card { flex: 1 1 0; min-height: 0; margin: 26px 0 10px; }
-  body.board-all h1 { margin: 4px 0; }
+  body.board-all .wrap > .ba-main { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 36%); grid-template-rows: minmax(0, 1fr); gap: 28px; }
+  body.board-all .ba-main:has(> .ba-side[hidden]) { grid-template-columns: minmax(0, 1fr); }
+  .ba-every, .ba-side { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .ba-every { order: 1; }
+  .ba-side { order: 2; }
+  .ba-h { flex: 0 0 auto; margin-top: 8px; }
+  body.board-all .ba-card { flex: 1 1 0; min-height: 0; margin: 26px 0 10px; }
+  body.board-all h1 { margin: 4px 0 0; }
   body.board-all .promo-slot { margin: 10px 0 0; }
-  .ba-list { height: 100%; display: grid; grid-auto-flow: column; column-gap: 28px; align-content: start; font-size: 1.35rem; }
+  .ba-list { height: 100%; display: grid; grid-auto-flow: column; column-gap: 28px; align-content: start; font-size: 1.05rem; }
   .ba-list li { min-width: 0; min-height: 0; box-sizing: border-box; }
+  .ba-bands { flex: 1 1 0; min-height: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 22px; margin: 14px 4px 18px; }
+  .ba-band ol { grid-template-rows: repeat(5, minmax(0, 1fr)); grid-auto-rows: 0; }
 }
-@media (min-width: 1700px) { .ba-list { font-size: 1.6rem; } }
+@media (min-width: 1100px) and (max-width: 1699px) { .ba-list li { gap: 5px; padding: 0 4px; } .ba-list .r { flex-basis: 2em; } .ba-band { font-size: .95rem; padding: 8px 5px; } .ba-band li { gap: 3px; } .ba-band .r { flex-basis: 1.5em; } .ba-band .c { font-size: .85em; } .ba-band .n.long { font-size: .66em; } }
+@media (min-width: 1700px) { .ba-list { font-size: 1.6rem; } .ba-h { font-size: 1.7rem; } .ba-band { font-size: 1.4rem; } .ba-band h3 { font-size: 1.6rem; } }
