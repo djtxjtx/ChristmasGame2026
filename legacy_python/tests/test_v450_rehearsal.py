@@ -194,6 +194,27 @@ def _rehearse_scenario(app, clock, adm):
     return real, sid, pid, before, best_before
 
 
+def test_ranking_ignores_practice_stars_before_wipe(rv):   # v4.10.7 별이 순위 기준이 되어 연습 별도 빼야 한다
+    app, clock, adm = rv
+    from app import db, rank_groups
+    real = signup(app, "실제학생")
+    play_once(real, clock, score=5)
+    sid = me(real)["id"]
+    row = lambda: db.q1("SELECT stars FROM students WHERE id=?", (sid,))["stars"]
+    before = row()
+    assert 0 < before < 3
+    rstart(adm)
+    assert rank_groups.position(sid)["stars"] == 0            # 리허설 중: 연습으로 얻은 별만
+    adm.post("/api/admin/awards", json={"student_ids": [sid], "coins": 5, "stars": 4, "activity": "칭찬", "request_key": "testkey5011"})
+    play_once(real, clock, score=15)                          # 연습으로 최고 별이 3개로 오름
+    assert row() == before + 4 + (3 - before)
+    assert rank_groups.position(sid)["stars"] == 4 + (3 - before)
+    rstop(adm)
+    assert rank_groups.position(sid)["stars"] == before        # 지우기 전에도 연습 별은 순위에 안 들어감
+    assert wipe(adm)["ok"]
+    assert row() == before == rank_groups.position(sid)["stars"]
+
+
 def test_wipe_preview_confirm_and_exact_result(rv):
     app, clock, adm = rv
     from app import db, config

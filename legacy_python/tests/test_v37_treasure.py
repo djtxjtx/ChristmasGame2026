@@ -180,6 +180,8 @@ def test_ranking_include_on_off(tv):
     game_coins = me(b)["coins_earned"]
     assert 0 < game_coins < 50
     a.get("/t/GIFT01")                                   # a: 보물 50
+    adm.post("/api/admin/awards", json={"student_ids": [me(a)["id"]], "coins": 0, "stars": me(b)["stars"], "activity": "별 맞추기",
+                                          "request_key": "evenstars1"})   # 별이 같을 때 점수로 순위가 갈린다(v4.10.7)
     rank = lambda c: c.get("/api/ranking").get_json()
     assert rank(a)["rows"][0]["name"] == "가나다" and rank(a)["me"]["coins"] == 50   # 켜짐(기본): 보물 코인 포함
     r = adm.post("/api/admin/treasures/settings", json={"in_ranking": False}).get_json()

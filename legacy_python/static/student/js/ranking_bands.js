@@ -1,4 +1,4 @@
-/* v3.4 학년대별 실시간 랭킹 (누적 획득 코인 기준 — 상품 교환으로 줄지 않음, 같은 코인 = 같은 순위).
+/* v3.4 학년대별 실시간 랭킹 (별 많은 순, 별이 같으면 누적 획득 코인 순 — 상품 교환으로 줄지 않음, 둘 다 같으면 같은 순위).
    학생 화면: [내 학년대] [학년대마다 탭…] [전체] — 탭은 서버의 학년대 구성(settings.rank_groups)으로 만든다.
    교실 화면(/board): 관리자 설정 rank_board_mode = bands(학년대 나란히, 각 5위) | rotate(10초마다 한 학년대, 10위) | all(전체).
    이 파일이 있으면 ranking.js 는 아무것도 하지 않는다. 출력은 textContent 로만. */
@@ -7,6 +7,7 @@
   window.XRankBands = true;
   var board = document.body.getAttribute('data-board') === '1';
   var $ = function (id) { return document.getElementById(id); };
+  var ORDER = ' · ⭐ 별이 많은 순, 같으면 🪙 코인 순';
   var EMPTY_BAND = '아직 기록이 없어요';
   var emptyDefault = '';
   var data = null, tab = null, tabSig = '', rotIdx = 0, rotTimer = null, rotSec = 10;
@@ -37,7 +38,7 @@
       var tr = XC.el('tr', r.me ? 'me' : '');
       tr.appendChild(XC.el('td', 'r', medal(r.rank)));
       var n = XC.el('td'); n.appendChild(XC.el('b', '', r.name)); n.appendChild(XC.el('span', 'muted', ' ' + r.grade)); tr.appendChild(n);
-      tr.appendChild(XC.el('td', 'c', '🪙' + r.coins + ' ⭐' + r.stars));
+      tr.appendChild(XC.el('td', 'c', '⭐' + r.stars + ' 🪙' + r.coins));
       tb.appendChild(tr);
     });
   }
@@ -81,17 +82,16 @@
     if (data.me) {
       sub += data.me.group_key ? ' · 내 순위 ' + data.me.group_name + ' ' + data.me.rank + '위 · 전체 ' + data.me.overall_rank + '위'
         : ' · 내 순위 전체 ' + data.me.overall_rank + '위';
-      sub += ' (🪙' + data.me.coins + ')';
+      sub += ' (⭐' + data.me.stars + ' 🪙' + data.me.coins + ')';
     }
-    $('sub').textContent = sub;
+    $('sub').textContent = sub + ORDER;
   }
 
   /* ---------------- 교실 화면 ---------------- */
   function renderBoard() {
     ['bands', 'rotate', 'all'].forEach(function (m) { document.body.classList.toggle('mode-' + m, data.mode === m); });
     document.body.setAttribute('data-mode', data.mode);
-    var sub = '참가 ' + data.total + '명';
-    $('sub').textContent = sub;
+    $('sub').textContent = '참가 ' + data.total + '명' + ORDER;
     if (data.mode === 'bands' && data.groups.length) {
       card.hidden = true; grid.hidden = false;
       grid.textContent = '';
@@ -106,7 +106,7 @@
             var li = XC.el('li');
             li.appendChild(XC.el('span', 'r', medal(r.rank)));
             li.appendChild(XC.el('span', 'n', r.name));
-            li.appendChild(XC.el('span', 'c', '🪙' + r.coins));
+            li.appendChild(XC.el('span', 'c', '⭐' + r.stars + ' 🪙' + r.coins));
             ol.appendChild(li);
           });
           cell.appendChild(ol);

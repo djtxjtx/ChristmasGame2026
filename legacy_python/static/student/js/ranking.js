@@ -1,4 +1,4 @@
-/* 실시간 랭킹 (누적 획득 코인 기준 — 상품 교환으로 줄지 않음). /board 는 교실 대형 화면용 */
+/* 실시간 랭킹 (별 많은 순, 별이 같으면 누적 획득 코인 순 — 상품 교환으로 줄지 않음). /board 는 교실 대형 화면용 */
 (function () {
   'use strict';
   if (window.XRankBands) return;   // v3.4: 학년대별 랭킹(ranking_bands.js)이 화면을 맡는다
@@ -18,7 +18,7 @@
         var tr = XC.el('tr', d.me && !board && r.name === d.me.name ? 'me' : '');
         tr.appendChild(XC.el('td', 'r', r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank));
         var n = XC.el('td'); n.appendChild(XC.el('b', '', r.name)); n.appendChild(XC.el('span', 'muted', ' ' + r.grade)); tr.appendChild(n);
-        tr.appendChild(XC.el('td', 'c', '🪙' + r.coins + ' ⭐' + r.stars));
+        tr.appendChild(XC.el('td', 'c', '⭐' + r.stars + ' 🪙' + r.coins));
         tb.appendChild(tr);
       });
     }).catch(function () { });

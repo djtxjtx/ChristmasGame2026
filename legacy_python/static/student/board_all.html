@@ -5,19 +5,23 @@
 <meta name="format-detection" content="telephone=no">
 <link rel="stylesheet" href="/static/student/css/app.css?v=4811">
 <link rel="stylesheet" href="/static/student/css/notice_bar.css?v=4110">
-<title>모든 학생 랭킹</title><link rel="stylesheet" href="/static/common/pixel/pixel.css?v=480">
-<link rel="stylesheet" href="/static/student/css/board_all.css?v=4105"></head>
+<title>모든 학생·학년대별 랭킹</title><link rel="stylesheet" href="/static/common/pixel/pixel.css?v=480">
+<link rel="stylesheet" href="/static/student/css/board_all.css?v=4107"></head>
 <body class="board board-all" data-board="1" data-place="board_ranking"><div class="wrap">
-<h1 class="title-light" id="title">🏆 모든 학생 랭킹</h1>
+<h1 class="title-light" id="title">🏆 랭킹</h1>
 <p class="ba-sub" id="sub"></p>
+<div class="ba-main">
+<section class="ba-side" id="side" hidden><h2 class="ba-h">🏫 학년대별</h2><div class="ba-bands" id="bands"></div></section>
+<section class="ba-every"><h2 class="ba-h">🎄 모든 학생</h2>
 <div class="card ba-card"><ol class="ba-list" id="list"></ol><p class="muted center" id="empty" hidden>아직 참가한 학생이 없어요.</p></div>
 <div class="ba-pager" id="pager" hidden>
 <button class="btn btn-ghost" id="prev" type="button" aria-label="이전 쪽">◀</button>
 <span id="page"></span>
 <button class="btn btn-ghost" id="next" type="button" aria-label="다음 쪽">▶</button></div>
+</section></div>
 <div class="promo-slot" data-slot="ranking_board" hidden></div>
 </div>
 <script src="/static/student/js/common.js?v=483"></script>
 <script src="/static/student/js/notice_bar.js?v=433"></script>
-<script src="/static/student/js/board_all.js?v=4105"></script>
+<script src="/static/student/js/board_all.js?v=4107"></script>
 <script src="/static/student/js/santa_board.js?v=450"></script></body></html>

@@ -29,13 +29,13 @@
         panel.textContent = '';
         var tb = h('tbody');
         d.bands.forEach(function (b) {
-          var first = b.first ? b.first + (b.first_ties ? ' 외 ' + b.first_ties + '명(공동)' : '') + ' · 🪙' + b.first_coins : '아직 기록이 없어요';
+          var first = b.first ? b.first + (b.first_ties ? ' 외 ' + b.first_ties + '명(공동)' : '') + ' · ⭐' + b.first_stars + ' 🪙' + b.first_coins : '아직 기록이 없어요';
           tb.appendChild(h('tr', { 'data-band': b.key || 'all' },
             h('td', {}, h('b', {}, b.name)), h('td', { cls: 'small muted' }, b.grades ? (b.grades.join(', ') || '연결된 학년 없음') : '모든 학년'),
             h('td', { cls: 'num' }, String(b.count)), h('td', { cls: 'num' }, b.avg_done + ' / ' + b.mission_total), h('td', {}, first)));
         });
         add(panel, [h('h3', {}, '🏆 학년대별 랭킹 현황'),
-          h('p', { cls: 'small muted' }, '교실 화면(/board) 표시 방식: ' + d.board_mode_label + ' · 학년대 구성은 [네트워크·설정] > 랭킹 학년대에서 바꿉니다.'),
+          h('p', { cls: 'small muted' }, '순위는 별이 많은 순, 별이 같으면 코인이 많은 순입니다. 교실 화면(/board) 표시 방식: ' + d.board_mode_label + ' · 학년대 구성은 [네트워크·설정] > 랭킹 학년대에서 바꿉니다.'),
           h('div', { cls: 'tbl-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, ['학년대', '학년', '참가 인원', '평균 완료 미션', '1위'].map(function (x) { return h('th', {}, x); }))), tb)),
           exportLinks()]);
       });

@@ -124,6 +124,20 @@ def score_wrap(expr, exclude_treasure=False):
     return p if rehearsing() else f"({expr}-{p})"
 
 
+def star_sql():
+    """랭킹용 별 수 식(students 표 기준, v4.10.7): 평소 = 별 − 연습 중 얻은 별, 리허설 중 = 연습 중 얻은 별만.
+    연습 별은 wipe() 가 빼는 값과 같은 방식으로 센다: 별 지급 기록 + 현장 게임에서 늘어난 별 + 미션마다 연습으로 올라간 최고 별."""
+    # 미션 최고 별은 학생마다 다시 찾지 않게 한 번에 묶어서 센다(지도 화면이 자주 부름)
+    games = ("SELECT student_id, SUM(b-r) AS d FROM (SELECT student_id, game_id, MAX(COALESCE(stars,0)) AS b, "
+             "MAX(CASE WHEN is_practice=0 THEN COALESCE(stars,0) ELSE 0 END) AS r FROM play_sessions "
+             "WHERE status='completed' AND preview=0 GROUP BY student_id, game_id HAVING MAX(is_practice)=1) GROUP BY student_id")
+    p = ("(COALESCE((SELECT SUM(pl.stars) FROM coin_ledger pl WHERE pl.student_id=students.id AND pl.is_practice=1 AND pl.kind<>'station'),0)"
+         "+COALESCE((SELECT g.d FROM (SELECT student_id, SUM(star_gain) AS d FROM station_participants WHERE is_practice=1 GROUP BY student_id) g "
+         "WHERE g.student_id=students.id),0)"
+         f"+COALESCE((SELECT g.d FROM ({games}) g WHERE g.student_id=students.id),0))")
+    return p if rehearsing() else f"(students.stars-{p})"
+
+
 def banner_text():
     return str(db.get_setting("practice_banner") or DEFAULTS["practice_banner"])
 
