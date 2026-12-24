@@ -1,0 +1,16 @@
+{
+  "id": "v4.10.10-darts-points",
+  "phase": "after_stations",
+  "description": "다트 승리 포인트는 선생님이 직접 넣기, 한 판 최대 500(선생님 결정 2026-12-24)",
+  "steps": [
+    {
+      "op": "update_station",
+      "ids": [
+        "st_darts"
+      ],
+      "set": {
+        "win_points_max": 500
+      }
+    }
+  ]
+}

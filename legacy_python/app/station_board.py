@@ -5,6 +5,7 @@
   v4.10.6 다른 게임에서 짝·차례를 기다리던 중이면 그곳을 나와 이 게임으로 옮긴다. 다른 게임의 결과가 아직 안 들어갔어도 바로 참가한다.
   자리(세트 수)가 다 찼으면 줄을 선다. 참가·줄·보상 규칙은 app/stations.py 의 것을 그대로 쓴다.
 - 관리자 화면: 진행 중인 팀(학생)마다 승·패를 골라 저장, 최근 5경기는 승·패를 다시 골라 고칠 수 있다(포인트·별 차이도 함께 바로잡음).
+  v4.10.10 stations.win_points_max 가 1 이상인 게임은 승리 포인트를 선생님이 직접 넣는다(한 판에 그 값까지).
 - 볼 수 있는 사람: 관리자 로그인 또는 그 게임을 맡은 담당 선생님(/staff 로그인). 모든 POST 는 X-CG 헤더 필요.
 """
 import os
@@ -75,7 +76,7 @@ def view(sid):
     queue = [stations._student(c, q["student_id"])["name"] for q in stations._queue(c, s)]
     return {"station": {"id": s["id"], "name": s["name"], "emoji": s["emoji"], "subtitle": s["subtitle"], "active": bool(s["active"]),
                         "paused": bool(s["paused"]), "versus": _versus(s), "coins_win": stations.reward_coins(s, "win"),
-                        "coins_lose": stations.reward_coins(s, "lose")},
+                        "coins_lose": stations.reward_coins(s, "lose"), "win_points_max": s["win_points_max"]},
             "playing": playing, "waiting": waiting, "queue": queue, "recent": recent, "server_now": t,
             "point_name": staff.point_name(), "rehearsal": practice.rehearsing()}
 
@@ -102,11 +103,11 @@ def _outcomes(v):
     return {str(k): o for k, o in v.items()}
 
 
-def save(sid, mid, outcomes, by):
+def save(sid, mid, outcomes, by, points=None):
     m = _match_of(sid, mid)
     outs = _outcomes(outcomes)
     _pair_check(list(outs.values()))
-    r = stations.save_result(m["id"], {"outcomes": outs, "confirmed": True}, by)
+    r = stations.save_result(m["id"], {"outcomes": outs, "points": points, "confirmed": True}, by)
     if r.get("duplicate"):
         raise StationError("다른 화면에서 이미 결과를 저장했어요. 아래 최근 기록에서 고칠 수 있어요.", 409)
     return r
@@ -117,10 +118,11 @@ def _best_stars(c, sid, student_id):
                      "WHERE m.station_id=? AND p.student_id=? AND m.status='done'", (sid, student_id)).fetchone()[0]
 
 
-def change(sid, mid, outcomes, by):
+def change(sid, mid, outcomes, by, points=None):
     """최근 5경기의 승·패를 다시 고른다. 받은 포인트·산타 보너스·별을 새 결과에 맞춘다(한 트랜잭션).
     포인트를 이미 써서 돌려받을 수 없으면 아무것도 바꾸지 않는다."""
     want = _outcomes(outcomes)
+    points = points if isinstance(points, dict) else {}
     t = stations.now()
     with db.tx() as c:
         m = _match_of(sid, mid)
@@ -140,9 +142,12 @@ def change(sid, mid, outcomes, by):
         plan, short = [], []
         for p in parts:
             o, uid = final[p["student_id"]], p["student_id"]
-            if o == p["outcome"]:
+            given = points.get(str(uid)) if o == "win" and s["win_points_max"] else None
+            if o == p["outcome"] and given is None:
                 continue
-            coins = stations.reward_coins(s, o) if p["rewarded"] else 0
+            coins = stations.reward_for(s, o, given) if p["rewarded"] else 0
+            if o == p["outcome"] and coins == p["coins"]:
+                continue
             old_bonus = santa.bonus_pending(c, uid, prefix)
             bonus = santa.bonus_of(coins, run["mult"]) if (old_bonus and run) else 0
             diff = coins + bonus - p["coins"] - old_bonus
@@ -178,7 +183,8 @@ def change(sid, mid, outcomes, by):
         summary = stations.summary_text({str(k): o for k, o in final.items()}, {str(p["student_id"]): p["name"] for p in parts})
         summary = summary.replace(" — 저장할까요?", "")
         c.execute("UPDATE station_matches SET summary=?, saved_by=? WHERE id=?", (summary, by + "(고침)", m["id"]))
-        db.log_admin("station_result_change", f"{sid} #{m['id']} by {by}: {m['summary']} → {summary}"[:500], c)
+        moved = "".join(f" [{p['name']} {p['coins']}→{coins}]" for p, _o, coins, _b in plan)
+        db.log_admin("station_result_change", f"{sid} #{m['id']} by {by}: {m['summary']} → {summary}{moved}"[:500], c)
         return {"changed": len(plan)}
 
 
@@ -246,9 +252,9 @@ def register(app, helpers):
     def act(me, sid, action):
         b = body()
         if action == "result":
-            save(sid, b.get("match_id"), b.get("outcomes"), me[0])
+            save(sid, b.get("match_id"), b.get("outcomes"), me[0], b.get("points"))
         elif action == "change":
-            change(sid, b.get("match_id"), b.get("outcomes"), me[0])
+            change(sid, b.get("match_id"), b.get("outcomes"), me[0], b.get("points"))
         elif action == "cancel":
             stations.force_end(_match_of(sid, b.get("match_id"))["id"], me[0])
         elif action in ("pause", "reopen"):
