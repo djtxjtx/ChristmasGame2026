@@ -168,6 +168,16 @@
     }
   }
 
+  function tagGuide(box) {
+    var dev = XC.device(), ios = dev === 'iphone' || dev === 'ipad';
+    var g = el('div', 'st-pre'); g.id = 'tag-guide';
+    g.appendChild(el('b', '', '📡 테이블의 태그를 찍으면 바로 참가돼요'));
+    g.appendChild(el('div', '', ios ? '① 휴대폰 윗부분을 태그에 1~2초 대요' : '① 휴대폰 뒷면을 태그에 1~2초 대요'));
+    g.appendChild(el('div', '', ios ? '② 화면 위에 뜨는 알림을 꼭 눌러요' : '② 알림이나 앱 고르기가 뜨면 인터넷(크롬)을 눌러요'));
+    g.appendChild(el('div', '', '③ 안 되면 옆에 있는 QR 을 카메라로 찍어요'));
+    box.appendChild(g);
+  }
+
   function render() {
     if (!V || mode) return;
     var v = V, s = v.station, me = v.me, m = v.match;
@@ -198,7 +208,8 @@
         box.appendChild(plist(m));
       }
       if (v.queue_len) box.appendChild(el('p', 'muted', '대기 ' + v.queue_len + '명 · ' + v.est_text));
-      if (v.can_join) box.appendChild(btn('btn-primary btn-block', '🙋 참가하기', function () { act('join'); }));
+      if (v.need_tag) tagGuide(box);   // v4.10.6 눌러도 안 되는 [참가하기] 대신 찍는 방법
+      else if (v.can_join) box.appendChild(btn('btn-primary btn-block', '🙋 참가하기', function () { act('join'); }));
       else if (v.can_queue) box.appendChild(btn('btn-primary btn-block', '🕒 줄 서기 (' + v.est_text + ')', function () { act('queue'); }));
     } else if (me.role === 'queue') {
       box.appendChild(el('div', 'st-big', '🕒 줄 ' + me.pos + '번째 · ' + me.est_text));
@@ -208,7 +219,10 @@
     } else if (me.role === 'called') {
       box.appendChild(el('div', 'st-big', '🔔 내 차례예요!'));
       var left = Math.max(0, (me.deadline || 0) - XS.now());
-      box.appendChild(el('div', 'st-pre', XS.mmss(left) + ' 안에 테이블에 와서 태그를 찍어 주세요'));
+      box.appendChild(el('div', 'st-pre', XS.mmss(left) + ' 안에 ' + (s.auto_match ? '테이블에 와서 아래 버튼을 누르거나 태그를 찍어 주세요' : '테이블에 와서 태그를 찍어 주세요')));
+      if (s.auto_match) box.appendChild(btn('btn-primary btn-block', '🙋 왔어요! 시작하기', function () {
+        post('arrive').then(function (d) { if (!d.ok && d.error) XS.toast(d.error); load(); });
+      }));
       box.appendChild(btn('btn-ghost btn-block', '이번 차례 나가기', function () { leave('이번 차례를 나갈까요?'); }));
     } else if (me.role === 'gather') {
       box.appendChild(el('div', 'st-big', '👥 모이는 중 (' + m.arrived + '/' + m.max + '명)'));

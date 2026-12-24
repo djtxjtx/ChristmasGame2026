@@ -33,7 +33,7 @@
       });
     }
   });
-  if (!isJoin && next) { $('next-note').hidden = false; $('join-link').href = '/join'; }
+  if (!isJoin && next) { $('next-note').hidden = false; $('join-link').href = '/join?next=' + encodeURIComponent(next); }
   var nameInp = $('name');
   // 한글 입력: 조합 중에는 검사하지 않고, 조합이 끝난 뒤 공백만 제거
   nameInp.addEventListener('compositionend', function () { nameInp.value = nameInp.value.replace(/\s+/g, ''); });

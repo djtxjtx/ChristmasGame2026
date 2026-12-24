@@ -41,6 +41,7 @@ RESULT_WAIT_EST_MIN = 1.0
 QUEUE_WARN = 10
 
 OPEN_MATCH = ("gather", "playing", "result_wait")
+ABANDON_SEC = 600   # v4.10.6 '태그를 찍으면 바로 참가' 게임: 이만큼 지난 경기는 자리를 내주고(결과는 나중에도 입력 가능), 짝을 못 만난 대기는 취소
 STATE_INFO = {
     "free": ("🟢", "비어 있음"),
     "gather": ("🟡", "모집 중"),
@@ -638,9 +639,15 @@ def reward_coins(s, outcome):
     return base
 
 
+def _overdue(s, m, t):
+    """v4.10.6 결과를 넣지 않은 채 오래 지난 경기(바로 참가 게임만). 자리를 막지 않을 뿐, 경기는 열려 있어 결과를 넣을 수 있다."""
+    return bool(s["auto_match"] and m["status"] in ("playing", "result_wait") and m["started_at"]
+                and t - m["started_at"] >= max(ABANDON_SEC, max_minutes(s) * 60))
+
+
 def _set_state(c, s, set_no, matches, t):
     """한 세트의 상태 key 와 그 세트의 열린 경기(없으면 None)."""
-    m = next((x for x in matches if x["set_no"] == set_no), None)
+    m = next((x for x in matches if x["set_no"] == set_no and not _overdue(s, x, t)), None)
     if m:
         return m["status"], m
     cl = c.execute("SELECT * FROM station_matches WHERE station_id=? AND set_no=? AND cleanup_until IS NOT NULL "
@@ -651,17 +658,29 @@ def _set_state(c, s, set_no, matches, t):
 
 
 # ---------------------------------------------------------------- 학생이 지금 있는 곳
-def student_where(c, student_id):
-    """{'kind': 'match'|'queue', 'station_id', 'match_id', 'status', 'pstatus'} 또는 None."""
-    r = c.execute(f"SELECT p.*, m.station_id, m.status AS mstatus FROM station_participants p JOIN station_matches m ON m.id=p.match_id "
-                  f"WHERE p.student_id=? AND p.status IN ('called','arrived') AND m.status IN ({','.join('?' * len(OPEN_MATCH))}) "
-                  f"ORDER BY m.id DESC LIMIT 1", [student_id] + list(OPEN_MATCH)).fetchone()
-    if r:
-        return {"kind": "match", "station_id": r["station_id"], "match_id": r["match_id"], "status": r["mstatus"], "pstatus": r["status"]}
-    q = c.execute("SELECT * FROM station_queue WHERE student_id=? AND status='waiting' ORDER BY id DESC LIMIT 1", (student_id,)).fetchone()
-    if q:
-        return {"kind": "queue", "station_id": q["station_id"], "queue_id": q["id"], "status": "waiting"}
-    return None
+def _places(c, student_id):
+    """학생이 들어가 있는 곳 전부(기다리는 곳 먼저, 그다음 경기 중, 같은 종류는 최근 것 먼저).
+    v4.10.6 결과를 기다리는 경기가 남아 있어도 다른 게임을 할 수 있어 여러 곳일 수 있다."""
+    out = [{"kind": "match", "station_id": r["station_id"], "match_id": r["match_id"], "status": r["mstatus"], "pstatus": r["status"]}
+           for r in c.execute(f"SELECT p.*, m.station_id, m.status AS mstatus FROM station_participants p JOIN station_matches m ON m.id=p.match_id "
+                              f"WHERE p.student_id=? AND p.status IN ('called','arrived') AND m.status IN ({','.join('?' * len(OPEN_MATCH))}) "
+                              f"ORDER BY m.id DESC", [student_id] + list(OPEN_MATCH))]
+    out += [{"kind": "queue", "station_id": q["station_id"], "queue_id": q["id"], "status": "waiting"}
+            for q in c.execute("SELECT * FROM station_queue WHERE student_id=? AND status='waiting' ORDER BY id DESC", (student_id,))]
+    return sorted(out, key=lambda w: w["status"] in ("playing", "result_wait"))
+
+
+def student_where(c, student_id, sid=None):
+    """{'kind': 'match'|'queue', 'station_id', 'match_id', 'status', 'pstatus'} 또는 None. sid 를 주면 그 게임에 있는 것을 먼저."""
+    ws = _places(c, student_id)
+    return next((w for w in ws if w["station_id"] == sid), ws[0] if ws else None)
+
+
+def _blocks(c, w):
+    """다른 게임 참가를 막는 곳인가: 경기 중이라도 '바로 참가' 게임이면 막지 않는다(결과는 선생님이 나중에 넣어도 됨)."""
+    if w["status"] not in ("playing", "result_wait"):
+        return True
+    return not station_row(w["station_id"], c)["auto_match"]
 
 
 # ---------------------------------------------------------------- 시간에 따른 변화(tick)
@@ -690,8 +709,7 @@ def _fill_from_queue(c, s, mid, t):
     for q in _queue(c, s):
         if room <= 0:
             break
-        w = student_where(c, q["student_id"])
-        if w and w.get("queue_id") != q["id"]:
+        if any(w.get("queue_id") != q["id"] and _blocks(c, w) for w in _places(c, q["student_id"])):
             continue
         st = _student(c, q["student_id"])
         if not st or st["disabled"]:
@@ -798,7 +816,12 @@ def tick(c, s, t=None):
                 else:
                     c.execute("UPDATE station_queue SET status='removed', noshow_count=?, notice=?, notice_seen=0, updated_at=? WHERE id=?",
                               (n, "두 번 오지 않아 줄에서 빠졌어요. 다시 줄을 설 수 있어요", t, q["id"]))
-            if late:
+            gone = [p for p in _participants(c, m["id"], ("arrived",)) if s["auto_match"] and p["arrived_at"] and t - p["arrived_at"] >= ABANDON_SEC]
+            for p in gone:   # v4.10.6 짝을 못 만난 채 오래 지난 학생(떠났을 수 있음)과 새로 온 학생이 짝이 되지 않게
+                c.execute("UPDATE station_participants SET status='cancelled' WHERE match_id=? AND student_id=?", (m["id"], p["student_id"]))
+                if p["queue_id"]:
+                    c.execute("UPDATE station_queue SET status='left', updated_at=? WHERE id=?", (t, p["queue_id"]))
+            if late or gone:
                 _fill_from_queue(c, s, m["id"], t)
             parts = _participants(c, m["id"])
             if not parts:
@@ -912,15 +935,20 @@ def _require_open(s, c=None):
         raise StationError(event_state.ended_msg(), 403, event_ended=True)
 
 
-def _tour_check(c, s, student_id):
+def _tag_missing(c, s, student_id):
+    """탐험 모드에서 이 학생이 이 게임 태그를 아직 한 번도 찍지 않았으면 True."""
     if db.get_setting("mode", "tour") != "tour":
-        return
+        return False
     codes = [r["code"] for r in c.execute("SELECT code FROM tags WHERE kind='STATION' AND game_id=?", (s["id"],))]
     codes += [r["code"] for r in c.execute("SELECT code FROM tag_aliases WHERE to_code IN (SELECT code FROM tags WHERE kind='STATION' AND game_id=?)", (s["id"],))]
     if not codes:
-        return
-    if not c.execute(f"SELECT 1 FROM tag_visits WHERE student_id=? AND tag_code IN ({','.join('?' * len(codes))})",
-                     [student_id] + codes).fetchone():
+        return False
+    return not c.execute(f"SELECT 1 FROM tag_visits WHERE student_id=? AND tag_code IN ({','.join('?' * len(codes))})",
+                         [student_id] + codes).fetchone()
+
+
+def _tour_check(c, s, student_id):
+    if _tag_missing(c, s, student_id):
         raise StationError("이 게임은 테이블의 NFC 태그를 찍어야 참가할 수 있어요!", 403, need_tag=True)
 
 
@@ -942,20 +970,25 @@ def _leave_current(c, where, t, reason="다른 게임으로 바꿈"):
 
 
 def _switch_check(c, s, st, confirm, t):
-    w = student_where(c, st["id"])
-    if not w:
-        return None
-    w["student_id"] = st["id"]
-    if w["station_id"] == s["id"]:
-        return w
-    if w["kind"] == "match" and w["status"] in ("playing", "result_wait"):
+    """이미 이 게임에 있으면 그곳을 돌려준다. 다른 게임에서 기다리는 중이면 그곳을 나온다(confirm)."""
+    places = _places(c, st["id"])
+    for w in places:
+        if w["station_id"] != s["id"]:
+            continue
+        m = c.execute("SELECT * FROM station_matches WHERE id=?", (w["match_id"],)).fetchone() if w["kind"] == "match" else None
+        if not m or not _overdue(s, m, t):
+            return w
+    others = [w for w in places if w["station_id"] != s["id"] and _blocks(c, w)]
+    if any(w["status"] in ("playing", "result_wait") for w in others):
         raise StationError("지금 경기 중이라 다른 게임에 참가할 수 없어요. 경기가 끝난 뒤에 해 주세요.", 409, playing=True)
-    other = station_row(w["station_id"], c)
-    oname = (other["emoji"] + " " + other["name"]) if other else "다른 게임"
-    if not confirm:
-        what = "줄에 서" if w["kind"] == "queue" else "경기에 참가해"
-        raise StationError(f"이미 {oname} {what} 있어요. 바꿀까요?", 409, need_switch=True, other=oname)
-    _leave_current(c, w, t)
+    for w in others:
+        if not confirm:
+            other = station_row(w["station_id"], c)
+            oname = (other["emoji"] + " " + other["name"]) if other else "다른 게임"
+            what = "줄에 서" if w["kind"] == "queue" else "경기에 참가해"
+            raise StationError(f"이미 {oname} {what} 있어요. 바꿀까요?", 409, need_switch=True, other=oname)
+        w["student_id"] = st["id"]
+        _leave_current(c, w, t)
     return None
 
 
@@ -1044,7 +1077,7 @@ def leave(st, sid):
         if not s:
             raise StationError("현장 게임을 찾을 수 없어요.", 404)
         tick(c, s, t)
-        w = student_where(c, st["id"])
+        w = student_where(c, st["id"], sid)
         if not w or w["station_id"] != sid:
             raise StationError("참가하거나 줄 선 기록이 없어요.", 409)
         if w["kind"] == "queue":
@@ -2072,7 +2105,7 @@ def student_view(st, sid):
     stt = state_of(c, s, t)
     q = _queue(c, s)
     me = {"role": "none"}
-    w = student_where(c, st["id"])
+    w = student_where(c, st["id"], sid)
     match = None
     if w and w["station_id"] == sid:
         if w["kind"] == "queue":
@@ -2088,9 +2121,9 @@ def student_view(st, sid):
     elif w:
         o = station_row(w["station_id"], c)
         me = {"role": "elsewhere", "other": (o["emoji"] + " " + o["name"]) if o else "", "other_id": w["station_id"],
-              "other_kind": w["kind"], "playing": w["kind"] == "match" and w["status"] in ("playing", "result_wait")}
+              "other_kind": w["kind"], "playing": w["status"] in ("playing", "result_wait") and _blocks(c, w)}
     if match is None:
-        om = _open_matches(c, sid)
+        om = [m for m in _open_matches(c, sid) if not _overdue(s, m, t)]
         if om:
             match = _match_view(c, s, om[0], t, st["id"])
             match["mine"] = False
@@ -2112,7 +2145,7 @@ def student_view(st, sid):
     return {"station": public_station(s), "state": stt, "queue_len": qn, "est_text": est_text(estimate(c, s, qn, t)),
             "me": me, "match": match, "result": result, "server_now": t, "event_ended": ended,
             "cleanup": {"active": bool(cleaning), "left": cleaning[0]["cleanup_left"] if cleaning else 0, "text": s["cleanup_text"]},
-            "can_join": can_join, "can_queue": can_queue, "pin_ready": phone_result_ready(s),
+            "can_join": can_join, "can_queue": can_queue, "need_tag": (can_join or can_queue) and _tag_missing(c, s, st["id"]), "pin_ready": phone_result_ready(s),
             "record": _my_record(c, s, st["id"]),
             "reward_done": s["reward_limit"] > 0 and _rewarded_count(c, s["id"], st["id"]) >= s["reward_limit"]}
 
