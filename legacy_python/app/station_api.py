@@ -13,6 +13,7 @@ import io
 import json
 import os
 import re
+from urllib.parse import quote
 
 import qrcode
 from flask import Response, jsonify, redirect, request, send_file, send_from_directory
@@ -39,7 +40,7 @@ def tag_scan(tag, st, admin, nxt, message_page):
     if not s or s["archived"] or not s["active"]:
         return message_page("현재 운영하지 않는 현장 게임이에요", "다른 게임을 찾아보세요!")
     if not st:
-        return redirect("/login?next=" + nxt)
+        return redirect("/login?next=" + quote(nxt, safe="/?="))
     from . import play
     play.record_tag_visit(st["id"], tag)
     msg = stations.arrive(st, s["id"])
@@ -140,6 +141,10 @@ def register(app, helpers):
             return ok(**stations.join(st, sid, bool(b.get("confirm"))))
         if action == "queue":
             return ok(**stations.queue_join(st, sid, bool(b.get("confirm"))))
+        if action == "arrive":   # v4.10.6 [왔어요! 시작하기] — 태그를 이미 찍고 줄을 선 '바로 참가' 게임만
+            if not (stations.station_row(sid) or {"auto_match": 0})["auto_match"]:
+                return err("테이블의 태그를 찍어 주세요.", 409)
+            return ok(arrived=bool(stations.arrive(st, sid)))
         if action == "leave":
             return ok(**stations.leave(st, sid))
         if action == "start":

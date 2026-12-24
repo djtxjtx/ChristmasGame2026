@@ -4,6 +4,7 @@ import json
 import os
 import re
 import time
+from urllib.parse import quote
 from datetime import timedelta
 from functools import wraps
 
@@ -315,7 +316,7 @@ def register(app):
             from . import station_api
             return station_api.tag_scan(tag, st, admin, nxt, message_page)
         if not st:
-            return redirect("/login?next=" + nxt)
+            return redirect("/login?next=" + quote(nxt, safe="/?="))
         if tag["kind"] == "SHOP":
             from . import market, shopflag   # v4.2.0: 상점 끔 + 마켓 안내 태그 켬 → 마켓 안내(내 코인·메뉴 읽기 전용)
             if not shopflag.enabled() and market.tag_active():

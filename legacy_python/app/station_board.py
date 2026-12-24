@@ -2,6 +2,7 @@
 
 - 대상: stations.auto_match 가 켜진 현장 게임(데이터). 게임 이름·개수는 코드에 없다.
 - 학생이 태그를 찍으면 버튼 없이 바로 참가한다. 최대 인원이 2명이면 찍은 순서대로 2명씩 한 팀, 1명이면 혼자 바로 진행.
+  v4.10.6 다른 게임에서 짝·차례를 기다리던 중이면 그곳을 나와 이 게임으로 옮긴다. 다른 게임의 결과가 아직 안 들어갔어도 바로 참가한다.
   자리(세트 수)가 다 찼으면 줄을 선다. 참가·줄·보상 규칙은 app/stations.py 의 것을 그대로 쓴다.
 - 관리자 화면: 진행 중인 팀(학생)마다 승·패를 골라 저장, 최근 5경기는 승·패를 다시 골라 고칠 수 있다(포인트·별 차이도 함께 바로잡음).
 - 볼 수 있는 사람: 관리자 로그인 또는 그 게임을 맡은 담당 선생님(/staff 로그인). 모든 POST 는 X-CG 헤더 필요.
@@ -25,12 +26,12 @@ def scan_join(st, sid):
         return None
     try:
         try:
-            return "joined" if stations.join(st, sid).get("joined") else None
+            return "joined" if stations.join(st, sid, confirm=True).get("joined") else None
         except StationError as e:
             if not e.extra.get("queue_instead"):
                 raise
-            return "queued" if stations.queue_join(st, sid).get("queued") else None
-    except StationError:   # 다른 게임에 참가 중·멈춤·행사 종료 등
+            return "queued" if stations.queue_join(st, sid, confirm=True).get("queued") else None
+    except StationError:   # 멈춤·행사 종료 등
         return None
 
 
