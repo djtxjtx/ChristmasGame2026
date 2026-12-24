@@ -273,6 +273,9 @@
       tiles.appendChild(b);
     });
     add(screen, tiles);
+    add(screen, add(el('div', 'panel'), el('h3', '', '🏆 큰 화면 랭킹'), add(el('div', 'row'),   // v4.10.5
+      btn('학년대별 랭킹 열기', '', function () { window.open('/board', '_blank'); }, 'board-bands'),
+      btn('모든 학생 랭킹 열기', '', function () { window.open('/board/all', '_blank'); }, 'board-all'))));
     var todo = el('div', 'panel soft'); todo.id = 'todo';
     add(todo, el('h3', '', '🔔 지금 확인할 일'));
     var list = el('div', ''); todo.appendChild(list);
