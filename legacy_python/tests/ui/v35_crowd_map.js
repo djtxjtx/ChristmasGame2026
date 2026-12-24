@@ -35,7 +35,7 @@ const NAMES = ['김가람', '김나래', '김다솜', '김라온', '김마루', 
       await p.goto(BASE + '/map');
       await p.waitForSelector('.mission .crowd');
       const r = await p.evaluate(() => {
-        const ms = [...document.querySelectorAll('.mission')];
+        const ms = [...document.querySelectorAll('.mission:not([data-teacher-mission])')];
         const badges = ms.map(m => m.querySelector('.crowd'));
         const inside = ms.every((m, i) => {
           const a = m.getBoundingClientRect(), c = badges[i] && badges[i].getBoundingClientRect();

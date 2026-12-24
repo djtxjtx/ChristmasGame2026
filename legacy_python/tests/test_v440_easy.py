@@ -33,7 +33,7 @@ def test_defaults_and_start_mode_easy(env):
     assert r.status_code == 302 and r.headers["Location"].endswith("/admin/easy#expert")
     cfg = c.get("/api/admin/easy/config").get_json()
     assert cfg["start_mode"] == "easy" and cfg["logout_min"] == 120
-    assert [t["key"] for t in cfg["tiles"]] == ["students", "coins", "notice", "stations", "market", "status"]
+    assert [t["key"] for t in cfg["tiles"]] == ["students", "coins", "notice", "stations", "market", "status", "missions"]
     assert all(t["visible"] for t in cfg["tiles"]) and len(cfg["quick_notices"]) == 3 and cfg["give_reasons"]
 
 
@@ -88,7 +88,7 @@ def test_config_save_validation_and_log(env):
                                                   "contact_name": "박선생<b>", "contact_phone": "010-1234-5678"}).get_json()
     assert d["ok"]
     assert [t["key"] for t in d["tiles"]][:2] == ["status", "coins"]
-    assert [t["visible"] for t in d["tiles"]][-1] is False
+    assert {t["key"]: t["visible"] for t in d["tiles"]}["market"] is False
     assert d["quick_notices"] == ["간식", "모여요"] and d["logout_min"] == 60 and d["contact_name"] == "박선생<b>"
     for bad in ({"tiles": [{"key": "status", "visible": False}]}, {"logout_min": 5}, {"logout_min": "abc"}, {"start_mode": "x"}):
         dd = adm.post("/api/admin/easy/config", json=bad).get_json()

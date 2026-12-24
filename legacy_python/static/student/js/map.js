@@ -59,6 +59,28 @@
       });
       grid.appendChild(a);
     });
+    // v4.10.8 선생님이 확인하는 미션(코스튬 등). 게임 위치를 직접 정한 지도에서는 겹치지 않게 아래 칸에 보인다
+    var tms = d.teacher_missions || [], tmGrid = freePos ? $('grid-extra') : grid;
+    $('grid-extra').textContent = ''; $('map-extra').hidden = !(freePos && tms.length);
+    tms.forEach(function (m) {
+      var b = XC.el('a', 'mission' + (m.done ? ' done' : ''));
+      b.href = '#detail'; b.setAttribute('data-teacher-mission', m.id);
+      b.appendChild(XC.el('div', 'ico', m.icon_emoji));
+      b.appendChild(XC.el('div', 'nm', m.name));
+      b.appendChild(XC.el('div', 'st', '🪙 +' + m.coins));
+      if (m.done) {
+        doneIds.push('tm:' + m.id);
+        var s = XC.el('div', 'stamp', '완료');
+        if (prevDone && prevDone.indexOf('tm:' + m.id) < 0) s.classList.add('anim');
+        b.appendChild(s);
+      }
+      b.addEventListener('click', function (e) {
+        e.preventDefault();
+        openDetail(m.icon_emoji + ' ' + m.name, m.done ? ['✅ 완료한 미션이에요! 코인 ' + m.coins + '개를 받았어요.']
+          : [m.description, '🎅 선생님이 확인하면 코인 ' + m.coins + '개를 바로 받아요.'], null);
+      });
+      tmGrid.appendChild(b);
+    });
     try { sessionStorage.setItem('xmas_done', JSON.stringify(doneIds)); } catch (e) { }
     if (d.progress.all_complete && !allShown) {
       var seen = false; try { seen = sessionStorage.getItem('xmas_allclear') === '1'; } catch (e) { }
@@ -68,17 +90,21 @@
   }
 
   function showDetail(g, mode) {
-    $('d-name').textContent = (g.icon_emoji || '') + ' ' + g.name;
     var lines = [];
     if (g.done) lines.push('✅ 완료한 미션이에요! (별 ' + g.stars + '개)' + (g.playable ? ' 다시 도전해서 기록을 올릴 수 있어요.' : ''));
     if (!g.playable && g.reason) lines.push(g.reason);
     if (g.crowd) lines.push('👥 지금 혼잡도: ' + g.crowd.emoji + ' ' + g.crowd.label);
     if (g.location) lines.push('📍 설치 장소: ' + g.location);
     if (g.hint) lines.push('💡 힌트: ' + g.hint);
-    $('d-body').textContent = lines.join('\n');
+    // NFC 투어 모드에서 아직 태그를 찾지 않은 게임은 시작 버튼 비활성
+    openDetail((g.icon_emoji || '') + ' ' + g.name, lines, g.playable ? '/play/' + encodeURIComponent(g.id) : null);
+  }
+  function openDetail(title, lines, href) {
+    $('d-name').textContent = title;
+    $('d-body').textContent = lines.filter(Boolean).join('\n');
     var go = $('d-go');
-    go.href = '/play/' + encodeURIComponent(g.id);
-    go.hidden = !g.playable;   // NFC 투어 모드에서 아직 태그를 찾지 않은 게임은 시작 버튼 비활성
+    go.hidden = !href;
+    if (href) go.href = href;
     $('detail').hidden = false;
     $('detail').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
