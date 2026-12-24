@@ -14,6 +14,7 @@
     howto_cards: '그림 카드', min_players: '최소 인원', max_players: '최대 인원', max_players_cap: '최대 인원 상한(0=없음)',
     auto_match: '태그를 찍으면 바로 참가(2명 게임은 순서대로 2명씩) + 관리자 화면',
     reward_base: '기본 보상(0 = 전체 설정, 패배 = 기본 · 승리 = 기본×배수 올림)',
+    win_points_max: '승리 포인트 직접 넣기: 한 판에 줄 수 있는 최대(0 = 직접 넣지 않음)',
     coins_win: '승리 코인', coins_draw: '무승부 코인', coins_lose: '패배 코인', stars_win: '승리 별', stars_draw: '무승부 별', stars_lose: '패배 별',
     reward_limit: '보상 받는 횟수(0=무제한)', cooldown_sec: '다시 참가까지 기다림(초)', count_mission: '미션 수에 포함', allow_draw: '무승부 허용',
     sets: '세트 수(동시에 하는 경기 수)', avg_min: '평균 경기 시간(분)', max_min: '최대 경기 시간(분, 0=평균의 2배)', arrival_sec: '도착 확인 시간(초)',
@@ -31,7 +32,7 @@
   };
   var GROUPS = [
     ['기본', ['name', 'emoji', 'art', 'subtitle', 'description', 'desc_ru', 'desc_zh', 'howto_cards']],
-    ['인원·보상', ['auto_match', 'min_players', 'max_players', 'max_players_cap', 'reward_base', 'stars_win', 'stars_lose', 'reward_limit', 'cooldown_sec', 'count_mission']],
+    ['인원·보상', ['auto_match', 'min_players', 'max_players', 'max_players_cap', 'reward_base', 'win_points_max', 'stars_win', 'stars_lose', 'reward_limit', 'cooldown_sec', 'count_mission']],
     ['줄 서기·시간', ['sets', 'avg_min', 'max_min', 'arrival_sec', 'noshow_rule', 'priority', 'alert_sound', 'cleanup_sec', 'cleanup_text']],
     ['결과 입력', ['result_mode', 'result_question', 'count_label', 'count_win', 'rounds', 'team_mode']],
     ['공간·안전·안내', ['space_required', 'safety_notes', 'tag_placement_note', 'table_card_note']],

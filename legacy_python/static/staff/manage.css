@@ -19,3 +19,7 @@
 .mg-line .win { color: var(--green); }
 .mg-line span:last-child { flex: 0 0 auto; }
 @media (min-width: 900px) { .mg-page main { max-width: 80rem; margin: 0 auto; } }
+/* v4.10.10 승리 포인트 직접 넣기 */
+.mg-give { display: flex; flex-direction: column; gap: .4rem; font-size: 1.4rem; font-weight: 800; }
+.mg-points { width: 100%; box-sizing: border-box; min-height: 4rem; padding: .25rem 1rem; font: inherit; font-size: 2rem; text-align: center; border: 3px solid var(--line); border-radius: 1rem; background: #fff; color: inherit; }
+.mg-points[aria-invalid="true"] { border-color: var(--red); }

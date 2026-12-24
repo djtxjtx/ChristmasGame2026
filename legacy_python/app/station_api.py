@@ -520,7 +520,7 @@ def register(app, helpers):
   <h2>{e(s['emoji'])} {e(s['name'])}</h2>{f'<p class="sub">{e(s["subtitle"])}</p>' if s['subtitle'] else ''}
   {pic}<p class="desc">{e(s['description'])}</p><ul class="rules">{rules}</ul>{space}{safety_html}{note}
   <div class="flow"><span>📱 태그 찍고 참가</span>→<span>🎲 경기</span>→<span>🙋 선생님 호출</span>→<span>👩‍🏫 선생님 결과 입력</span></div>
-  <p class="meta">👥 {s['min_players']}~{stations.eff_max(s)}명 · 🏆 이기면 {stations.reward_coins(s, 'win')}{e(pname)}</p>
+  <p class="meta">👥 {s['min_players']}~{stations.eff_max(s)}명 · 🏆 이기면 {f"선생님이 정한 {e(pname)}" if s['win_points_max'] else f"{stations.reward_coins(s, 'win')}{e(pname)}"}</p>
   <div class="nfc">📱 NFC</div>{qr}<p class="meta">{('태그 ' + e(t['code'])) if t else '태그 미연결'}{(' · ' + e(t['location'])) if t and t['location'] else ''}</p>
   {f'<p class="url">{e(netinfo.tag_url(t, base))}</p>' if t else ''}
 </section>""")

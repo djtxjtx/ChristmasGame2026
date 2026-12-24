@@ -17,6 +17,7 @@ import json
 import math
 from decimal import ROUND_CEILING, Decimal
 import os
+import re
 import secrets
 import threading
 
@@ -125,6 +126,8 @@ FIELDS = {
     "reward_base": ("reward_base", "int", (0, 1000), "reward_base INTEGER NOT NULL DEFAULT 0"),
     # v4.10.0 태그를 찍으면 버튼 없이 바로 참가(2명 게임은 순서대로 2명씩) + 간단한 관리자 화면(/manage/<id>, app/station_board.py)
     "auto_match": ("auto_match", "bool", None, "auto_match INTEGER NOT NULL DEFAULT 0"),
+    # v4.10.10 0 = 정해진 승리 보상. 1 이상이면 관리자 화면에서 승리 포인트를 직접 넣고, 한 판에 이 값까지 줄 수 있다
+    "win_points_max": ("win_points_max", "int", (0, 100000), "win_points_max INTEGER NOT NULL DEFAULT 0"),
 }
 SEEDABLE = [f for f in FIELDS if f != "tag"]
 
@@ -637,6 +640,17 @@ def reward_coins(s, outcome):
         mult = reward_settings()[1]
         return int((Decimal(base) * Decimal(str(mult))).to_integral_value(rounding=ROUND_CEILING))
     return base
+
+
+def reward_for(s, outcome, points=None):
+    """줄 포인트. points = 선생님이 넣은 승리 포인트(직접 넣는 게임만, 없으면 정해진 보상)."""
+    if not s["win_points_max"] or outcome != "win" or points is None:
+        return reward_coins(s, outcome)
+    if isinstance(points, bool) or not re.fullmatch(r"[0-9]{1,6}", str(points)):
+        raise StationError("포인트는 0 이상의 숫자로 넣어 주세요.")
+    if int(points) > s["win_points_max"]:
+        raise StationError(f"한 판에 {s['win_points_max']}까지만 줄 수 있어요.")
+    return int(points)
 
 
 def _overdue(s, m, t):
@@ -1708,6 +1722,7 @@ def save_result(mid, payload, by, auth_token=None):
         if len(parts) < s["min_players"]:
             raise StationError(f"참가자가 {s['min_players']}명 이상 필요해요", 409)
         outcomes, counts, teams = _validate_result(s, parts, payload)
+        points = payload.get("points") if isinstance(payload.get("points"), dict) else {}
         names = {str(p["student_id"]): p["name"] for p in parts}
         summary = summary_text(outcomes, names)
         if not payload.get("confirmed"):
@@ -1727,7 +1742,7 @@ def save_result(mid, payload, by, auth_token=None):
                 if not reward_ok:
                     note = "행사가 끝나 보상이 지급되지 않았어요."
                 elif _reward_left(c, s, sid):
-                    coins = reward_coins(s, o)   # v4.6.0: 승 = 기본×배수(올림), 패 = 기본 (예전 승30/무20/패10 값은 쓰지 않음)
+                    coins = reward_for(s, o, points.get(str(sid)))   # v4.6.0: 승 = 기본×배수(올림), 패 = 기본 (예전 승30/무20/패10 값은 쓰지 않음)
                     rewarded = 1
                 else:
                     practice = 1
@@ -2005,6 +2020,9 @@ def link_tag(sid, code):
 
 # ---------------------------------------------------------------- 화면용 데이터
 def rewards_text(s):
+    if s["win_points_max"]:
+        return (f"🏆 승리 = 선생님이 정한 코인 {'★' * s['stars_win']} · 😢 패배 +{reward_coins(s, 'lose')}코인 {'★' * s['stars_lose']} "
+                f"(승리는 한 판에 {s['win_points_max']}까지)")
     return (f"🏆 승리 +{reward_coins(s, 'win')}코인 {'★' * s['stars_win']} · "
             f"😢 패배 +{reward_coins(s, 'lose')}코인 {'★' * s['stars_lose']} (참가 보상)")
 

@@ -31,6 +31,7 @@
     var url = '/api/manage/' + encodeURIComponent(sid);
     var data = null, key = '', busy = false, message = null;
     var picks = {};      // 경기 id → {학생 id: 'win'|'lose'}
+    var points = {};     // 경기 id → {학생 id: 선생님이 넣은 승리 포인트(글자)}. 포인트를 직접 넣는 게임만
     var editing = null;  // 고치는 중인 최근 경기 id
     var asking = null;   // 취소할지 묻는 중인 경기 id
     var box = el('div', 'mg');
@@ -58,7 +59,7 @@
       busy = true; message = null; draw();
       api(url + '/' + action, body).then(function (d) {
         busy = false;
-        if (accept(d)) { message = done ? { text: done } : null; if (body.match_id) delete picks[body.match_id]; editing = null; asking = null; }
+        if (accept(d)) { message = done ? { text: done } : null; if (body.match_id) { delete picks[body.match_id]; delete points[body.match_id]; } editing = null; asking = null; }
         else if (!d.net) load();
         draw();
       });
@@ -81,14 +82,49 @@
         b.setAttribute('aria-label', p.name + ' ' + o[1]);
         row.appendChild(b);
       });
-      return el('div', 'mg-person', null, [el('div', 'mg-name', p.name + ' ', [el('small', '', p.grade || '')]), row]);
+      return el('div', 'mg-person', null, [el('div', 'mg-name', p.name + ' ', [el('small', '', p.grade || '')]), row,
+        asksPoints(match, p) ? pointBox(match, p) : null]);
+    }
+    // v4.10.10 승리 포인트 직접 넣기: 한 판 한도까지만(서버도 다시 확인)
+    function asksPoints(match, p) { return data.station.win_points_max > 0 && (picks[match.match_id] || {})[p.student_id] === 'win'; }
+    function pointText(match, p) {
+      var v = (points[match.match_id] || {})[p.student_id];
+      return v === undefined ? String(Math.min(data.station.coins_win, data.station.win_points_max)) : v;
+    }
+    function pointOk(match, p) { var v = pointText(match, p); return /^[0-9]{1,6}$/.test(v) && Number(v) <= data.station.win_points_max; }
+    function pointBox(match, p) {
+      var max = data.station.win_points_max, name = data.point_name;
+      var inp = el('input', 'mg-points'), hint = el('p', 'say');
+      inp.type = 'text'; inp.inputMode = 'numeric'; inp.maxLength = 6; inp.autocomplete = 'off';
+      inp.value = pointText(match, p); inp.disabled = busy;
+      inp.setAttribute('aria-label', p.name + ' 승리 ' + name);
+      inp.setAttribute('data-points', match.match_id + ':' + p.student_id);
+      function check() {
+        var ok = pointOk(match, p);
+        hint.textContent = ok ? '한 판에 ' + max + '까지 줄 수 있어요' : '⚠️ 0부터 ' + max + '까지 숫자로 넣어 주세요';
+        inp.setAttribute('aria-invalid', ok ? 'false' : 'true');
+        var save = box.querySelector('[data-save="' + match.match_id + '"]');
+        if (save) save.disabled = busy || !picked(match);
+      }
+      inp.addEventListener('focus', function () { inp.select(); });
+      inp.addEventListener('input', function () {
+        (points[match.match_id] = points[match.match_id] || {})[p.student_id] = inp.value.trim();
+        check();
+      });
+      check();
+      return el('label', 'mg-give', null, [el('span', '', '줄 ' + name), inp, hint]);
+    }
+    function sentPoints(match) {
+      var out = {};
+      match.people.forEach(function (p) { if (asksPoints(match, p)) out[p.student_id] = Number(pointText(match, p)); });
+      return out;
     }
     function picked(match) {
       var mine = picks[match.match_id] || {};
-      return match.people.every(function (p) { return p.outcome === 'excluded' || mine[p.student_id]; });
+      return match.people.every(function (p) { return p.outcome === 'excluded' || (mine[p.student_id] && (!asksPoints(match, p) || pointOk(match, p))); });
     }
     function saveBtn(match, text, action, done) {
-      var b = btn(text, 'go', function () { send(action, { match_id: match.match_id, outcomes: picks[match.match_id] }, done); });
+      var b = btn(text, 'go', function () { send(action, { match_id: match.match_id, outcomes: picks[match.match_id], points: sentPoints(match) }, done); });
       b.disabled = busy || !picked(match);
       b.setAttribute('data-save', match.match_id);
       return b;
@@ -103,6 +139,7 @@
     function draw() {
       if (!data) { if (message) { box.textContent = ''; box.appendChild(el('p', 'box warn', message.text)); } return; }
       var s = data.station, versus = s.versus;
+      var typing = box.contains(document.activeElement) && document.activeElement.getAttribute('data-points');
       box.textContent = '';
       box.appendChild(el('h1', '', s.emoji + ' ' + s.name));
       if (s.subtitle) box.appendChild(el('p', 'sub', s.subtitle));
@@ -149,14 +186,15 @@
         if (editing === m.match_id) {
           m.people.forEach(function (p) { if (p.outcome !== 'excluded') card.appendChild(person(m, p, versus)); });
           card.appendChild(saveBtn(m, '이대로 고치기', 'change', '고쳤어요. ' + data.point_name + '도 맞게 바꿨어요'));
-          card.appendChild(btn('그만두기', '', function () { delete picks[m.match_id]; editing = null; draw(); }));
+          card.appendChild(btn('그만두기', '', function () { delete picks[m.match_id]; delete points[m.match_id]; editing = null; draw(); }));
         } else {
           m.people.forEach(function (p) {
             var label = p.outcome === 'win' ? '🏆 승리' : p.outcome === 'excluded' ? '빠짐' : (versus ? '패배' : '실패');
             card.appendChild(el('div', 'mg-line', null, [el('span', '', p.name), el('span', p.outcome === 'win' ? 'win' : '', label + ' +' + p.coins)]));
           });
           var b = btn('고치기', '', function () {
-            var now = picks[m.match_id] = {};
+            var now = picks[m.match_id] = {}, had = points[m.match_id] = {};
+            m.people.forEach(function (p) { if (p.outcome === 'win') had[p.student_id] = String(p.coins); });
             m.people.forEach(function (p) { if (p.outcome !== 'excluded') now[p.student_id] = p.outcome; });
             editing = m.match_id; draw();
           });
@@ -169,6 +207,10 @@
       var pause = btn(s.paused ? '▶ 다시 열기' : '⏸ 잠시 멈춤', s.paused ? 'primary' : '', function () { send(s.paused ? 'reopen' : 'pause', {}); });
       pause.disabled = busy;
       box.appendChild(pause);
+      if (typing) {   // 포인트를 넣는 중에 화면이 새로 그려져도 이어서 쓸 수 있게
+        var again = box.querySelector('[data-points="' + typing + '"]');
+        if (again && !again.disabled) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
+      }
     }
 
     var timer = setInterval(function () {
