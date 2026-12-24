@@ -83,6 +83,10 @@ def test_market_ui(server):
     assert k["coinsAfter"]["coins_spent"] == 35 and k["coinsAfter"]["coins_earned"] == 60   # 랭킹(획득 코인)은 그대로
     assert 900 <= k["backAfterMs"] <= 12500   # 안내 끝나고 1초(테스트 설정) 뒤 처음으로, 최대 시간 안
     assert k["idleQ"] == "계속할까요?" and k["idleReset"]
+    # v4.10.4 [처음으로] 버튼: 다섯 화면 모두, 와이파이가 느려도 바로, 늦게 온 답이 앞 학생 메뉴를 열지 않음
+    assert k["home"] == {"id": True, "band": True, "names": True, "pin": True, "menu": True}
+    assert k["homeCleared"] == {"who": None, "auth": "", "cart": 0, "id": ""}
+    assert k["homeSlowNow"] == "start" and k["homeSlowLater"] == {"screen": "id", "auth": ""}
     assert k["shortPressNoMenu"] and k["ended"]
     assert k["portrait"]["cartBelow"]
     v = o["voice"]
