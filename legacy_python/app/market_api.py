@@ -270,7 +270,6 @@ def register(app, helpers):
     @staff_api
     def staff_refund(ss):
         b = body()
-        market.staff_pin_ok(b.get("pin"), "refund:" + (request.remote_addr or "?"))   # 환불은 직원 PIN 을 한 번 더
         try:
             oid = int(b.get("order_id"))
         except (TypeError, ValueError):

@@ -313,10 +313,16 @@ async function pad(p, scope, digits) {
     out.santa.qCleared = await t.inputValue('#q');
     await sleep(800);
     out.santa.recent = await t.$$eval('#recent .sm-o', e => e.map(x => x.textContent));
-    // 환불(직원 PIN 다시)
+    // 환불: 취소하면 그대로, [네, 환불해요]면 비밀번호 없이 환불(v4.10.9)
     await t.click('#recent .sm-o button[data-refund]');
     await t.waitForSelector('#o-refund:not([hidden])');
-    await pad(t, '#refund-pad', STAFF.split('').concat(['OK']));
+    await t.click('#refund-cancel');
+    await sleep(400);
+    out.santa.recentCancel = await t.$$eval('#recent .sm-o', e => e.map(x => x.textContent));
+    await t.click('#recent .sm-o button[data-refund]');
+    out.santa.refundPad = await t.$$eval('#o-refund .mk-pad', e => e.length);
+    if (SHOT) await t.screenshot({ path: SHOT + '/refund.png' });
+    await t.click('#refund-ok');
     await t.waitForSelector('#o-refund', { state: 'hidden' });
     await sleep(800);
     out.santa.recentAfter = await t.$$eval('#recent .sm-o', e => e.map(x => x.textContent));

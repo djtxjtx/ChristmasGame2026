@@ -438,9 +438,11 @@ def test_refunds_restore_coins_stock_and_audit(mk):
     rec = s.get("/api/market/staff/recent").get_json()["payments"]
     assert [(x["order_no"], x["source_label"]) for x in rec] == [("S001", "직원"), ("A001", "키오스크")]
     assert rec[0]["refundable_here"] and rec[0]["name"] == "김하늘" and rec[0]["memo"] == "주스"
-    # 직원 PIN 다시 확인
-    assert s.post("/api/market/staff/refund", json={"order_id": ko["order_id"], "pin": "0000"}).status_code == 403
-    r = s.post("/api/market/staff/refund", json={"order_id": ko["order_id"], "pin": STAFF_PIN}).get_json()
+    # v4.10.9 비밀번호 없이 환불 — 단, 선생님으로 로그인한 화면에서만(학생용 키오스크·학생 휴대폰은 거절)
+    assert k.post("/api/market/staff/refund", json={"order_id": ko["order_id"]}).status_code in (401, 403)
+    assert a.post("/api/market/staff/refund", json={"order_id": ko["order_id"]}).status_code in (401, 403)
+    assert mk.coins(a.sid) == 20
+    r = s.post("/api/market/staff/refund", json={"order_id": ko["order_id"]}).get_json()
     assert r["ok"] and r["coins"] == 50
     from app import db
     assert db.q1("SELECT stock FROM market_items WHERE id=?", (mk.choco,))["stock"] == 10
@@ -448,10 +450,10 @@ def test_refunds_restore_coins_stock_and_audit(mk):
     assert led["delta"] == 30 and led["memo"] == "산타 마켓 환불 #A001"
     assert db.q1("SELECT * FROM admin_log WHERE action='market_refund'")["detail"].startswith("#A001 김하늘 30코인 환불 (관리 화면)")
     assert any(t.startswith("↩️") or "환불" in t for t in mk.notices(a))
-    assert s.post("/api/market/staff/refund", json={"order_id": ko["order_id"], "pin": STAFF_PIN}).status_code == 409
+    assert s.post("/api/market/staff/refund", json={"order_id": ko["order_id"]}).status_code == 409
     # 30분 지나면 관리 화면에서는 막히고, 관리자 PC 에서는 됨
     mk.clock.advance(31 * 60)
-    r = s.post("/api/market/staff/refund", json={"order_id": so["order_id"], "pin": STAFF_PIN})
+    r = s.post("/api/market/staff/refund", json={"order_id": so["order_id"]})
     assert r.status_code == 403 and r.get_json()["admin_only"]
     assert not s.get("/api/market/staff/recent").get_json()["payments"][0]["refundable_here"]
     assert mk.adm.post(f"/api/admin/market/orders/{so['order_id']}/refund", json={}).get_json()["ok"]
@@ -460,7 +462,7 @@ def test_refunds_restore_coins_stock_and_audit(mk):
     so2 = mk.pay(s, a.sid, 5)
     mk.clock.advance(45 * 60)
     mk.adm.post("/api/admin/market/settings", json={"market_refund_min": 60})
-    assert s.post("/api/market/staff/refund", json={"order_id": so2["order_id"], "pin": STAFF_PIN}).get_json()["ok"]
+    assert s.post("/api/market/staff/refund", json={"order_id": so2["order_id"]}).get_json()["ok"]
     assert [x["status_label"] for x in a.get("/api/market/me").get_json()["orders"]] == ["환불", "환불", "환불"]
 
 
@@ -557,7 +559,7 @@ def test_student_phone_history_status_notices_and_coin_text(mk):
     v = mk.verify(k, a.sid)
     o = mk.order(k, v["auth"], [{"id": mk.choco, "qty": 1}])
     mk.pay(s, a.sid, 5)
-    s.post("/api/market/staff/refund", json={"order_id": o["order_id"], "pin": STAFF_PIN})
+    s.post("/api/market/staff/refund", json={"order_id": o["order_id"]})
     d = a.get("/api/market/me").get_json()
     assert d["name"] == "🎅 산타 마켓"
     assert [(x["order_no"], x["status_label"], x["total"]) for x in d["orders"]] == [("S001", "완료", 5), ("A001", "환불", 15)]

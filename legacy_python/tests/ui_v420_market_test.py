@@ -110,6 +110,7 @@ def test_market_ui(server):
     assert s["previewOk"] == {"text": "결제 후 남는 코인 20", "cls": "sm-preview ok"}
     assert s["done"] == "✅ 결제 완료! 남은 코인 20" and s["backToStep1"] == "1" and s["qCleared"] == ""
     assert s["recent"][0].startswith("[직원]#S001") and s["recent"][1].startswith("[키오스크]#A001")
+    assert s["recentCancel"] == s["recent"] and s["refundPad"] == 0
     assert "환불" in s["recentAfter"][0] and "완료" not in s["recentAfter"][0]
     assert s["soldBtn"] == "다시 판매" and s["resaleBtn"] == "품절" and s["voiceDefault"] is False
     for w in (320, 375, 430):
