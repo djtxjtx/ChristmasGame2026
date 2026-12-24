@@ -25,6 +25,7 @@ TILES = [   # (키, 기본 그림, 기본 이름) — 순서·보이기는 설�
     ("stations", "🎲", "보드게임 결과 · 줄 보기"),
     ("market", "🎅", "산타 마켓"),
     ("status", "📊", "오늘 현황"),
+    ("missions", "🎖️", "미션 포인트 주기"),   # v4.10.8 선생님이 확인하는 미션(teacher_missions)
 ]
 TILE_KEYS = [t[0] for t in TILES]
 DEFAULT_QUICK = ["간식 시간이에요", "10분 뒤 행사가 끝나요", "모두 강당으로 모여 주세요"]

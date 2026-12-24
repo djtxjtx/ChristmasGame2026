@@ -172,6 +172,8 @@
       text: '오늘 행사의 숫자를 크게 보여 줘요. 저절로 새로 바뀌어요.' },
     santa: { pics: [['⏱', '몇 분 동안 할지 고르기'], ['✖️', '몇 배로 줄지 고르기'], ['🎅', '[시작] 누르기']],
       text: '몇 분 동안 할지 고르고, 코인을 몇 배로 줄지 고른 다음 시작을 누르세요. 진행 중에는 지금 끝내기나 연장을 누를 수 있어요.' },
+    missions: { pics: [['👦', '학생 이름 찾기'], ['👆', '[주기] 누르기'], ['↩', '잘못 줬으면 [취소]']],
+      text: '학생 이름을 찾아 주기 버튼을 누르면 포인트가 바로 들어가요. 한 학생에게 한 번만 줄 수 있어요. 잘못 줬으면 취소를 누르세요.' },
     ledger: { pics: [['📜', '받은 코인과 뺀 코인 목록'], ['🕒', '위가 가장 최근이에요']],
       text: '이 학생이 받은 코인과 뺀 코인이 시간 순서로 나와요. 위가 가장 최근이에요.' }
   };
@@ -894,6 +896,12 @@
   };
 
   /* ---- 오늘 현황 ---- */
+  /* ---- v4.10.8 선생님이 확인하는 미션(코스튬 등) ---- */
+  SCREENS.missions = function () {
+    setTitle('🎖️ 미션 포인트 주기');
+    add(screen, window.XMissionPanel.build({ api: api, fail: function (d) { say(friendly(d), true); } }));
+  };
+
   SCREENS.status = function () {
     setTitle('📊 오늘 현황');
     var grid = el('div', 'stat-cards'); grid.id = 's-cards'; add(screen, grid);

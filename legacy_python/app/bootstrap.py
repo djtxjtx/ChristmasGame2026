@@ -175,6 +175,8 @@ def init_all(backup=True):
     cloud.apply_initial_admin_password()   # v4.7.0 인터넷 사이트: 관리자 비밀번호가 없을 때만 비밀 값으로(복원된 DB 는 그대로)
     from . import sponsor_items
     sponsor_items.ensure_schema()   # v4.8.0 협찬 아이템(sponsor_items·student_items 표, 협찬 간판 자리 2곳) — 추가만, practice.ensure 보다 먼저
+    from . import teacher_missions
+    teacher_missions.ensure()   # v4.10.8 선생님이 확인하는 미션(teacher_missions 표 CREATE IF NOT EXISTS, 처음 미션은 없을 때만)
     from . import errlog
     errlog.ensure_schema()   # v4.8.1 오류 기록(client_errors 표) — CREATE IF NOT EXISTS 만, 학생 기록 표 아님
     practice.ensure()   # v4.5.0 리허설 모드: 기록 표마다 is_practice 열(추가 전 자동 백업) + 연습 표시 트리거 — 맨 마지막(모든 표가 만들어진 뒤)

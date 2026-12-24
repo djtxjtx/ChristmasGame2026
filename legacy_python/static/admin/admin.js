@@ -120,6 +120,10 @@
     ['promo', '협찬·홍보 관리', promoTab], ['settings', '네트워크·설정', settings]
   ];
   if (window.XStations) TABS.splice(5, 0, ['stations', '현장 게임 관리', function () { XStations.tab(main, every); }]);   // v4.1 현장 보드게임 (admin_stations.js)
+  if (window.XMissionPanel) TABS.splice(4, 0, ['missions', '🎖️ 미션 포인트 주기', function () {   // v4.10.8 선생님이 확인하는 미션 (mission_panel.js)
+    main.appendChild(h('h2', {}, '🎖️ 미션 포인트 주기'));
+    main.appendChild(XMissionPanel.build({ api: api, fail: function (d) { alert(d.error || '서버에 연결할 수 없습니다.'); } }));
+  }]);
   if (window.XCoins) TABS.splice(4, 0, ['coinlog', '코인 조정 기록', function () { XCoins.tab(main); }]);   // v4.3.1 (admin_coins.js)
   if (window.XMarket) TABS.splice(TABS.length - 2, 0, ['market', '🎅 산타 마켓', function () { XMarket.tab(main, every); }]);   // v4.2 산타 마켓 (admin_market.js)
   if (window.XPractice) TABS.splice(1, 0, ['prep', '🧪 행사 준비', function () { XPractice.tab(main); }]);   // v4.5.0 리허설·연습 기록 (admin_practice.js)

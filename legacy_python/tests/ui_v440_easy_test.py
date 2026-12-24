@@ -31,8 +31,8 @@ def test_easy_admin_ui(server):
     assert c["loginErr"] == "비밀번호가 맞지 않아요. 대문자/한글 입력 상태를 확인해 주세요"
     assert c["afterLoginUrl"] == "/admin/easy"
     # 처음 화면
-    assert len(c["tiles"]) == 6
-    for name in ("학생 찾기", "코인 주기 · 빼기", "공지 올리기", "보드게임 결과 · 줄 보기", "산타 마켓", "오늘 현황"):
+    assert len(c["tiles"]) == 7
+    for name in ("학생 찾기", "코인 주기 · 빼기", "공지 올리기", "보드게임 결과 · 줄 보기", "산타 마켓", "오늘 현황", "미션 포인트 주기"):
         assert any(name in t for t in c["tiles"]), name
     assert "지금 확인할 일" in c["todoText"]
     assert c["firstBanner"] and len(c["tourSteps"]) == 5 and all(s["skip"] for s in c["tourSteps"])
@@ -73,6 +73,6 @@ def test_easy_admin_ui(server):
     # 전문가 모드
     assert c["expertRedirect"] == "/admin/easy" and c["expertAsk"] == "설정을 잘못 바꾸면 행사가 멈출 수 있어요. 계속할까요?"
     assert "대문자/한글" in c["expertErr"] and c["expertTab"] and c["toEasy"]
-    assert c["tileOrder"] == ["students", "coins", "notice", "stations", "status", "market-"]   # ▲ 위로 + 보이기 끔
+    assert c["tileOrder"] == ["students", "coins", "notice", "stations", "status", "market-", "missions"]   # ▲ 위로 + 보이기 끔
     # 인쇄
     assert c["pdfPages"] == 1 and all(n <= 3 for n in c["printBoxes"]) and "모르면 연락하세요" in c["printText"] and "2시간 동안" in c["printText"] and "30분 안에는" in c["printText"]

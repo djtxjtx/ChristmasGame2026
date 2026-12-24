@@ -1,0 +1,22 @@
+/* v4.10.8 선생님이 확인하는 미션 지급 화면 — 쉬운 모드·전문가 모드 공용 */
+.mp-card h3 { margin: 0 0 6px; }
+.mp-card .big-in { width: 100%; box-sizing: border-box; min-height: 48px; }
+.mp-card .eb { min-height: 48px; touch-action: manipulation; }
+.easy .mp-card .big-in, .easy .mp-card .eb { min-height: 64px; }
+.mp-filter { margin: 10px 0; }
+.mp-filter[aria-pressed="true"] { font-weight: bold; }
+.mp-off { font-weight: bold; color: #8a0018; }
+.mp-msg { font-weight: bold; color: #0a5226; min-height: 1.5em; margin: 4px 0; }
+.mp-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 10px; }
+.mp-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 2px solid #111; border-radius: 10px; background: #fff; min-width: 0; }
+.mp-row.done { background: #eaf7ee; }
+.mp-who { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.mp-who b, .mp-who span { display: block; }
+.mp-row .eb { flex: none; white-space: nowrap; }
+.mp-ok { flex: none; font-weight: bold; color: #0a5226; }
+.mp-edit { margin-top: 18px; }
+.mp-edit summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; font-weight: bold; }
+.easy .mp-edit summary { min-height: 64px; }
+.mp-edit label { display: block; margin: 10px 0; }
+.mp-edit .mp-check { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.mp-check input { width: 28px; height: 28px; }

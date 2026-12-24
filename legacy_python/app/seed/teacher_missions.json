@@ -1,0 +1,5 @@
+{
+  "missions": [
+    {"id": "costume-elf", "emoji": "🧝", "name": "산타의 요정 되기 (코스튬)", "description": "요정 코스튬을 입고 선생님께 보여 주세요!", "coins": 300, "active": true}
+  ]
+}

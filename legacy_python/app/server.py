@@ -532,7 +532,7 @@ def register(app):
             "recommend": crowd_rec, "crowd_refresh_sec": crowd.CACHE_SEC,
             "ok": True, "me": play.student_summary(st), "mode": mode, "mode_label": mode_label(mode),
             "progress": {k: prog[k] for k in ("total", "completed", "remaining", "rate", "all_complete")},
-            "games": games, "rank": rank_of(st["id"]) if db.get_setting("show_ranking_to_students", True) else None,
+            "games": games, "teacher_missions": _teacher_missions.for_student(st["id"]), "rank": rank_of(st["id"]) if db.get_setting("show_ranking_to_students", True) else None,
             "rank_band": _rank_groups.position(st["id"]) if db.get_setting("show_ranking_to_students", True) else None,
             "event_name": db.get_setting("event_name", ""), "notifications": notifications(st),
             "event_remaining": event_remaining(), "event": _event_state.public_status(),
@@ -776,6 +776,9 @@ def register(app):
     _treasure.register(app, helpers={"err": err, "body": body, "admin_required": admin_required,
                                      "student_required": student_required, "current_student": current_student,
                                      "page": page, "message_page": message_page})
+    # v4.10.8 선생님이 확인하는 미션(코스튬 등) (app/teacher_missions.py)
+    from . import teacher_missions as _teacher_missions
+    _teacher_missions.register(app, helpers={"err": err, "body": body, "admin_required": admin_required})
     # v3.8 휴대폰 한 대로 NFC 태그 등록(등록 도우미 /setup, 기록 순서표, 업체 주문 CSV) (app/tag_setup.py)
     from . import tag_setup as _tag_setup
     _tag_setup.register(app, helpers={"err": err, "body": body, "admin_required": admin_required, "is_admin": is_admin,
