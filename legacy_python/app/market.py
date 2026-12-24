@@ -396,7 +396,7 @@ def set_staff_pin(pin, by="관리자"):
 
 
 def staff_pin_ok(pin, scope_key):
-    """키오스크 직원 메뉴·환불 다시 확인용. 틀리면 잠금 횟수에 포함."""
+    """키오스크 직원 메뉴·관리 화면 로그인 확인용. 틀리면 잠금 횟수에 포함."""
     t = now()
     pin = str(pin or "")
     with db.tx() as c:

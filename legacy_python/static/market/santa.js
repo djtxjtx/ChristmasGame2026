@@ -1,6 +1,6 @@
 /* v4.2.1~v4.2.2 산타 마켓 관리 화면(/santa-market).
  * 직원 PIN 로그인(2시간) → ① 이름 조회(부분·초성·입력 중 글자) → ② 가격 입력 → ③ 결제(확인 → 완료 3초 → ①).
- * 코인 부족이면 차감 없이 부족 화면 + 추천 게임. 최근 10건 환불(직원 PIN 다시), 품절/다시 판매.
+ * 코인 부족이면 차감 없이 부족 화면 + 추천 게임. 최근 10건 환불(비밀번호 없이 확인만), 품절/다시 판매.
  * 음성 안내는 이 기기에서 켤 때만(기본 꺼짐). 모든 글은 textContent. */
 (function () {
   'use strict';
@@ -324,23 +324,29 @@
   function askRefund(o) {
     S.refundId = o.id;
     $('refund-text').textContent = '#' + o.order_no + ' ' + o.name + ' · ' + o.total + '코인 환불할까요?';
-    var box = $('refund-pad');
-    box.textContent = '';
-    MK.numpad(box, { min: 4, max: 4, mask: true, okText: '환불', onDone: function (pin, say) {
-      MK.api('POST', '/api/market/staff/refund', { order_id: S.refundId, pin: pin }).then(function (d) {
-        if (!common(d)) return;
-        if (d.ok) {
-          $('o-refund').hidden = true;
-          MK.toast('↩️ #' + d.order_no + ' ' + d.total + '코인 환불 · 남은 코인 ' + d.coins);
-          loadRecent(); loadMenu();
-          return;
-        }
-        say(d.error || '환불하지 못했어요.');
-        if (d.admin_only || d.already) loadRecent();
-      }).catch(function () { say('📶 다시 눌러 주세요.'); });
-    } });
+    $('refund-msg').hidden = true;
+    $('refund-ok').disabled = false;
     $('o-refund').hidden = false;
   }
+  function refundSay(t) { $('refund-msg').textContent = t; $('refund-msg').hidden = false; }
+  // v4.10.9 비밀번호 없이 [네, 환불해요] 한 번 — 이미 선생님으로 로그인한 화면이다
+  $('refund-ok').addEventListener('click', function () {
+    var b = $('refund-ok');
+    if (b.disabled) return;
+    b.disabled = true;
+    MK.api('POST', '/api/market/staff/refund', { order_id: S.refundId }).then(function (d) {
+      b.disabled = false;
+      if (!common(d)) return;
+      if (d.ok) {
+        $('o-refund').hidden = true;
+        MK.toast('↩️ #' + d.order_no + ' ' + d.total + '코인 환불 · 남은 코인 ' + d.coins);
+        loadRecent(); loadMenu();
+        return;
+      }
+      refundSay(d.error || '환불하지 못했어요.');
+      if (d.admin_only || d.already) loadRecent();
+    }).catch(function () { b.disabled = false; refundSay('📶 다시 눌러 주세요.'); });
+  });
   $('refund-cancel').addEventListener('click', function () { $('o-refund').hidden = true; });
 
   // ---------------------------------------------------------------- 품절 / 다시 판매
