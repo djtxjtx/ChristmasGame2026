@@ -144,6 +144,35 @@ async function pad(p, scope, digits) {
     out.voice.kioskSpeak = await k.evaluate(() => window.__speakLog.filter(x => x.ev === 'speak' && x.text.trim()).map(x => ({ text: x.text, voice: x.voice })));
     out.voice.kioskLog = await k.evaluate(() => window.__mkVoiceLog.map(x => x.ev));
     out.kiosk.coinsAfter = (await j(adm.get('/api/admin/students'))).students.find(s => s.name === '김하늘');
+    // v4.10.4 [처음으로]: 버튼이 있는 모든 화면에서 눌러 본다(말풍선 시간이 아니라 버튼으로 돌아가는지 1.5초 안에 확인)
+    out.kiosk.home = {};
+    const toBand = async () => { await k.tap('#start-btn'); await k.tap('#id-list'); await k.waitForSelector('#s-band:not([hidden])'); };
+    const toNames = async () => { await toBand(); await k.tap('#bands button[data-band="1"]'); await k.waitForSelector('#s-names:not([hidden]) #names button'); };
+    const toPin = async () => { await toNames(); await k.tap('#names button:has-text("김하늘")'); await k.waitForSelector('#s-pin:not([hidden])'); };
+    const toMenu = async () => { await toPin(); await pad(k, '#pin-pad', ['1', '1', '1', '1', 'OK']); await k.waitForSelector('#s-menu:not([hidden]) .k-card'); };
+    const steps = { id: async () => { await k.tap('#start-btn'); await k.fill('#id-in', '김하늘'); }, band: toBand, names: toNames, pin: toPin,
+      menu: async () => { await toMenu(); await k.tap(`.k-card[data-item="${candy}"]`); } };
+    for (const name of Object.keys(steps)) {
+      await steps[name]();
+      await k.tap(`#s-${name} [data-home]`);
+      out.kiosk.home[name] = await k.waitForSelector('#s-start:not([hidden])', { timeout: 1500 }).then(() => true).catch(() => false);
+    }
+    out.kiosk.homeCleared = await k.evaluate(() => ({ who: __kiosk.who, auth: __kiosk.auth, cart: Object.keys(__kiosk.cart).length, id: document.getElementById('id-in').value }));
+    // 와이파이가 느릴 때: 비밀번호 확인 답이 늦게 와도 처음 화면에 머물고, 다음 학생에게 앞 학생 메뉴가 열리지 않는다
+    await toPin();
+    await k.route('**/api/kiosk/verify', async r => { await sleep(1200); await r.continue(); });
+    await k.route('**/api/kiosk/config', async r => { await sleep(1200); await r.continue(); });
+    await pad(k, '#pin-pad', ['1', '1', '1', '1', 'OK']);
+    await k.tap('#s-pin [data-home]');
+    await sleep(300);
+    out.kiosk.homeSlowNow = await k.evaluate(() => __kiosk.screen);
+    await k.tap('#start-btn');
+    await sleep(2000);
+    out.kiosk.homeSlowLater = await k.evaluate(() => ({ screen: __kiosk.screen, auth: __kiosk.auth }));
+    await k.unroute('**/api/kiosk/verify');
+    await k.unroute('**/api/kiosk/config');
+    await k.tap('#s-id [data-home]');
+    await k.waitForSelector('#s-start:not([hidden])');
     // 쉬는 시간: 4초 누르지 않으면 "계속할까요? 2" → 처음으로
     await k.click('#start-btn');
     await k.click('#id-list');   // v4.9.0 아이디 입력 화면 → 이름 목록
